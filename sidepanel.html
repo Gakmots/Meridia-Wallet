@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meridian Wallet</title>
+    <meta name="manifest.type" content="browser_action">
+    <script type="module" crossorigin src="/src/ui/extension-messenger.js"></script>
+    <script type="module" crossorigin src="/src/ui/wallet-app.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/ExtensionMessenger-oDxot3VY.css">
+    <link rel="stylesheet" crossorigin href="/assets/main-DBV-abMg.css">
+    <link rel="stylesheet" href="/assets/meridian.css">
+  </head>
+  <!-- id is used in ExtensionContext to determine which context the extension is running in -->
+  <body id="__SIDE_PANEL_CONTEXT__DO_NOT_REMOVE__" class="meridian-shell min-w-360px min-h-600px h-100vh flex justify-center bg-zinc-950 font-sans text-base text-zinc-50">
+    <header class="meridian-header">
+      <img src="/icon/32.png" alt="" width="31" height="31">
+      <strong>Meridian</strong>
+      <small>Solana wallet</small>
+    </header>
+    <div class="h-full w-full max-w-md min-w-0 flex-1" id="root"></div>
+  </body>
+</html>

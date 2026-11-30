@@ -1,0 +1,66 @@
+{
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Meridian Wallet"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "all_frames": true,
+      "exclude_globs": [
+        "*chrome-extension*"
+      ],
+      "js": [
+        "src/content/bridge.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none';"
+  },
+  "description": "A self-custody wallet for Solana.",
+  "externally_connectable": {
+    "matches": [
+      "https://suite.trezor.io/*"
+    ]
+  },
+  "icons": {
+    "128": "icon/128.png",
+    "16": "icon/16.png",
+    "32": "icon/32.png",
+    "48": "icon/48.png"
+  },
+  "manifest_version": 3,
+  "name": "Meridian Wallet",
+  "permissions": [
+    "storage",
+    "tabs",
+    "windows",
+    "notifications",
+    "alarms",
+    "sidePanel"
+  ],
+  "short_name": "Meridian",
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "version": "1.20.3",
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "resources": [
+        "src/provider/solana.js",
+        "inter.woff2"
+      ]
+    }
+  ]
+}
