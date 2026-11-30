@@ -375,7 +375,7 @@ var injected = function () {
       }
     });
   }
-  const ji = "jupiter-wallet-v1.20.3-production",
+  const ji = "meridia-wallet-v1.21.0",
     WindowMessenger = da({
       namespace: ji
     }),
@@ -390,7 +390,7 @@ var injected = function () {
         return;
       }
       if (Date.now() - Pi < pa) return;
-      const t = window.confirm("Meridian Wallet was updated or reloaded, so this page can no longer sign or send transactions. Reload it now?");
+      const t = window.confirm("Meridia Wallet was updated or reloaded, so this page can no longer sign or send transactions. Reload it now?");
       Pi = Date.now(), t && window.location.reload();
     },
     ga = 2e3;
@@ -9740,7 +9740,7 @@ Missing signature for public key${i.missing.length === 1 ? "" : "(s)"} [\`${i.mi
       return "1.0.0";
     }
     get name() {
-      return "Meridian";
+      return "Meridia";
     }
     get icon() {
       return "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2310233b%22/%3E%3Cpath%20d=%22M15%2048V16l17%2015%2017-15v32%22%20fill=%22none%22%20stroke=%22%237ae7d2%22%20stroke-width=%226%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E";

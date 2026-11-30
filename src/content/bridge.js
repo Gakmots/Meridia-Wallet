@@ -1241,7 +1241,7 @@ var content = function () {
       }
     });
   }
-  const Np = "jupiter-wallet-v1.20.3-production",
+  const Np = "meridia-wallet-v1.21.0",
     WindowMessenger = f5({
       namespace: Np
     }),
@@ -37889,7 +37889,7 @@ Resources:
       return;
     }
     if (Date.now() - Iw < TB) return;
-    const t = window.confirm("Meridian Wallet was updated or reloaded, so this page can no longer sign or send transactions. Reload it now?");
+    const t = window.confirm("Meridia Wallet was updated or reloaded, so this page can no longer sign or send transactions. Reload it now?");
     Iw = Date.now(), t && window.location.reload();
   };
   class WalletBridge {

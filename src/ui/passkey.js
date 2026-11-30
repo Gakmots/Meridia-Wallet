@@ -30,7 +30,7 @@ const PasskeyRegistrationPopup = () => {
           success: !0,
           credentialId: e.credentialId,
           kdfSalt: e.kdfSalt,
-          secret: w.marshalBase64(e.secret)
+          prfOutput: w.marshalBase64(e.secret)
         });
       } finally {
         e.secret.fill(0);

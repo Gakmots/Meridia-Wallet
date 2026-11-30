@@ -19,7 +19,7 @@ function assignGlobals(dom, runtime) {
     runtime: {
       id: new URL(extensionBase).host,
       getURL: name => new URL(name, extensionBase).href,
-      getManifest: () => ({ version: "1.20.3", manifest_version: 3 }),
+      getManifest: () => ({ version: "1.21.0", manifest_version: 3 }),
       onMessage: quietEvent,
       connect: () => ({ onDisconnect: quietEvent, disconnect: noOperation }),
       sendMessage: runtime,
@@ -45,7 +45,7 @@ function assignGlobals(dom, runtime) {
   Object.assign(window, {
     ResizeObserver: class { observe() {} disconnect() {} unobserve() {} },
     TextEncoder, TextDecoder, isSecureContext: true, fetch: async () => Response.json({}),
-    Request, Response, Headers, structuredClone,
+    Request, Response, Headers, AbortController, AbortSignal, structuredClone,
     matchMedia: () => ({ matches: false, addEventListener: noOperation, removeEventListener: noOperation }),
   });
   const context = dom.getInternalVMContext();
@@ -149,7 +149,7 @@ test("the content script injects the provider and relays Wallet Standard connect
   const contentSource = await readFile(new URL("src/content/bridge.js", root), "utf8");
   vm.runInContext(contentSource, context);
   const wallet = await waitFor(() => registered[0]);
-  assert.equal(wallet.name, "Meridian");
+  assert.equal(wallet.name, "Meridia");
   for (const feature of ["standard:connect", "standard:disconnect", "solana:signIn",
     "solana:signTransaction", "solana:signAndSendTransaction", "solana:signMessage"]) {
     assert.ok(wallet.features[feature], feature);
@@ -158,4 +158,117 @@ test("the content script injects the provider and relays Wallet Standard connect
   assert.equal(reply.accounts.length, 0);
   assert.ok(requests.some(({ type, data }) => type === "connect" && data.origin === origin && data.silent));
   assert.equal(window.phantom, undefined);
+});
+
+test("seed phrase onboarding previews a protected account and requires passphrase confirmation", async t => {
+  const dom = new JSDOM(await readFile(new URL("popup.html", root), "utf8"), {
+    url: extensionBase + "popup.html#/onboard", runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  t.after(() => dom.window.close());
+  const captured = [];
+  const candidate = {
+    address: "11111111111111111111111111111111", path: "m/44'/501'/0'/0'", derivationType: "slip10",
+  };
+  const context = assignGlobals(dom, transport({
+    getWalletState: { state: "CLEAN" },
+    getUserSettings: { uiMode: "popup" },
+    getAccounts: { accounts: [] },
+    previewMnemonicImport: { accounts: [candidate] },
+  }, captured));
+  dom.window.fetch = async () => Response.json({ data: [] });
+  await loadModule("src/ui/wallet-app.js", context);
+  const doc = dom.window.document;
+  const visibleButton = label => [...doc.querySelectorAll("button")].find(button => button.textContent.trim().includes(label));
+  (await waitFor(() => visibleButton("Import an existing"))).click();
+  (await waitFor(() => visibleButton("Seed Phrase"))).click();
+
+  const input = await waitFor(() => doc.querySelector('input[name="bip39-passphrase"]'));
+  assert.match(doc.getElementById("root").textContent, /12, 15, 18, 21, or 24 words/);
+  assert.equal(input.type, "password");
+  assert.equal(input.autocomplete, "off");
+  const mnemonic = "abandon ".repeat(14) + "address";
+  doc.querySelector("textarea").value = mnemonic;
+  input.value = "  démo fixture  ";
+  input.form.requestSubmit();
+  const preview = await waitFor(() => captured.find(({ type }) => type === "previewMnemonicImport"));
+  assert.equal(preview.data.mnemonic, mnemonic);
+  assert.equal(preview.data.passphrase, "  démo fixture  ");
+  assert.equal(input.value, "");
+
+  const selected = await waitFor(() => [...doc.querySelectorAll("button")]
+    .find(button => !button.disabled && button.textContent.trim() === "Confirm"));
+  selected.click();
+  const confirmation = await waitFor(() => [...doc.querySelectorAll('input[name="bip39-passphrase"]')]
+    .find(field => field.closest("label").textContent.includes("Confirm BIP-39 passphrase")));
+  assert.equal(confirmation.value, "");
+  assert.equal(confirmation.required, true);
+  doc.querySelector('input[name="wallet-name-input"]').value = "Protected fixture";
+  doc.querySelector('input[name="password-input"]').value = "local test password";
+  doc.querySelector('input[name="confirm-password-input"]').value = "local test password";
+  confirmation.value = "  démo fixture  ";
+  confirmation.form.requestSubmit();
+  const saved = await waitFor(() => captured.find(({ type }) => type === "import"));
+  assert.equal(saved.data.derivationType, candidate.derivationType);
+  assert.equal(saved.data.address, candidate.address);
+  assert.equal(saved.data.passphrase, "  démo fixture  ");
+  assert.equal(saved.data.privateKey, undefined);
+  assert.equal(confirmation.value, "");
+});
+
+test("settings changes the Jupiter analytics preference", async t => {
+  const dom = new JSDOM(await readFile(new URL("popup.html", root), "utf8"), {
+    url: extensionBase + "popup.html#/settings", runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  t.after(() => dom.window.close());
+  let preference = false;
+  const captured = [];
+  const context = assignGlobals(dom, async request => {
+    captured.push(request);
+    switch (request.type) {
+      case "getWalletState":
+        return { res: { state: "UNLOCKED" } };
+      case "getAccounts":
+        return { res: { accounts: [] } };
+      case "getUserSettings":
+        return { res: { uiMode: "popup", jupiterTelemetry: preference } };
+      case "getConnectedApps":
+        return { res: { domains: [] } };
+      case "updateUserSettings":
+        if (request.data.type === "setJupiterTelemetry") preference = request.data.value;
+        return { res: {} };
+      default:
+        return { res: {} };
+    }
+  });
+  await loadModule("src/ui/wallet-app.js", context);
+  const doc = dom.window.document;
+  await waitFor(() => doc.getElementById("root").textContent.includes("Share analytics with Jupiter"));
+  const toggle = await waitFor(() => [...doc.querySelectorAll('input[role="switch"]')]
+    .find(input => input.closest("div.rounded-xl")?.textContent.includes("Share analytics with Jupiter")));
+  assert.equal(toggle.checked, false);
+  toggle.click();
+  await waitFor(() => preference);
+  await waitFor(() => toggle.checked);
+  assert.ok(captured.some(request => request.type === "updateUserSettings" && request.data.type === "setJupiterTelemetry"));
+});
+
+test("passphrase popup sends only the result to its pending extension request", async t => {
+  const page = "passphrase.html";
+  const dom = new JSDOM(await readFile(new URL(page, root), "utf8"), {
+    url: extensionBase + page + "?requestId=fixture&address=test-account&origin=https%3A%2F%2Fdapp.example&purpose=sign",
+    runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  t.after(() => dom.window.close());
+  const captured = [];
+  const context = assignGlobals(dom, transport({ passphrasePopupResult: { accepted: true } }, captured));
+  await loadModule("src/ui/passphrase.js", context);
+  const doc = dom.window.document;
+  const input = doc.querySelector('input[name="bip39-passphrase"]');
+  assert.match(doc.getElementById("request-context").textContent, /test-account on https:\/\/dapp.example/);
+  input.value = "manual fixture";
+  input.form.requestSubmit();
+  const transmitted = await waitFor(() => captured.find(message => message.type === "passphrasePopupResult"));
+  assert.equal(transmitted.data.passphrase, "manual fixture");
+  assert.equal(transmitted.data.requestId, "fixture");
+  assert.equal(input.value, "");
 });

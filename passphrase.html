@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridia Wallet</title>
+  <link rel="stylesheet" href="/assets/meridian.css">
+  <script type="module" src="/src/ui/passphrase.js"></script>
+</head>
+<body class="meridia-passphrase-popup">
+  <main>
+    <h1>Enter your BIP-39 passphrase</h1>
+    <p id="request-context"></p>
+    <form id="passphrase-form">
+      <div id="passphrase-field"></div>
+      <p id="passphrase-status" role="alert"></p>
+      <div class="meridia-passphrase-actions">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit">Continue</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,6 +1,11 @@
 // Recovered from the supplied extension build. See README.md.
 import { authorizeWalletRequest, assertImportableAccount } from "./wallet-policy.js";
 import { PasswordCipher } from "./vault-cipher.js";
+import { PassphraseSession } from "./passphrase-session.js";
+import { PassphrasePopup } from "./passphrase-popup.js";
+import { deriveMnemonicSeed, normalizeMnemonic, normalizePassphrase } from "../shared/bip39.js";
+import { decodeCredentialId, derivePasskeyWrappingKey } from "../shared/passkey-prf.js";
+import { createJupiterTelemetry, createTelemetryReporter } from "../shared/jupiter-telemetry.js";
 var background = function () {
   "use strict";
 
@@ -3091,8 +3096,7 @@ var background = function () {
     holdingsValueFilter: 0,
     tickerWidget: "verified",
     tickerDisabledSites: [],
-    passkeyCredentialId: null,
-    passkeyKdfSalt: null
+    jupiterTelemetry: false
   };
   class WalletSettings {
     static mutex = new fe();
@@ -9566,6 +9570,18 @@ zoo`.split(`
         path: s
       };
     }
+    static deriveFromSeed(seed, path, derivationType) {
+      if (typeof path !== "string" || !/^m(?:\/(?:0|[1-9]\d{0,9})'?){1,10}$/.test(path)) {
+        throw new Error("Invalid Solana derivation path.");
+      }
+      if (derivationType !== "slip10" && derivationType !== "bip32") {
+        throw new Error("Invalid Solana derivation type.");
+      }
+      const wallet = derivationType === "bip32" ? Eo.fromMasterSeed(seed) : Yt.fromMasterSeed(seed);
+      const node = wallet.derive(path);
+      if (!node.privateKey) throw new Error("Failed to derive private key.");
+      return node.privateKey;
+    }
     static getFingerprint(e) {
       const n = xo(e);
       return Yt.fromMasterSeed(n).fingerprintHex;
@@ -10205,7 +10221,7 @@ zoo`.split(`
     Bo = Po(),
     ae = Bo.create({
       headers: {
-        "x-extension-version": "1.20.3"
+        "x-extension-version": $.runtime.getManifest().version
       },
       retry: {
         statusCodes: [408, 413, 500, 502, 503]
@@ -12701,7 +12717,7 @@ zoo`.split(`
         coreMode: "auto",
         manifest: {
           email: "contact@jup.ag",
-          appName: "Meridian Wallet",
+          appName: "Meridia Wallet",
           appUrl: "https://jup.ag"
         }
       }).catch(e => {
@@ -14190,17 +14206,19 @@ zoo`.split(`
         }
       }
       async send(e) {
+        if (!jupiterTelemetry.enabled) return;
         const n = JSON.stringify(e);
-        return await fetch(`${this.apiUrl}/v1/collect`, {
+        return jupiterTelemetry.send(`${this.apiUrl}/v1/collect`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
           body: n,
           keepalive: n.length <= yE
-        }).then(r => r.body?.cancel()).catch(() => {});
+        });
       }
       static assertReady() {
+        if (!jupiterTelemetry.enabled) return;
         if (!Z.instance) {
           console.warn("[metrics] Client not initialized. Call metrics.init() first.");
           return;
@@ -14400,30 +14418,15 @@ zoo`.split(`
         Qt.event(e, this.body, n);
       }
     };
-  function SE(t) {
-    Qt.init(S0);
-    const e = (async () => {
-      const r = await t();
-      Qt.identify(_0(r));
-    })();
-    e.catch(r => {
-      console.error("Failed to identify metrics user", r);
-    });
-    const n = async (r, s) => {
-      if (Qt.isInitialized()) try {
-        await e, await r(), Qt.flush();
-      } catch (i) {
-        console.error(s, i);
-      }
-    };
-    return {
-      sendEvent: (r, s) => {
-        n(() => Qt.event(r, s), "Failed to send metrics event");
-      },
-      recordError: (r, s) => {
-        n(() => Qt.error(q.ERROR, r, s), "Failed to record error metric");
-      }
-    };
+  const jupiterTelemetry = createJupiterTelemetry($.storage, () => {
+    const client = Qt.instance;
+    if (!client) return;
+    client.buffer.drain();
+    for (const { timeout } of client.debouncedEvents.values()) clearTimeout(timeout);
+    client.debouncedEvents.clear();
+  });
+  function SE(getId) {
+    return createTelemetryReporter(jupiterTelemetry, Qt, S0, async () => _0(await getId()), q.ERROR);
   }
   class WalletMetrics {
     static #e = null;
@@ -14445,17 +14448,14 @@ zoo`.split(`
       });
     }
     static async recordTransactionSigned(e) {
+      if (!jupiterTelemetry.enabled) return;
       try {
-        const {
-            messageBytes: n
-          } = Lu.unmarshalTransaction(e.transaction),
-          r = Encoding.unmarshalBase64(e.signedTransaction),
+        const r = Encoding.unmarshalBase64(e.signedTransaction),
           s = await crypto.subtle.digest("SHA-256", r);
         this.sendEvent(q.TRANSACTION_SIGNED, {
           origin: e.origin,
           "wallet.type": e.walletType,
           "signer.address": e.signerAddress,
-          transaction_message: Encoding.marshalBase64(n),
           signed_transaction_hash: Encoding.marshalHex(new Uint8Array(s)),
           signing_batch_id: e.signingBatchId,
           ...(e.viewMode ? {
@@ -14471,7 +14471,6 @@ zoo`.split(`
         origin: e.origin,
         "wallet.type": e.walletType,
         "signer.address": e.signerAddress,
-        message: e.message,
         ...(e.viewMode ? {
           view_mode: e.viewMode
         } : {})
@@ -14558,8 +14557,6 @@ zoo`.split(`
     return typeof navigator < "u" ? navigator.userAgent : "";
   }
   const TE = () => Xn().includes("OPR/"),
-    kE = () => Xn().includes("Firefox"),
-    CE = () => !kE() && (Xn().includes("Chrome/") || Xn().includes("Chromium/") || Xn().includes("Edg/")),
     OE = [EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, globalThis.DOMException, globalThis.AssertionError, globalThis.SystemError].filter(Boolean).map(t => [t.name, t]),
     RE = new Map(OE);
   class ia extends Error {
@@ -15746,147 +15743,6 @@ zoo`.split(`
       }
     }
   }
-  class PasskeyCrypto {
-    static #e = 12;
-    static #t = 32;
-    static #n = 32;
-    static async isSupported() {
-      try {
-        return typeof window > "u" || !window.isSecureContext || typeof PublicKeyCredential > "u" || !CE() ? !1 : await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      } catch (e) {
-        return console.error("Passkey support check failed", e), !1;
-      }
-    }
-    static isCancellation(e) {
-      const n = e instanceof Error ? e.name : "";
-      return n === "NotAllowedError" || n === "AbortError" || n === "OperationError";
-    }
-    static async register(e) {
-      e?.("registering");
-      const n = crypto.getRandomValues(new Uint8Array(this.#n));
-      try {
-        const r = crypto.getRandomValues(new Uint8Array(this.#t)),
-          s = await navigator.credentials.create({
-            publicKey: {
-              rp: {
-                name: "Meridian Wallet"
-              },
-              user: {
-                id: n,
-                name: "jupiter-wallet-biometrics",
-                displayName: "Meridian Wallet"
-              },
-              challenge: crypto.getRandomValues(new Uint8Array(32)),
-              pubKeyCredParams: [{
-                type: "public-key",
-                alg: -7
-              }, {
-                type: "public-key",
-                alg: -257
-              }],
-              authenticatorSelection: {
-                authenticatorAttachment: "platform",
-                residentKey: "required",
-                requireResidentKey: !0,
-                userVerification: "required"
-              },
-              attestation: "none"
-            }
-          });
-        if (!s) throw new Error("Biometric registration was cancelled");
-        e?.("verifying");
-        const i = await this.evaluateRawId(s.rawId);
-        try {
-          if (!this.equalBytes(n, i)) throw new Error("Biometric setup failed");
-        } finally {
-          i.fill(0);
-        }
-        return {
-          credentialId: s.id,
-          kdfSalt: Encoding.marshalBase64(r),
-          secret: n
-        };
-      } catch (r) {
-        throw n.fill(0), r;
-      }
-    }
-    static async evaluate(e, n) {
-      return this.evaluateRawId(this.fromBase64Url(e), n);
-    }
-    static async deriveWrappingKey(e, n) {
-      const r = await crypto.subtle.importKey("raw", e, "HKDF", !1, ["deriveKey"]);
-      return crypto.subtle.deriveKey({
-        name: "HKDF",
-        hash: "SHA-256",
-        salt: n,
-        info: new TextEncoder().encode("jupiter-passkey-wrap-v1")
-      }, r, {
-        name: "AES-GCM",
-        length: 256
-      }, !1, ["encrypt", "decrypt"]);
-    }
-    static async wrap(e, n) {
-      const r = crypto.getRandomValues(new Uint8Array(this.#e)),
-        s = await crypto.subtle.encrypt({
-          name: "AES-GCM",
-          iv: r
-        }, n, e);
-      return new Uint8Array([...r, ...new Uint8Array(s)]);
-    }
-    static async unwrap(e, n) {
-      const r = e.slice(0, this.#e),
-        s = e.slice(this.#e),
-        i = await crypto.subtle.decrypt({
-          name: "AES-GCM",
-          iv: r
-        }, n, s);
-      return new Uint8Array(i);
-    }
-    static async evaluateRawId(e, n) {
-      const r = await this.getAssertion({
-        allowCredentials: [{
-          type: "public-key",
-          id: e
-        }]
-      }, n);
-      if (r.userHandle && this.equalBytes(new Uint8Array(r.rawId), new Uint8Array(e))) return r.userHandle;
-      const s = await this.getAssertion({}, n);
-      if (!this.equalBytes(new Uint8Array(s.rawId), new Uint8Array(e))) throw new Error("Biometric unlock failed");
-      if (!s.userHandle) throw new Error("Biometric unlock failed");
-      return s.userHandle;
-    }
-    static async getAssertion(e, n) {
-      const r = await navigator.credentials.get({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          userVerification: "required",
-          ...e
-        },
-        signal: n
-      });
-      if (!r) throw new Error("Biometric authentication was cancelled");
-      const s = r.response;
-      if (!(s instanceof AuthenticatorAssertionResponse)) throw new Error("Biometric unlock failed");
-      return {
-        rawId: r.rawId,
-        userHandle: s.userHandle ? new Uint8Array(s.userHandle) : null
-      };
-    }
-    static fromBase64Url(e) {
-      const n = e.replace(/-/g, "+").replace(/_/g, "/"),
-        r = n + "=".repeat((4 - n.length % 4) % 4),
-        s = atob(r),
-        i = new Uint8Array(s.length);
-      for (let o = 0; o < s.length; o += 1) i[o] = s.charCodeAt(o);
-      return i.buffer;
-    }
-    static equalBytes(e, n) {
-      if (e.byteLength !== n.byteLength) return !1;
-      let r = 0;
-      for (let s = 0; s < e.byteLength; s += 1) r |= e[s] ^ n[s];
-      return r === 0;
-    }
-  }
   class EncryptedAccountStore {
     static mutex = new fe();
     static #e = ExtensionStorage.defineItem("local:encrypted_keys", {
@@ -15951,7 +15807,7 @@ zoo`.split(`
     static #n = ExtensionStorage.defineItem("local:password_hash", {
       init: () => null
     });
-    static #r = ExtensionStorage.defineItem("local:wrapped_encryption_key", {
+    static #r = ExtensionStorage.defineItem("local:prf_wrapped_encryption_key", {
       init: () => null
     });
     static async assertHashMatchesCachedKey(e, n) {
@@ -15961,7 +15817,8 @@ zoo`.split(`
     static async assertKeyDecryptsStoredKey(e) {
       const n = (await EncryptedAccountStore.list()).find(r => r.type === "mnemonic" || r.type === "standalone");
       if (n) try {
-        await e.decrypt(Encoding.unmarshalBase64(n.privateKey));
+        const bytes = await e.decrypt(Encoding.unmarshalBase64(n.requiresPassphrase ? n.mnemonic : n.privateKey));
+        bytes.fill(0);
       } catch {
         throw new Error("unauthorized");
       }
@@ -16034,75 +15891,58 @@ zoo`.split(`
         await this.#t.setValue(null);
       });
     }
-    static async enablePasskey({
-      credentialId: e,
-      kdfSalt: n,
-      secret: r
-    }) {
+    static async enablePasskey({ credentialId, kdfSalt, secret }) {
       return this.#e.runExclusive(async () => {
-        const s = await this.#r.getValue();
+        decodeCredentialId(credentialId);
+        const current = await this.#t.getValue();
+        if (!current) throw new Error("unauthorized");
+        const key = await derivePasskeyWrappingKey(secret, kdfSalt);
+        const plaintext = new TextEncoder().encode(JSON.stringify(current));
         try {
-          const i = await this.#t.getValue();
-          if (!i) throw new Error("unauthorized");
-          const o = await PasskeyCrypto.deriveWrappingKey(r, Encoding.unmarshalBase64(n)),
-            a = new TextEncoder().encode(JSON.stringify(i)),
-            c = await PasskeyCrypto.wrap(a, o);
-          await this.#r.setValue(Encoding.marshalBase64(c)), await WalletSettings.update({
-            passkeyCredentialId: e,
-            passkeyKdfSalt: n
-          });
-        } catch (i) {
-          try {
-            await this.#r.setValue(s);
-          } catch (o) {
-            console.error("Failed to roll back passkey wrapped key", o);
-          }
-          throw i;
+          const wrappedKey = Encoding.marshalBase64(await new PasswordCipher(key).encrypt(plaintext));
+          await this.#r.setValue({ credentialId, kdfSalt, wrappedKey });
+        } finally {
+          plaintext.fill(0);
         }
       });
+    }
+    static async getPasskeySettings() {
+      const record = await this.#r.getValue();
+      return {
+        passkeyCredentialId: record?.credentialId ?? null,
+        passkeyKdfSalt: record?.kdfSalt ?? null,
+      };
     }
     static async disablePasskey() {
       return this.#e.runExclusive(async () => {
-        const e = await this.#r.getValue();
+        const wasEnabled = !!await this.#r.getValue();
+        await this.clearLegacyPasskey();
+        await this.#r.setValue(null);
+        return { wasEnabled };
+      });
+    }
+    static async unwrapFromPasskey(output) {
+      return this.#e.runExclusive(async () => {
+        const record = await this.#r.getValue();
+        if (!record) throw new Error("No PRF passkey configured. Unlock with your wallet password.");
+        const key = await derivePasskeyWrappingKey(output, record.kdfSalt);
+        const plaintext = await new PasswordCipher(key).decrypt(Encoding.unmarshalBase64(record.wrappedKey));
         try {
-          await this.#r.setValue(null);
-          const {
-            previous: n
-          } = await WalletSettings.update({
-            passkeyCredentialId: null,
-            passkeyKdfSalt: null
-          });
-          return {
-            wasEnabled: !!n.passkeyCredentialId
-          };
-        } catch (n) {
-          try {
-            await this.#r.setValue(e);
-          } catch (r) {
-            console.error("Failed to roll back passkey wrapped key", r);
-          }
-          throw n;
+          const sessionKey = JSON.parse(new TextDecoder().decode(plaintext));
+          await this.verifyOrBackfillHash(await PasswordCipher.fromJson(sessionKey));
+          await this.#t.setValue(sessionKey);
+        } finally {
+          plaintext.fill(0);
         }
       });
     }
-    static async unwrapFromPasskey(e) {
-      return this.#e.runExclusive(async () => {
-        const n = await this.#r.getValue();
-        if (!n) throw new Error("unauthorized");
-        const r = await WalletSettings.get();
-        if (!r.passkeyKdfSalt) throw new Error("unauthorized");
-        const s = await PasskeyCrypto.deriveWrappingKey(e, Encoding.unmarshalBase64(r.passkeyKdfSalt)),
-          i = Encoding.unmarshalBase64(n),
-          o = await PasskeyCrypto.unwrap(i, s),
-          a = JSON.parse(new TextDecoder().decode(o)),
-          c = await PasswordCipher.fromJson(a);
-        await this.verifyOrBackfillHash(c), await this.#t.setValue(a);
-      });
+    static async clearLegacyPasskey() {
+      if (await ExtensionStorage.getItem("local:wrapped_encryption_key") != null) {
+        await ExtensionStorage.removeItem("local:wrapped_encryption_key");
+      }
     }
     static async clearWrappedKey() {
-      return this.#e.runExclusive(async () => {
-        await this.#r.setValue(null);
-      });
+      return this.disablePasskey();
     }
   }
   const Fd = ExtensionStorage.defineItem("session:side_panel_window_ids", {
@@ -16932,7 +16772,10 @@ zoo`.split(`
       }) => WalletService.signIn(e, this.authenticateWalletRequest(e, n))), RuntimeMessenger.onMessage("getWalletState", ({
         data: e,
         sender: n
-      }) => (K(n), WalletService.getWalletState(e))), RuntimeMessenger.onMessage("import", async ({
+      }) => (K(n), WalletService.getWalletState(e))), RuntimeMessenger.onMessage("previewMnemonicImport", ({
+        data: request,
+        sender
+      }) => (K(sender), WalletService.previewMnemonicImport(request))), RuntimeMessenger.onMessage("import", async ({
         data: e,
         sender: n
       }) => {
@@ -17591,6 +17434,134 @@ zoo`.split(`
   class WalletService {
     static #e = new fe();
     static #t = 0;
+    static #passphrases = new PassphraseSession();
+    static #passphrasePopup = new PassphrasePopup();
+
+    static async previewMnemonicImport({ mnemonic, passphrase, path, limit = 20 }) {
+      const phrase = this.validateMnemonicImport(mnemonic);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new Error("Invalid account preview limit.");
+      const seed = await deriveMnemonicSeed(phrase, passphrase);
+      const candidates = [];
+      try {
+        if (path) {
+          candidates.push({ path, derivationType: "slip10" });
+        } else {
+          for (const type of ["current", "legacy", "ledger-live", "backpack-legacy", "bip32"]) {
+            for (let index = type === "backpack-legacy" ? 1 : 0; index < limit; index++) {
+              candidates.push({
+                path: ft.getDerivationPath({ type, index }),
+                derivationType: type === "bip32" ? "bip32" : "slip10",
+              });
+            }
+          }
+          candidates.push({ path: ft.getDerivationPath({ type: "root" }), derivationType: "slip10" });
+        }
+        const accounts = [];
+        const seen = new Set();
+        for (const candidate of candidates) {
+          const privateKey = ft.deriveFromSeed(seed, candidate.path, candidate.derivationType);
+          try {
+            const { address } = await SoftwareSigner.fromPrivateKey(privateKey);
+            if (!seen.has(address)) {
+              seen.add(address);
+              accounts.push({ address, ...candidate });
+            }
+          } finally {
+            privateKey.fill(0);
+          }
+        }
+        return { accounts };
+      } finally {
+        seed.fill(0);
+      }
+    }
+    static validateMnemonicImport(mnemonic) {
+      const phrase = normalizeMnemonic(mnemonic);
+      if (!dy(phrase, iu)) throw new Error("Invalid BIP-39 words or checksum.");
+      return phrase;
+    }
+    static async deriveMnemonicPrivateKey(mnemonic, passphrase, { path, derivationType }) {
+      const seed = await deriveMnemonicSeed(mnemonic, passphrase);
+      try {
+        return ft.deriveFromSeed(seed, path, derivationType);
+      } finally {
+        seed.fill(0);
+      }
+    }
+    static async importDerivedMnemonic(request) {
+      const mnemonic = this.validateMnemonicImport(request.mnemonic);
+      const passphrase = normalizePassphrase(request.passphrase);
+      const privateKey = await this.deriveMnemonicPrivateKey(mnemonic, passphrase, request);
+      try {
+        const { address } = await SoftwareSigner.fromPrivateKey(privateKey);
+        if (address !== request.address) throw new Error("The seed phrase or passphrase does not match the selected account.");
+        await this.assertNotFlagged([address]);
+        if (request.password) await WalletEncryption.unlock(request.password);
+        else await this.assertIsUnlocked();
+        const mnemonicBytes = new TextEncoder().encode(mnemonic);
+        try {
+          const record = {
+            type: "mnemonic", label: request.label, address,
+            path: request.path, derivationType: request.derivationType,
+            mnemonic: Encoding.marshalBase64(await WalletEncryption.encrypt(mnemonicBytes)),
+          };
+          if (passphrase.length) record.requiresPassphrase = true;
+          else {
+            record.privateKey = Encoding.marshalBase64(await WalletEncryption.encrypt(privateKey));
+            record.mfp = ft.getFingerprint(mnemonic);
+          }
+          await EncryptedAccountStore.append(record);
+        } finally {
+          mnemonicBytes.fill(0);
+        }
+        await ApprovalWindowManager.updateIcon(false);
+        WalletMetrics.recordWalletAdded({ type: "mnemonic", address });
+        return {};
+      } finally {
+        privateKey.fill(0);
+      }
+    }
+    static async withSoftwareSigner(account, operation, { origin, purpose = "sign" } = {}) {
+      if (!account.requiresPassphrase) {
+        const privateKey = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.privateKey));
+        try {
+          return await operation(await SoftwareSigner.fromPrivateKey(privateKey), privateKey);
+        } finally {
+          privateKey.fill(0);
+        }
+      }
+      const signal = this.#passphrases.signal;
+      await this.assertIsUnlocked();
+      signal.throwIfAborted();
+      let bytes = purpose === "export" ? undefined : await this.#passphrases.read(account.address, signal);
+      const entered = !bytes;
+      if (entered) {
+        const input = await this.#passphrasePopup.request({
+          browser: $, messenger: RuntimeMessenger, isExtensionPage: zn,
+          address: account.address, origin: origin ?? new URL($.runtime.getURL("")).origin, purpose, signal,
+        });
+        bytes = new TextEncoder().encode(normalizePassphrase(input));
+      }
+      let mnemonicBytes;
+      let privateKey;
+      try {
+        signal.throwIfAborted();
+        mnemonicBytes = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.mnemonic));
+        privateKey = await this.deriveMnemonicPrivateKey(new TextDecoder().decode(mnemonicBytes), new TextDecoder().decode(bytes), account);
+        const signer = await SoftwareSigner.fromPrivateKey(privateKey);
+        if (signer.address !== account.address) throw new Error("The BIP-39 passphrase does not match this account.");
+        if (entered && purpose === "sign") await this.#passphrases.remember(account.address, bytes, signal);
+        signal.throwIfAborted();
+        const result = await operation(signer, privateKey);
+        signal.throwIfAborted();
+        return result;
+      } finally {
+        privateKey?.fill(0);
+        mnemonicBytes?.fill(0);
+        bytes.fill(0);
+      }
+    }
+
     static toWalletStandardAccount(e, n) {
       const {
         address: r,
@@ -17758,6 +17729,9 @@ zoo`.split(`
     static async import(e) {
       assertImportableAccount(e?.type);
       if ("address" in e && !ve(e.address)) throw new Error("Invalid account address");
+      if (e.type === "mnemonic" && (e.derivationType !== undefined || e.passphrase !== undefined)) {
+        return this.importDerivedMnemonic(e);
+      }
       if ("privateKey" in e) {
         const {
           length: r
@@ -17848,7 +17822,7 @@ zoo`.split(`
         case "mnemonic_existing":
           {
             const r = await EncryptedAccountStore.list(),
-              s = r.find(u => u.type === "mnemonic" && u.mfp === e.mfp)?.mnemonic;
+              s = r.find(u => u.type === "mnemonic" && !u.requiresPassphrase && u.mfp && u.mfp === e.mfp)?.mnemonic;
             if (!s) throw new Error(`Mnemonic with fingerprint ${e.mfp} not found`);
             const i = await WalletEncryption.decrypt(Encoding.unmarshalBase64(s)),
               {
@@ -17886,8 +17860,7 @@ zoo`.split(`
       if (!r) throw new Error("Failed to find key with address " + e.address);
       if (r.type !== "mnemonic" && r.type !== "standalone") throw new Error("Hardware wallets cannot be exported");
       await WalletEncryption.verifyPassword(e.password);
-      const s = await WalletEncryption.decrypt(Encoding.unmarshalBase64(r.privateKey)),
-        i = Co.format64Bytes(s, e.address);
+      const i = await this.withSoftwareSigner(r, (_, privateKey) => Co.format64Bytes(privateKey, e.address), { purpose: "export" });
       if (r.type === "standalone") return {
         type: "standalone",
         privateKey: i
@@ -17912,7 +17885,7 @@ zoo`.split(`
     }
     static async registerPasskey(e) {
       await this.assertIsUnlocked(), await WalletEncryption.verifyPassword(e.password);
-      const n = Encoding.unmarshalBase64(e.secret);
+      const n = Encoding.unmarshalBase64(e.prfOutput);
       try {
         await WalletEncryption.enablePasskey({
           credentialId: e.credentialId,
@@ -17931,7 +17904,7 @@ zoo`.split(`
       await this.assertIsUnlocked(), await WalletEncryption.verifyPassword(e.password);
       const n = await ApprovalWindowManager.runPasskeyPopup();
       if (!n.success) return n;
-      const r = Encoding.unmarshalBase64(n.secret);
+      const r = Encoding.unmarshalBase64(n.prfOutput);
       try {
         await WalletEncryption.enablePasskey({
           credentialId: n.credentialId,
@@ -17950,7 +17923,7 @@ zoo`.split(`
       };
     }
     static async unlockWithPasskey({
-      secret: e
+      prfOutput: e
     }) {
       await this.assertIsInitialised();
       const n = Encoding.unmarshalBase64(e);
@@ -17972,6 +17945,7 @@ zoo`.split(`
       }), {};
     }
     static async lock(e) {
+      this.#passphrases.clear();
       return await Promise.all([WalletEncryption.lock(), ks.clearAll(), ca.clearAll()]), await ApprovalWindowManager.updateIcon(!0), ApprovalWindowManager.notifyWalletLockStateChanged(), {};
     }
     static async connect(e, n) {
@@ -18210,9 +18184,8 @@ zoo`.split(`
               l = p;
             }
             await this.assertSignerNotFlagged(e.origin, a);
-            const u = await WalletEncryption.decrypt(Encoding.unmarshalBase64(o.privateKey)),
-              d = await SoftwareSigner.fromPrivateKey(u),
-              h = await Promise.all(e.transactions.map(f => d.signTransaction(f)));
+            const h = await this.withSoftwareSigner(o,
+              signer => Promise.all(e.transactions.map(tx => signer.signTransaction(tx))), { origin: e.origin });
             return await Promise.all(h.map((f, p) => WalletMetrics.recordTransactionSigned({
               origin: e.origin,
               walletType: o.type,
@@ -18396,9 +18369,8 @@ zoo`.split(`
               u = g;
             }
             await this.assertSignerNotFlagged(e.origin, a);
-            const h = await WalletEncryption.decrypt(Encoding.unmarshalBase64(o.privateKey)),
-              f = await SoftwareSigner.fromPrivateKey(h),
-              p = await Promise.all(e.messages.map(y => f.signMessage(y)));
+            const p = await this.withSoftwareSigner(o,
+              signer => Promise.all(e.messages.map(message => signer.signMessage(message))), { origin: e.origin });
             return p.forEach((y, g) => {
               WalletMetrics.recordMessageSigned({
                 origin: e.origin,
@@ -18583,9 +18555,7 @@ zoo`.split(`
               x = w;
             }
             await this.assertSignerNotFlagged(e.origin, f);
-            const privateKey = await WalletEncryption.decrypt(Encoding.unmarshalBase64(h.privateKey));
-            const signer = await SoftwareSigner.fromPrivateKey(privateKey);
-            const E = await signer.signMessage(g);
+            const E = await this.withSoftwareSigner(h, signer => signer.signMessage(g), { origin: e.origin });
             return this.assertValidOffchainSignature(Encoding.unmarshalBase64(E), y, a, "The signing account produced an invalid off-chain message signature"), WalletMetrics.recordMessageSigned({
               origin: e.origin,
               walletType: h.type,
@@ -18659,7 +18629,8 @@ zoo`.split(`
           type: n.type,
           label: n.label,
           address: n.address,
-          mfp: n.mfp
+          mfp: n.mfp,
+          ...(n.requiresPassphrase && { requiresPassphrase: true })
         } : {
           type: n.type,
           label: n.label,
@@ -18683,6 +18654,10 @@ zoo`.split(`
     }
     static async updateUserSettings(e) {
       switch (e.type) {
+        case "setJupiterTelemetry":
+          if (typeof e.value !== "boolean") throw new Error("Invalid telemetry preference.");
+          await WalletSettings.update({ jupiterTelemetry: e.value });
+          return {};
         case "setSelectedAccount":
           return this.#e.runExclusive(async () => {
             const [{
@@ -18753,6 +18728,7 @@ zoo`.split(`
             if (n.length === 1) throw new Error("Cannot delete last account");
             const s = n.findIndex(i => i.address === e.address);
             if (s === -1) throw new Error("Failed to find account to delete");
+            this.#passphrases.forget(e.address);
             return await EncryptedAccountStore.delete(e.address), await Promise.all([AutoEarnSettings.remove(e.address), bn.delete(e.address), ur.reset()]), s < r && (await WalletSettings.update({
               selectedAccountIdx: r - 1
             })), s === r && (await WalletSettings.update({
@@ -18914,7 +18890,7 @@ zoo`.split(`
         selectedAccountIdx: s,
         ...i
       } = await WalletSettings.get();
-      return i;
+      return { ...i, ...await WalletEncryption.getPasskeySettings() };
     }
     static async getMetricsIdentity(e) {
       const {
@@ -18997,7 +18973,7 @@ zoo`.split(`
           privateKey: a
         });
       } else if (o.type === "mnemonic") {
-        const a = await WalletEncryption.decrypt(Encoding.unmarshalBase64(o.privateKey)),
+        const a = o.requiresPassphrase ? undefined : await WalletEncryption.decrypt(Encoding.unmarshalBase64(o.privateKey)),
           c = Cn().decode(await WalletEncryption.decrypt(Encoding.unmarshalBase64(o.mnemonic)));
         r.push({
           type: "mnemonic",
@@ -19010,7 +18986,7 @@ zoo`.split(`
       for (const o of r) o.type === "standalone" ? await EncryptedAccountStore.update(o.address, {
         privateKey: Encoding.marshalBase64(await WalletEncryption.encrypt(o.privateKey))
       }) : o.type === "mnemonic" && (await EncryptedAccountStore.update(o.address, {
-        privateKey: Encoding.marshalBase64(await WalletEncryption.encrypt(o.privateKey)),
+        ...(o.privateKey && { privateKey: Encoding.marshalBase64(await WalletEncryption.encrypt(o.privateKey)) }),
         mnemonic: Encoding.marshalBase64(await WalletEncryption.encrypt(hr().encode(o.mnemonic)))
       }));
       const {
@@ -19022,6 +18998,7 @@ zoo`.split(`
       });
     }
     static async factoryReset(e) {
+      this.#passphrases.clear();
       return await EncryptedAccountStore.reset(), await Promise.all([this.lock({}), WalletEncryption.resetHash(), WalletEncryption.clearWrappedKey(), ConnectedSites.reset(), WalletSettings.reset(), tn.reset(), vn.reset(), En.reset(), AutoEarnSettings.reset(), AutoApproveSettings.reset(), bn.reset(), ur.reset(), ApprovalWindowManager.updateIcon(!1)]), {};
     }
     static async listSavedContacts() {
@@ -19170,6 +19147,9 @@ zoo`.split(`
         s = 0,
         i = !1;
       if (e.config !== void 0) {
+        if (Object.keys(e.config.tokenConfigs).length && (await EncryptedAccountStore.get(e.address))?.requiresPassphrase) {
+          throw new Error("Auto Earn is unavailable for accounts protected by a BIP-39 passphrase.");
+        }
         const o = Object.keys(e.config.tokenConfigs).length,
           {
             previous: a,
@@ -19224,7 +19204,7 @@ zoo`.split(`
         if (e !== Ne.UNLOCKED || (await AutoEarnSettings.list()).length === 0) return;
         const r = await WalletApi.getLendMarkets(),
           s = new Map(r.map(a => [a.mint, a])),
-          o = (await EncryptedAccountStore.list()).filter(a => a.type === "mnemonic" || a.type === "standalone");
+          o = (await EncryptedAccountStore.list()).filter(a => !a.requiresPassphrase && (a.type === "mnemonic" || a.type === "standalone"));
         for (const a of o) try {
           const {
             config: c
@@ -19358,7 +19338,9 @@ zoo`.split(`
         });
       }
       AutoLockAlarm.reset(), ur.reset();
-    }), Oh(), mA.migrate(), ApprovalWindowManager.init(), BackgroundMessenger.init(), WalletMetrics.init(), WalletService.getWalletState({}).then(({
+    }), Oh(), mA.migrate(), WalletEncryption.clearLegacyPasskey().catch(() => {
+      console.warn("Could not remove the retired passkey wrapper.");
+    }), ApprovalWindowManager.init(), BackgroundMessenger.init(), WalletMetrics.init(), WalletService.getWalletState({}).then(({
       state: t
     }) => {
       ApprovalWindowManager.updateIcon(t === Ne.LOCKED);

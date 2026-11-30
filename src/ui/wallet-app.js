@@ -1,5 +1,8 @@
 // Recovered from the supplied extension build. See README.md.
 import { createBrandMark, renderWalletWelcome } from "./shell.js";
+import { createPassphraseField } from "./passphrase-field.js";
+import { MNEMONIC_WORD_COUNTS } from "../shared/bip39.js";
+import { createJupiterTelemetry, createTelemetryReporter } from "../shared/jupiter-telemetry.js";
 const __vite__mapDeps = (i, m = __vite__mapDeps, d = m.f || (m.f = ["src/shared/ccip-read.js", "src/ui/extension-messenger.js", "assets/ExtensionMessenger-oDxot3VY.css"])) => i.map(i => d[i]);
 import { b as xr, d as d0e, e as f0e, f as h0e, g as Wb, h as so, j as Yb, k as p0e, l as g0e, m as m0e, n as y0e, p as NJ, q as b0e, s as Bo, u as Ea, v as v0e, w as w0e, x as BJ, y as x0e, z as C1, A as P_, B as _0e, C as S0e, D as E0e, F as $0e, G as A0e, H as VS, I as Dd, K as I0e, L as C0e, M as T0e, N as k0e, O as R0e, Q as P0e, R as O0e, T as D0e, U as M0e, V as N0e, W as B0e, X as L0e, Y as F0e, Z as U0e, _ as LJ, $ as z0e, a0 as j0e, a1 as V0e, a2 as Lr, c as v, a3 as jr, a4 as MO, a5 as ue, a6 as Yg, a7 as Jr, a as Ee, a8 as ke, a9 as Ln, aa as q0e, ab as vr, ac as H0e, ae as K0e, af as NO, ag as Pt, ah as lt, S as ge, ai as FJ, aj as vt, ak as gt, al as Sn, t as z, am as Rr, an as kh, ao as lB, ap as O_, aq as Zb, ar as Xx, E as Zt, as as Ye, o as In, i as T, J as ln, P as mh, at as Xb, au as go, av as qS, aw as mn, ax as lo, ay as it, az as Rt, aA as bn, aB as $e, aC as qt, aD as El, aE as G0e, aF as W0e, aG as HS, aH as Zg, aI as ya, aJ as ba, aK as D_, aL as UJ, aM as Y0e, aN as Z0e, aO as rT, aP as X0e, r as J0e } from "./extension-messenger.js";
 function zJ() {
@@ -6407,17 +6410,19 @@ var Kf = class Un {
       }
     }
     async send(e) {
+      if (!jupiterTelemetry.enabled) return;
       const n = JSON.stringify(e);
-      return await fetch(`${this.apiUrl}/v1/collect`, {
+      return jupiterTelemetry.send(`${this.apiUrl}/v1/collect`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: n,
         keepalive: n.length <= kbe
-      }).then(r => r.body?.cancel()).catch(() => {});
+      });
     }
     static assertReady() {
+      if (!jupiterTelemetry.enabled) return;
       if (!Un.instance) {
         console.warn("[metrics] Client not initialized. Call metrics.init() first.");
         return;
@@ -6617,30 +6622,15 @@ var Kf = class Un {
       Kf.event(e, this.body, n);
     }
   };
-function Mbe(t) {
-  Kf.init(_1e);
-  const e = (async () => {
-    const r = await t();
-    Kf.identify(S1e(r));
-  })();
-  e.catch(r => {
-    console.error("Failed to identify metrics user", r);
-  });
-  const n = async (r, i) => {
-    if (Kf.isInitialized()) try {
-      await e, await r(), Kf.flush();
-    } catch (s) {
-      console.error(i, s);
-    }
-  };
-  return {
-    sendEvent: (r, i) => {
-      n(() => Kf.event(r, i), "Failed to send metrics event");
-    },
-    recordError: (r, i) => {
-      n(() => Kf.error(er.ERROR, r, i), "Failed to record error metric");
-    }
-  };
+const jupiterTelemetry = createJupiterTelemetry(gi.storage, () => {
+  const client = Kf.instance;
+  if (!client) return;
+  client.buffer.drain();
+  for (const { timeout } of client.debouncedEvents.values()) clearTimeout(timeout);
+  client.debouncedEvents.clear();
+});
+function Mbe(getId) {
+  return createTelemetryReporter(jupiterTelemetry, Kf, _1e, async () => S1e(await getId()), er.ERROR);
 }
 const Ti = {
     POPUP: "popup",
@@ -6804,6 +6794,9 @@ class WalletClient {
   }
   static unlockWithPasskey(e) {
     return Zt.sendMessage("unlockWithPasskey", e);
+  }
+  static previewMnemonicImport(request) {
+    return Zt.sendMessage("previewMnemonicImport", request);
   }
   static removePasskey(e) {
     return Zt.sendMessage("removePasskey", e);
@@ -9497,7 +9490,8 @@ const sL = {
     tickerWidget: to.tickerWidget,
     tickerDisabledSites: to.tickerDisabledSites,
     passkeyCredentialId: to.passkeyCredentialId,
-    passkeyKdfSalt: to.passkeyKdfSalt
+    passkeyKdfSalt: to.passkeyKdfSalt,
+    jupiterTelemetry: false
   },
   [Xve, Jve] = Ra(() => {
     const [t, e] = pf(sL),
@@ -13891,7 +13885,7 @@ const $9 = t => {
       copyOnTriggerClick: !0
     })), T(o, v(qt, {
       get fallback() {
-        return "has been flagged as high-risk and can't be used in Meridian Wallet for now. Your other addresses aren't affected.";
+        return "has been flagged as high-risk and can't be used in Meridia Wallet for now. Your other addresses aren't affected.";
       },
       get children() {
         return [v($e, {
@@ -13913,7 +13907,7 @@ const $9 = t => {
           get when() {
             return t.importing === "address";
           },
-          children: "has been flagged as high-risk and can't be added to Meridian Wallet."
+          children: "has been flagged as high-risk and can't be added to Meridia Wallet."
         })];
       }
     }), null), T(n, v(ge, {
@@ -13929,6 +13923,11 @@ const $9 = t => {
 };
 gt(["click"]);
 const Mte = [{
+    version: "1.21.0",
+    date: "2026-11-26",
+    added: ["BIP-39 imports with 12, 15, 18, 21, or 24 words and optional passphrases"],
+    changed: ["Meridia Wallet branding", "Jupiter analytics are opt-in", "Passkey unlock uses WebAuthn PRF"]
+  }, {
     version: "1.20.3",
     date: "2026-11-13",
     added: ["Send to contacts, your wallets, or recipients from recent sends inside or outside the extension", "Universal Deposit supports HyperEVM", "Jupiter Baskets have their own badge in DeFi", "Transaction warnings explain risks like spam tokens or known attackers"],
@@ -51908,7 +51907,7 @@ const Ru = t => v(m9e, {
     };
   };
 var v9e = z('<nav class="ring-0.5 flex h-[3.25rem] items-center bg-zinc-900 ring-zinc-700">'),
-  w9e = z("<div class=\"flex items-center gap-2\"><div class=font-semibold>Meridian Wallet"),
+  w9e = z("<div class=\"flex items-center gap-2\"><div class=font-semibold>Meridia Wallet"),
   x9e = z('<div class="transition-100 ml-1.5 size-5 shrink-0 text-zinc-500 group-hover:text-zinc-300">'),
   _9e = z('<button class="transition-100 group flex h-full min-w-0 items-center pr-3 pl-4"><div class="truncate pl-3 font-semibold">'),
   S9e = z("<div class=flex-1>"),
@@ -52201,10 +52200,10 @@ const HU = "password-input",
           address: t.address
         });
         t.onConfirm(l), r(!1);
-      } catch {
+      } catch (error) {
         e.alert({
-          title: "Incorrect Password",
-          content: "The password you entered is incorrect."
+          title: "Could not reveal wallet keys",
+          content: error.message === "unauthorized" ? "The wallet password is incorrect." : error.message
         });
       }
     }
@@ -55610,7 +55609,7 @@ const Eae = t => (() => {
       class: "border-b border-dashed border-zinc-500 whitespace-nowrap"
     }), null), ke(() => mn(e, Ut("flex items-center gap-1 rounded-xl bg-green-900/15 px-4 py-3 text-sm text-green-400 ring-1 ring-green-800", t.class))), e;
   })(),
-  tLe = "1.20.3",
+  tLe = gi.runtime.getManifest().version,
   di = bh.create({
     headers: {
       "x-extension-version": tLe
@@ -56176,7 +56175,7 @@ const gM = t => {
       get fallback() {
         return r();
       },
-      children: "Meridian Wallet"
+      children: "Meridia Wallet"
     })), s;
   })();
 };
@@ -126449,7 +126448,8 @@ const gyt = () => {
         path: l,
         privateKey: ln.marshalBase64(c)
       }],
-      isNew: !0
+      isNew: !0,
+      requiresPassphrase: false
     }), e(rt.SHARED_LABEL_WALLET);
   }
   return (() => {
@@ -126515,7 +126515,7 @@ const CreateWalletOptions = () => {
       accounts: n
     } = fn(),
     r = ii(),
-    i = ue(() => n().some(a => a.type === "mnemonic")),
+    i = ue(() => n().some(a => a.type === "mnemonic" && !a.requiresPassphrase)),
     s = {
       title: "Existing Seed Phrase",
       Icon: () => byt(),
@@ -126587,7 +126587,7 @@ const kyt = () => {
     [i, s] = Ee(!1),
     [o, a] = Ee(""),
     c = ue(() => {
-      const u = n().filter(d => d.type === "mnemonic");
+      const u = n().filter(d => d.type === "mnemonic" && !d.requiresPassphrase);
       return yae(u, d => d.mfp);
     });
   function l(u) {
@@ -126665,13 +126665,13 @@ const kyt = () => {
   })();
 };
 gt(["click", "input"]);
-var Ryt = z("<div class=\"w-97vw relative left-1/2 flex max-w-7xl -translate-x-1/2 flex-col items-center\"><h1 class=\"mt-6 mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-3xl font-semibold\">Meridian Wallet</h1><p class=\"mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-lg text-zinc-50/50\">Your personal portal into Solana</p><div class=\"mt-6 mb-10 grid w-full grid-cols-2 gap-4 lg:grid-cols-3\"></div><a class=\"bg-primary-200 shadow-primary-200/20 group inline-flex animate-[fadeInUp_0.6s_ease_0.5s_backwards] items-center gap-2 rounded-full px-7 py-3 text-base font-semibold text-zinc-950 shadow-lg\"><div>Continue to jup.ag to start</div><div class=\"i-tabler-arrow-right transition-100 size-5 group-hover:translate-x-1.5\">"),
-  Pyt = z('<div class="fixed top-0 right-0 m-3 flex text-zinc-950"><div class="mr-2 flex items-center"></div><div class="rounded-xl bg-green-300 px-4 py-3"><div class=font-bold>Pin the Meridian Wallet</div><div class="flex items-center font-semibold opacity-70">First click <div class="i-tabler:puzzle mx-1 size-5"></div> then <div class="i-tabler:pinned mx-0.5 size-5">'),
+var Ryt = z("<div class=\"w-97vw relative left-1/2 flex max-w-7xl -translate-x-1/2 flex-col items-center\"><h1 class=\"mt-6 mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-3xl font-semibold\">Meridia Wallet</h1><p class=\"mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-lg text-zinc-50/50\">Your personal portal into Solana</p><div class=\"mt-6 mb-10 grid w-full grid-cols-2 gap-4 lg:grid-cols-3\"></div><a class=\"bg-primary-200 shadow-primary-200/20 group inline-flex animate-[fadeInUp_0.6s_ease_0.5s_backwards] items-center gap-2 rounded-full px-7 py-3 text-base font-semibold text-zinc-950 shadow-lg\"><div>Continue to jup.ag to start</div><div class=\"i-tabler-arrow-right transition-100 size-5 group-hover:translate-x-1.5\">"),
+  Pyt = z('<div class="fixed top-0 right-0 m-3 flex text-zinc-950"><div class="mr-2 flex items-center"></div><div class="rounded-xl bg-green-300 px-4 py-3"><div class=font-bold>Pin the Meridia Wallet</div><div class="flex items-center font-semibold opacity-70">First click <div class="i-tabler:puzzle mx-1 size-5"></div> then <div class="i-tabler:pinned mx-0.5 size-5">'),
   Oyt = z('<div class="animate-[fadeInUp_0.5s_ease_backwards] rounded-2xl bg-zinc-900 p-5 ring ring-1 ring-zinc-800"><div class="mb-2 flex items-center gap-4"><div class="bg-primary-200/10 flex size-10 items-center justify-center rounded-xl"><div></div></div><h3 class="text-lg font-semibold"></h3></div><p class="pl-14 text-zinc-400">'),
   Dyt = z('<svg xmlns=http://www.w3.org/2000/svg viewBox="0 0 370.353 370.353"class="h-14 rotate-250 fill-zinc-50"><g><path d="M368.432,166.578c-23.256-19.584-42.84-42.84-63.648-64.872c-11.016-11.628-28.151-34.884-46.512-36.108 c-1.224-1.836-3.06-3.06-7.344-2.448c-2.448,0.612-4.284,2.448-4.896,4.896c-3.672,14.076-3.06,28.764-3.06,43.452 c-53.856-7.344-116.893,19.584-159.732,48.348C36.115,191.057-0.605,243.078,0.007,301.217c0,2.448,1.836,3.672,3.672,4.284 c1.836,1.836,4.284,2.448,6.732,1.224c70.992-50.184,145.044-94.247,235.009-78.947h0.611c-5.508,17.748-6.119,37.943-6.119,56.304 c0,5.508,4.896,7.344,8.567,6.732c1.836,2.447,6.12,4.283,9.18,1.224c40.393-33.66,84.456-71.604,111.385-117.503 C370.88,172.698,370.88,168.414,368.432,166.578z M348.235,183.102c-10.403,15.3-23.868,28.764-37.332,42.228 c-18.359,18.36-39.168,34.272-56.916,53.244c0-16.524-0.611-33.048,0.612-50.185c0-1.836-0.612-3.06-1.836-3.672 c1.836-3.672,1.224-8.567-3.672-9.792c-88.741-18.972-170.749,23.256-239.292,77.112c9.18-53.856,41.004-94.248,86.904-124.848 s93.637-36.72,146.269-42.84v0.612c-0.612,4.896,7.344,5.508,8.568,1.224c0-1.224,0.611-1.836,0.611-3.06 c3.672-1.836,4.896-6.732,1.836-8.568c1.836-9.792,2.448-19.584,3.672-29.376c0-1.836,0.612-4.896,1.225-7.956 c7.956,10.404,21.42,19.584,30.6,28.764c17.748,18.36,34.272,37.944,52.632,56.304 C351.907,170.862,356.191,170.862,348.235,183.102z">');
 const Myt = [{
     title: "DeFi Portfolio",
-    description: "Track every single token, NFT, DeFi yield and position you own across all protocols, directly on Meridian Wallet.",
+    description: "Track every single token, NFT, DeFi yield and position you own across all protocols, directly on Meridia Wallet.",
     icon: "i-tabler:chart-bar"
   }, {
     title: "Spot PnL",
@@ -126740,7 +126740,7 @@ const Myt = [{
     })];
   },
   Byt = () => Dyt();
-var Lyt = z('<footer class="fixed bottom-0 left-0 flex w-full gap-6 px-5 py-3 text-xs font-medium text-zinc-500 uppercase"><div>Meridian Wallet V</div><div class=flex-1></div><a target=_blank class=hover:text-zinc-50>Terms</a><a target=_blank class=hover:text-zinc-50>Policy</a><a target=_blank class=hover:text-zinc-50>Help Center');
+var Lyt = z('<footer class="fixed bottom-0 left-0 flex w-full gap-6 px-5 py-3 text-xs font-medium text-zinc-500 uppercase"><div>Meridia Wallet V</div><div class=flex-1></div><a target=_blank class=hover:text-zinc-50>Terms</a><a target=_blank class=hover:text-zinc-50>Policy</a><a target=_blank class=hover:text-zinc-50>Help Center');
 const Fyt = () => (() => {
   var t = Lyt(),
     e = t.firstChild;
@@ -127331,12 +127331,11 @@ const r1t = () => {
 };
 gt(["input"]);
 var i1t = z(`<input class="focus:ring-primary-200 transition-100 mt--1 mb-2 w-full rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none"type=text placeholder="eg. m/44'/501'/0'/0'">`),
-  s1t = z('<div class="w-full space-y-3 rounded-xl bg-zinc-900 p-6"><p class="leading-tight text-zinc-400">Enter your 12 or 24 word seed phrase below:</p><form><textarea class="focus:ring-primary-200 transition-100 min-h-64 w-full resize-none rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none"placeholder="Enter your seed phrase here"name=textarea-input></textarea><button type=button class="transition-100 mt-1 mb-3 flex cursor-pointer items-center gap-1 hover:text-zinc-200"><div class="i-tabler:caret-right-filled transition-100 -ml-1 size-5"></div><div>Use a custom derivation path</div></button><button class="transition-100 w-full cursor-pointer rounded-xl p-2.5 font-semibold">');
+  s1t = z('<div class="w-full space-y-3 rounded-xl bg-zinc-900 p-6"><p class="leading-tight text-zinc-400">Enter your BIP-39 seed phrase below:</p><form><textarea class="focus:ring-primary-200 transition-100 min-h-64 w-full resize-none rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none"placeholder="Enter your seed phrase here"name=textarea-input></textarea><button type=button class="transition-100 mt-1 mb-3 flex cursor-pointer items-center gap-1 hover:text-zinc-200"><div class="i-tabler:caret-right-filled transition-100 -ml-1 size-5"></div><div>Use a custom derivation path</div></button><button class="transition-100 w-full cursor-pointer rounded-xl p-2.5 font-semibold">');
 const o1t = "textarea-input",
   a1t = () => {
     const {
-        alert: t,
-        confirm: e
+        alert: t
       } = ii(),
       {
         setStep: n,
@@ -127345,99 +127344,36 @@ const o1t = "textarea-input",
       [i, s] = Ee(!1),
       [o, a] = Ee(!1),
       [c, l] = Ee("");
-    async function u(f) {
-      f.preventDefault();
-      const g = new FormData(f.target).get(o1t)?.toString().trim() || "",
-        p = ps.validate(g);
-      if (!p) {
-        t({
-          title: "Invalid Seed Phrase",
-          content: "Please enter a valid seed phrase to continue."
-        });
-        return;
-      }
-      const {
-          mnemonic: m,
-          isBip39Valid: y
-        } = p,
-        b = o() && c().trim() || void 0;
-      if (b && !ps.isSlip10Path(b)) {
-        t({
-          title: "Invalid Derivation Path",
-          content: "The custom derivation path you have entered is not valid."
-        });
-        return;
-      }
-      if (y) return d(m, b);
-      e({
-        title: "Seed Phrase Not Recognized",
-        content: "One or more words aren't valid, or the phrase fails its checksum. If you continue, you'll import a different wallet than intended, likely an empty one.",
-        confirmText: "Import anyway",
-        confirmStyle: "danger",
-        onConfirm: () => d(m, b)
-      });
-    }
-    async function d(f, h) {
-      s(!0);
-      const g = [];
-      if (h) {
-        const {
-            privateKey: p,
-            path: m
-          } = ps.derive(f, {
-            type: "custom",
-            path: h
-          }),
-          {
-            address: y
-          } = await D0(p);
-        g.push({
-          address: y,
-          privateKey: ln.marshalBase64(p),
-          path: m
-        });
-      } else {
-        for (const b of ["current", "legacy", "ledger-live", "backpack-legacy", "bip32"]) for (let w = 0; w < jd; w++) {
-          if (b === "backpack-legacy" && w === 0) continue;
-          const {
-              privateKey: S,
-              path: E
-            } = ps.derive(f, {
-              type: b,
-              index: w
-            }),
-            {
-              address: $
-            } = await D0(S);
-          g.push({
-            address: $,
-            privateKey: ln.marshalBase64(S),
-            path: E
+    const { field: passphraseField, input: passphraseInput } = createPassphraseField({
+      label: "BIP-39 passphrase (optional)",
+      description: "Enter the exact passphrase used to create this wallet. Spaces and capitalization matter.",
+    });
+    async function u(event) {
+      event.preventDefault();
+      if (i()) return;
+      const mnemonic = new FormData(event.currentTarget).get(o1t)?.toString().trim() ?? "";
+      const passphrase = passphraseInput.value;
+      const path = o() ? c().trim() : undefined;
+      s(true);
+      passphraseInput.value = "";
+      try {
+        const { accounts } = await WalletClient.previewMnemonicImport({ mnemonic, passphrase, path });
+        vr(() => {
+          r({
+            type: Pn.SEED_PHRASE,
+            mnemonic,
+            customDerivationPath: path,
+            requiresPassphrase: passphrase.length > 0,
+            isNew: false,
+            accounts
           });
-        }
-        const {
-            privateKey: p,
-            path: m
-          } = ps.derive(f, {
-            type: "root"
-          }),
-          {
-            address: y
-          } = await D0(p);
-        g.push({
-          address: y,
-          privateKey: ln.marshalBase64(p),
-          path: m
+          n(rt.SHARED_CHOOSE_ADDRESSES);
         });
+      } catch (error) {
+        t({ title: "Could not preview wallet", content: error.message });
+      } finally {
+        s(false);
       }
-      vr(() => {
-        r({
-          type: Pn.SEED_PHRASE,
-          mnemonic: f,
-          customDerivationPath: h,
-          accounts: g
-        }), n(rt.SHARED_CHOOSE_ADDRESSES);
-      });
     }
     return (() => {
       var f = s1t(),
@@ -127447,6 +127383,8 @@ const o1t = "textarea-input",
         m = p.nextSibling,
         y = m.firstChild,
         b = m.nextSibling;
+      h.textContent = `Enter a seed phrase of ${MNEMONIC_WORD_COUNTS.slice(0, -1).join(", ")}, or ${MNEMONIC_WORD_COUNTS.at(-1)} words.`;
+      g.insertBefore(passphraseField, m);
       return T(f, v(Si, {
         title: "Import Seed Phrase",
         get previousStep() {
@@ -127662,7 +127600,7 @@ const w1t = Qr === Ti.SIDE_PANEL,
       await WalletClient.registerPasskey({
         credentialId: n.credentialId,
         kdfSalt: n.kdfSalt,
-        secret: ln.marshalBase64(n.secret),
+        prfOutput: ln.marshalBase64(n.secret),
         ...t
       });
     } finally {
@@ -129658,7 +129596,7 @@ const vo = {
         setStep: r
       } = Vr(),
       [i, s] = Ee(vo.CHOOSE_WALLETS),
-      [o, a] = pf(t().flatMap(p => p.type === "standalone" || p.type === "mnemonic" ? {
+      [o, a] = pf(t().flatMap(p => p.type === "standalone" || p.type === "mnemonic" && !p.requiresPassphrase ? {
         label: p.label,
         address: p.address,
         isSelected: !0
@@ -130509,7 +130447,8 @@ const Evt = "address-search-input",
         const K = i.flatMap(M => M.isSelected && M.type === U ? {
           address: M.address,
           path: M.path,
-          privateKey: M.privateKey
+          privateKey: M.privateKey,
+          derivationType: M.derivationType
         } : []);
         n({
           accounts: K
@@ -130571,7 +130510,8 @@ const Evt = "address-search-input",
                 isSelected: M.length === 0 && F === 0 ? !0 : !!B,
                 isActive: M.length === 0 && F === 0 ? !0 : !!B,
                 path: k.path,
-                privateKey: k.privateKey
+                privateKey: k.privateKey,
+                derivationType: k.derivationType
               };
             }),
             A = x.findIndex(k => k.path.endsWith("44'/501'") && k.isSelected && k.isActive);
@@ -130794,7 +130734,7 @@ const Avt = () => {
             password: d,
             credentialId: f.credentialId,
             kdfSalt: f.kdfSalt,
-            secret: ln.marshalBase64(f.secret)
+            prfOutput: ln.marshalBase64(f.secret)
           });
         } finally {
           c();
@@ -130846,6 +130786,11 @@ const LX = "wallet-name-input",
       [d, f] = Ee(""),
       [h, g] = Ee(""),
       p = Avt();
+    const passphraseConfirmation = createPassphraseField({
+      label: "Confirm BIP-39 passphrase",
+      required: true,
+      description: "Re-enter the passphrase used to preview these addresses. The wallet will not save it.",
+    });
     let m;
     const y = ue(() => a() || p.status() !== null),
       b = ue(() => i() && d().length >= GC && d() === h()),
@@ -130897,6 +130842,13 @@ const LX = "wallet-name-input",
           return;
         }
       }
+      const G = s();
+      const requiresPassphrase = G.type === Pn.SEED_PHRASE && G.requiresPassphrase;
+      const passphrase = requiresPassphrase ? passphraseConfirmation.input.value : undefined;
+      if (requiresPassphrase && !passphrase) {
+        passphraseConfirmation.input.reportValidity();
+        return;
+      }
       if (x) {
         try {
           await p.enable();
@@ -130909,9 +130861,9 @@ const LX = "wallet-name-input",
         }
         if (!p.hasPendingCredential()) return;
       }
+      passphraseConfirmation.input.value = "";
       W && u(!0), c(!0);
-      const G = s(),
-        P = D => D === 0 ? B : void 0;
+      const P = D => D === 0 ? B : void 0;
       if (G.type === Pn.READONLY && G.address && (await e({
         type: "readonly",
         label: F,
@@ -130928,7 +130880,11 @@ const LX = "wallet-name-input",
           type: "mnemonic",
           label: qw(F, D),
           password: P(D),
-          privateKey: N.privateKey,
+          ...(N.derivationType ? {
+            address: N.address,
+            derivationType: N.derivationType,
+            passphrase
+          } : { privateKey: N.privateKey }),
           mnemonic: G.mnemonic,
           path: N.path
         }), G.isNew && WalletClient.setCachedAccountBalance({
@@ -131042,7 +130998,12 @@ const LX = "wallet-name-input",
         }
       })), k.addEventListener("submit", N => {
         N.preventDefault(), M();
-      }), lo(N => m = N, k), T(F, v(iM, {
+      }), lo(N => m = N, k), T(k, v(ge, {
+        get when() {
+          return s().type === Pn.SEED_PHRASE && s().requiresPassphrase;
+        },
+        children: passphraseConfirmation.field
+      }), D), T(F, v(iM, {
         class: "transition-100 w-full rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none",
         placeholder: "eg. Trading, Savings, Investments",
         name: LX,
@@ -136875,7 +136836,7 @@ const p2t = 60 * 24 * 60 * 60 * 1e3,
           }), !r)) return;
           let a = !1;
           e.confirm({
-            title: "Enjoying Meridian Wallet?",
+            title: "Enjoying Meridia Wallet?",
             content: "A quick review helps more people discover us. It only takes about 10 seconds.",
             cancelText: "Maybe later",
             cancelStyle: "text",
@@ -140151,7 +140112,7 @@ const WEt = t => {
   })();
 };
 var pJ = z("<div class=space-y-2>"),
-  YEt = z('<div class="space-y-3 rounded-xl bg-zinc-900 p-6 text-center"><div class="i-tabler:lock mx-auto size-8 text-zinc-600"></div><div class="leading-tight text-zinc-400">Auto Earn is only available for wallets created or imported via Seed Phrase or Private Key.'),
+  YEt = z('<div class="space-y-3 rounded-xl bg-zinc-900 p-6 text-center"><div class="i-tabler:lock mx-auto size-8 text-zinc-600"></div><div class="leading-tight text-zinc-400">Auto Earn requires a software wallet without a BIP-39 passphrase.'),
   ZEt = z('<div class="space-y-3 rounded-xl bg-zinc-900 p-6 text-center"><div class="i-tabler:arrows-down mx-auto size-8 text-zinc-600"></div><div class="leading-tight text-zinc-400">No tokens are currently supported for Auto Earn.'),
   XEt = z('<label class="group flex cursor-pointer items-start gap-2.5 rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800 has-[input:focus-visible]:ring-yellow-400"><input type=checkbox class=sr-only><div class="transition-100 i-tabler:square size-4 flex-none bg-yellow-400/70 group-hover:bg-yellow-400"></div><span class=leading-tight>I understand the risks of automatically depositing into Jupiter Lend. <a target=_blank class="transition-100 font-medium underline underline-offset-2 hover:text-yellow-300">Learn more'),
   JEt = z(`<div class="space-y-4 p-4"><form class=space-y-4><div class="leading-tight text-zinc-300">Automatically deposit your token balances into Jupiter Lend's Earning Vaults once each balance exceeds its threshold. This is checked hourly.</div><button type=button class="transition-100 flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 font-medium text-zinc-300 hover:bg-zinc-800/75 hover:text-zinc-100"><div class="i-tabler:external-link size-4"></div>Manage Deposits on Jupiter`),
@@ -140177,8 +140138,8 @@ const t$t = () => {
       staleTime: 6e4
     })),
     f = ue(() => {
-      const A = t()?.type;
-      return A === "mnemonic" || A === "standalone";
+      const account = t();
+      return !!account && !account.requiresPassphrase && (account.type === "mnemonic" || account.type === "standalone");
     }),
     h = ue(() => {
       const A = d.data ?? [],
@@ -140930,8 +140891,8 @@ const k$t = [{
         get when() {
           return t.phantomCompat;
         },
-        fallback: "Enable to allow connecting to dApps that do not show Meridian Wallet as an option.",
-        children: "For dApps that do not show Meridian Wallet as an option, connecting with Phantom will always use Meridian Wallet instead, even if you have Phantom installed."
+        fallback: "Enable to allow connecting to dApps that do not show Meridia Wallet as an option.",
+        children: "For dApps that do not show Meridia Wallet as an option, connecting with Phantom will always use Meridia Wallet instead, even if you have Phantom installed."
       })), T(c, v(ge, {
         get when() {
           return n();
@@ -140951,6 +140912,32 @@ var Zx = z('<div class="flex items-center gap-0.5"><div class="ml--0.5 size-4"><
   N$t = z('<button class="transition-100 flex h-14 w-full items-center gap-4 rounded-xl bg-zinc-900 px-4 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50"><div></div><div class=whitespace-nowrap></div><div class="mx--4 flex-1">'),
   B$t = z('<div class="i-tabler:chevron-right transition-100 size-5 text-zinc-600 group-hover:translate-x-1 group-hover:text-zinc-50">'),
   L$t = z('<div class="transition-100 rounded-md bg-zinc-800 px-2 py-1 text-sm shadow group-hover:translate-x-1 group-hover:bg-zinc-700/75">');
+function JupiterTelemetrySetting() {
+  const { settings, updateUserSettings } = Ri();
+  const { alert } = ii();
+  const [saving, setSaving] = Ee(false);
+  return v(sg, {
+    title: "Share analytics with Jupiter",
+    description: "Optional usage analytics. Balances, quotes, transaction safety checks and broadcasting stay available.",
+    cardClass: "bg-zinc-900",
+    get checked() {
+      return settings.jupiterTelemetry;
+    },
+    get disabled() {
+      return saving();
+    },
+    async onChange(value) {
+      setSaving(true);
+      try {
+        await updateUserSettings({ type: "setJupiterTelemetry", value });
+      } catch {
+        alert({ title: "Could not save analytics preference", content: "Please try again." });
+      } finally {
+        setSaving(false);
+      }
+    }
+  });
+}
 const F$t = () => {
   const t = dr(),
     {
@@ -141146,7 +141133,7 @@ const F$t = () => {
           })()
         })), y;
       })()
-    })), g;
+    })), T(g, v(JupiterTelemetrySetting, {}), null), g;
   })();
 };
 gt(["click"]);
@@ -144408,15 +144395,15 @@ const MJ = "password-input",
       clearTimeout(A), x?.abort(), x = new AbortController(), Qr === Ti.SIDE_PANEL && (A = setTimeout(() => x?.abort(), 12e3)), p(!0), h("");
       let V;
       try {
-        V = await mh.evaluate(P, x.signal), clearTimeout(A);
+        V = await mh.evaluate(P, R, x.signal), clearTimeout(A);
         const ne = ln.marshalBase64(V);
         D ? (await WalletClient.unlockWithPasskey({
-          secret: ne
+          prfOutput: ne
         }), await WalletClient.approve({
           id: D,
           isApproved: !0
         })) : await n({
-          secret: ne
+          prfOutput: ne
         });
       } catch (ne) {
         mh.isCancellation(ne) || (console.error("Biometric unlock failed", ne), h("Biometric unlock failed. Try again or use your password."));

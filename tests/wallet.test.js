@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createPrivateKey, createPublicKey, verify, webcrypto } from "node:crypto";
+import { createHmac, createPrivateKey, createPublicKey, pbkdf2Sync, verify, webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout as nextTick } from "node:timers/promises";
 import vm from "node:vm";
@@ -27,8 +27,8 @@ function event() {
   };
 }
 
-function storageArea() {
-  const data = new Map();
+function storageArea(initial, onChanged) {
+  const data = new Map(Object.entries(initial ?? {}));
   return {
     data,
     onChanged: event(),
@@ -38,16 +38,26 @@ function storageArea() {
       return Object.fromEntries(names.filter(key => data.has(key)).map(key => [key, structuredClone(data.get(key))]));
     },
     async set(values) {
-      for (const [key, value] of Object.entries(values)) data.set(key, structuredClone(value));
+      const changes = {};
+      for (const [key, value] of Object.entries(values)) {
+        changes[key] = { oldValue: data.get(key), newValue: structuredClone(value) };
+        data.set(key, changes[key].newValue);
+      }
+      onChanged?.(changes);
     },
     async remove(keys) {
-      for (const key of Array.isArray(keys) ? keys : [keys]) data.delete(key);
+      const changes = {};
+      for (const key of Array.isArray(keys) ? keys : [keys]) {
+        changes[key] = { oldValue: data.get(key) };
+        data.delete(key);
+      }
+      onChanged?.(changes);
     },
     async clear() { data.clear(); },
   };
 }
 
-async function loadWallet() {
+async function loadWallet({ local, session } = {}) {
   const noOperation = async () => {};
   const approvals = [];
   const requests = [];
@@ -55,10 +65,11 @@ async function loadWallet() {
   let nextMessageId = 1;
   let nextWindowId = 101;
   const timers = new Set();
+  const storageChanged = event();
   const browser = {
     runtime: {
       id: extensionId,
-      getManifest: () => ({ version: "1.20.3", manifest_version: 3 }),
+      getManifest: () => ({ version: "1.21.0", manifest_version: 3 }),
       getURL: path => extensionOrigin + "/" + (path || "").replace(/^\//, ""),
       getContexts: async () => [],
       onInstalled: event(),
@@ -67,7 +78,11 @@ async function loadWallet() {
       onMessageExternal: event(),
       sendMessage: noOperation,
     },
-    storage: { local: storageArea(), session: storageArea(), onChanged: event() },
+    storage: {
+      local: storageArea(local, changes => storageChanged.dispatch(changes, "local")),
+      session: storageArea(session, changes => storageChanged.dispatch(changes, "session")),
+      onChanged: storageChanged,
+    },
     alarms: { onAlarm: event(), create: noOperation, clear: noOperation },
     windows: {
       onRemoved: event(),
@@ -147,10 +162,14 @@ async function loadWallet() {
     if (reply?.err != null) throw new Error(reply.err.message);
     return reply?.res === undefined ? undefined : structuredClone(reply.res);
   }
+  async function nextPopup() {
+    for (let i = 0; i < 250 && approvals.length === 0; i++) await nextTick(5);
+    const popup = approvals.shift();
+    assert.ok(popup, "the wallet should open a prompt");
+    return popup;
+  }
   async function approve(path, isApproved = true) {
-    for (let i = 0; i < 100 && approvals.length === 0; i++) await nextTick(5);
-    const request = approvals.shift();
-    assert.ok(request, "the wallet should open an approval window");
+    const request = await nextPopup();
     assert.ok(request.hash.startsWith(path + "?"), request.hash);
     const id = new URLSearchParams(request.hash.split("?")[1]).get("id");
     assert.ok(id);
@@ -158,7 +177,7 @@ async function loadWallet() {
   }
 
   return {
-    browser, requests, dispatch, approve,
+    browser, requests, dispatch, approve, nextPopup, approvals,
     close() { for (const handle of timers) clearTimeout(handle); },
   };
 }
@@ -179,7 +198,7 @@ function encodeBase58(bytes) {
 }
 
 function fixture(seedByte) {
-  const seed = Buffer.alloc(32, seedByte);
+  const seed = typeof seedByte === "number" ? Buffer.alloc(32, seedByte) : seedByte;
   const der = Buffer.from("302e020100300506032b657004220420", "hex");
   const privateKey = createPrivateKey({ key: Buffer.concat([der, seed]), format: "der", type: "pkcs8" });
   const publicKey = createPublicKey(privateKey);
@@ -216,7 +235,7 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
   await approve("#/approve/connect");
   assert.equal((await connect).accounts[0].address, account.address);
 
-  const plain = Buffer.from("Offline Meridian wallet regression test");
+  const plain = Buffer.from("Offline Meridia wallet regression test");
   const message = {
     origin: dappOrigin, signerAddress: account.address, messages: [plain.toString("base64")],
   };
@@ -274,13 +293,181 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
   assert.deepEqual(await dispatch("getWalletState"), { state: "UNLOCKED" });
   const passkeySecret = Buffer.alloc(32, 7).toString("base64");
   await dispatch("registerPasskey", {
-    password, credentialId: "offline-test-credential",
-    kdfSalt: Buffer.alloc(32, 8).toString("base64"), secret: passkeySecret,
+    password, credentialId: "b2ZmbGluZS10ZXN0LWNyZWRlbnRpYWw",
+    kdfSalt: Buffer.alloc(32, 8).toString("base64"), prfOutput: passkeySecret,
     source: "test",
   });
   await dispatch("lock");
-  await dispatch("unlockWithPasskey", { secret: passkeySecret });
+  await dispatch("unlockWithPasskey", { prfOutput: passkeySecret });
   assert.deepEqual(await dispatch("getWalletState"), { state: "UNLOCKED" });
   const exported = await dispatch("export", { address: account.address, password });
   assert.equal(exported.type, "standalone");
+});
+
+const mnemonic = `${"abandon ".repeat(11)}about`;
+const derivationPath = "m/44'/501'/0'/0'";
+const testPassword = "offline password fixture";
+
+function expectedMnemonicAccount(phrase, passphrase) {
+  const seed = pbkdf2Sync(phrase.normalize("NFKD"), "mnemonic" + passphrase.normalize("NFKD"), 2048, 64, "sha512");
+  let key = createHmac("sha512", "ed25519 seed").update(seed).digest();
+  for (const index of [44, 501, 0, 0]) {
+    const child = Buffer.alloc(37);
+    key.copy(child, 1, 0, 32);
+    child.writeUInt32BE(0x80000000 + index, 33);
+    key = createHmac("sha512", key.subarray(32)).update(child).digest();
+  }
+  return fixture(key.subarray(0, 32));
+}
+
+test("manual BIP-39 import previews and saves all standard mnemonic lengths", async t => {
+  const wallet = await loadWallet();
+  t.after(wallet.close);
+  const vectors = [[12, "about"], [15, "address"], [18, "agent"], [21, "admit"], [24, "art"]];
+  for (const [words, lastWord] of vectors) {
+    const phrase = "abandon ".repeat(words - 1) + lastWord;
+    const expected = expectedMnemonicAccount(phrase, "");
+    const { accounts } = await wallet.dispatch("previewMnemonicImport", { mnemonic: phrase, path: derivationPath });
+    assert.deepEqual(accounts, [{ address: expected.address, path: derivationPath, derivationType: "slip10" }]);
+    await wallet.dispatch("import", {
+      type: "mnemonic", label: `${words} words`, mnemonic: phrase, ...accounts[0],
+      password: words === 12 ? testPassword : undefined,
+    });
+  }
+  const alternatives = await wallet.dispatch("previewMnemonicImport", { mnemonic, limit: 2 });
+  assert.ok(alternatives.accounts.some(account => account.derivationType === "bip32"));
+  assert.equal(new Set(alternatives.accounts.map(account => account.address)).size, alternatives.accounts.length);
+  assert.equal((await wallet.dispatch("getAccounts")).accounts.length, 5);
+  await assert.rejects(wallet.dispatch("previewMnemonicImport", { mnemonic: "abandon ".repeat(12) }), /checksum/);
+  await assert.rejects(wallet.dispatch("previewMnemonicImport", { mnemonic, path: "m/44/501" }));
+});
+
+test("protected imports never persist a passphrase or derived key and prompt again after lock", async t => {
+  const wallet = await loadWallet();
+  t.after(wallet.close);
+  const passphrase = "  Tést 🔑  ";
+  const expected = expectedMnemonicAccount(mnemonic, passphrase);
+  const { accounts } = await wallet.dispatch("previewMnemonicImport", { mnemonic, passphrase, path: derivationPath });
+  assert.deepEqual(accounts.map(account => account.address), [expected.address]);
+  const request = { type: "mnemonic", label: "Protected", mnemonic, ...accounts[0], password: testPassword };
+  await assert.rejects(wallet.dispatch("import", { ...request, passphrase: passphrase.trim() }), /does not match/);
+  await wallet.dispatch("import", { ...request, passphrase: passphrase.normalize("NFD") });
+  const stored = wallet.browser.storage.local.data.get("encrypted_keys")[0];
+  assert.equal(stored.requiresPassphrase, true);
+  assert.equal(stored.privateKey, undefined);
+  assert.notEqual(stored.mnemonic, mnemonic);
+  assert.equal((await wallet.dispatch("getAccounts")).accounts[0].requiresPassphrase, true);
+
+  const plain = Buffer.from("Offline signing request");
+  const sign = () => wallet.dispatch("signMessages", {
+    origin: extensionOrigin, signerAddress: expected.address,
+    messages: [plain.toString("base64")], skipApproval: true,
+  });
+  const respond = async value => {
+    const url = await wallet.nextPopup();
+    assert.equal(url.pathname, "/passphrase.html");
+    assert.ok(!url.href.includes(encodeURIComponent(passphrase)));
+    const response = await wallet.dispatch("passphrasePopupResult", {
+      requestId: url.searchParams.get("requestId"), passphrase: value,
+    }, { id: extensionId, url: url.href });
+    assert.equal(response.accepted, true);
+  };
+
+  const invalid = sign();
+  const invalidResult = assert.rejects(invalid, /passphrase does not match/);
+  await respond(passphrase.trim());
+  await invalidResult;
+  const first = sign();
+  await respond(passphrase);
+  assert.ok(verify(null, plain, expected.publicKey, Buffer.from((await first).signatures[0], "base64")));
+  assert.deepEqual(await sign(), await first);
+  assert.equal(wallet.approvals.length, 0);
+
+  const payload = Buffer.concat([Buffer.from([1, 0, 0, 1]), expected.publicBytes, Buffer.alloc(32, 3), Buffer.from([0])]);
+  const wire = Buffer.concat([Buffer.from([1]), Buffer.alloc(64), payload]).toString("base64");
+  const signed = await wallet.dispatch("signTransactions", {
+    origin: extensionOrigin, signerAddress: expected.address, transactions: [wire], skipApproval: true,
+  });
+  const wireResult = Buffer.from(signed.signedTransactions[0], "base64");
+  assert.ok(verify(null, payload, expected.publicKey, wireResult.subarray(1, 65)));
+
+  const exported = wallet.dispatch("export", { address: expected.address, password: testPassword });
+  await respond(passphrase);
+  assert.equal((await exported).mnemonic, mnemonic);
+
+  const values = JSON.stringify([
+    [...wallet.browser.storage.local.data], [...wallet.browser.storage.session.data],
+  ]);
+  assert.ok(!values.includes(passphrase));
+  assert.ok(!values.includes(expected.seed));
+
+  await wallet.dispatch("lock");
+  await wallet.dispatch("unlock", { password: testPassword });
+  const second = sign();
+  await respond(passphrase);
+  assert.deepEqual(await second, await first);
+
+  await wallet.dispatch("lock");
+  await wallet.dispatch("unlock", { password: testPassword });
+  const cancelled = sign();
+  const cancellation = assert.rejects(cancelled, /Wallet locked/);
+  await wallet.nextPopup();
+  await wallet.dispatch("lock");
+  await cancellation;
+});
+
+test("legacy passkey material is retired and only a PRF wrapper can unlock", async t => {
+  const wallet = await loadWallet({
+    local: {
+      "wrapped_encryption_key": "retired test wrapper",
+      "user_settings": {
+        id: "test-id",
+        passkeyCredentialId: "legacy-credential",
+        passkeyKdfSalt: "legacy-salt",
+      },
+      "user_settings$": { v: 4 },
+    },
+  });
+  t.after(wallet.close);
+  const account = fixture(71);
+  await wallet.dispatch("import", { type: "standalone", privateKey: account.seed, password: testPassword });
+  assert.equal((await wallet.dispatch("getUserSettings")).passkeyCredentialId, null);
+  assert.equal(wallet.browser.storage.local.data.has("wrapped_encryption_key"), false);
+  await wallet.dispatch("lock");
+  const prfOutput = Buffer.alloc(32, 11).toString("base64");
+  await assert.rejects(wallet.dispatch("unlockWithPasskey", { prfOutput }), /No PRF passkey/);
+  await wallet.dispatch("unlock", { password: testPassword });
+  const credentialId = Buffer.from("test-prf-credential").toString("base64url");
+  const kdfSalt = Buffer.alloc(32, 12).toString("base64");
+  await wallet.dispatch("registerPasskey", { password: testPassword, prfOutput, credentialId, kdfSalt });
+  assert.equal((await wallet.dispatch("getUserSettings")).passkeyCredentialId, credentialId);
+  await wallet.dispatch("lock");
+  await assert.rejects(wallet.dispatch("unlockWithPasskey", { prfOutput: Buffer.alloc(32, 13).toString("base64") }));
+  assert.deepEqual(await wallet.dispatch("getWalletState"), { state: "LOCKED" });
+  await wallet.dispatch("unlockWithPasskey", { prfOutput });
+  assert.deepEqual(await wallet.dispatch("getWalletState"), { state: "UNLOCKED" });
+});
+
+test("optional telemetry is off by default and follows the setting without disabling address checks", async t => {
+  const wallet = await loadWallet();
+  t.after(wallet.close);
+  const { dispatch, requests } = wallet;
+  const collected = () => requests.filter(({ url }) => url.pathname === "/v1/collect");
+  const add = seed => dispatch("import", { type: "standalone", privateKey: fixture(seed).seed, password: testPassword });
+  assert.equal((await dispatch("getUserSettings")).jupiterTelemetry, false);
+  await add(41);
+  await nextTick(20);
+  assert.equal(collected().length, 0);
+  assert.ok(requests.some(({ url }) => url.pathname.includes("/chainalysis/")));
+
+  await dispatch("updateUserSettings", { type: "setJupiterTelemetry", value: true });
+  await add(42);
+  for (let i = 0; i < 100 && !collected().length; i++) await nextTick(5);
+  const beforeOptOut = collected().length;
+  assert.ok(beforeOptOut > 0);
+  await dispatch("updateUserSettings", { type: "setJupiterTelemetry", value: false });
+  await add(43);
+  await nextTick(20);
+  assert.equal(collected().length, beforeOptOut);
+  assert.equal((await dispatch("getAccounts")).accounts.length, 3);
 });

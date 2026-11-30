@@ -1,4 +1,5 @@
 // Recovered from the supplied extension build. See README.md.
+import { WebAuthnPrf } from "./webauthn-prf.js";
 (function () {
   const t = document.createElement("link").relList;
   if (t && t.supports && t.supports("modulepreload")) return;
@@ -1603,149 +1604,7 @@ function ne() {
   return typeof navigator < "u" ? navigator.userAgent : "";
 }
 const ds = () => ne().includes("OPR/"),
-  Ln = () => ne().includes("Firefox"),
-  Dn = () => !Ln() && (ne().includes("Chrome/") || ne().includes("Chromium/") || ne().includes("Edg/"));
-class ms {
-  static #e = 12;
-  static #t = 32;
-  static #n = 32;
-  static async isSupported() {
-    try {
-      return typeof window > "u" || !window.isSecureContext || typeof PublicKeyCredential > "u" || !Dn() ? !1 : await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    } catch (t) {
-      return console.error("Passkey support check failed", t), !1;
-    }
-  }
-  static isCancellation(t) {
-    const n = t instanceof Error ? t.name : "";
-    return n === "NotAllowedError" || n === "AbortError" || n === "OperationError";
-  }
-  static async register(t) {
-    t?.("registering");
-    const n = crypto.getRandomValues(new Uint8Array(this.#n));
-    try {
-      const r = crypto.getRandomValues(new Uint8Array(this.#t)),
-        s = await navigator.credentials.create({
-          publicKey: {
-            rp: {
-              name: "Meridian Wallet"
-            },
-            user: {
-              id: n,
-              name: "jupiter-wallet-biometrics",
-              displayName: "Meridian Wallet"
-            },
-            challenge: crypto.getRandomValues(new Uint8Array(32)),
-            pubKeyCredParams: [{
-              type: "public-key",
-              alg: -7
-            }, {
-              type: "public-key",
-              alg: -257
-            }],
-            authenticatorSelection: {
-              authenticatorAttachment: "platform",
-              residentKey: "required",
-              requireResidentKey: !0,
-              userVerification: "required"
-            },
-            attestation: "none"
-          }
-        });
-      if (!s) throw new Error("Biometric registration was cancelled");
-      t?.("verifying");
-      const i = await this.evaluateRawId(s.rawId);
-      try {
-        if (!this.equalBytes(n, i)) throw new Error("Biometric setup failed");
-      } finally {
-        i.fill(0);
-      }
-      return {
-        credentialId: s.id,
-        kdfSalt: In.marshalBase64(r),
-        secret: n
-      };
-    } catch (r) {
-      throw n.fill(0), r;
-    }
-  }
-  static async evaluate(t, n) {
-    return this.evaluateRawId(this.fromBase64Url(t), n);
-  }
-  static async deriveWrappingKey(t, n) {
-    const r = await crypto.subtle.importKey("raw", t, "HKDF", !1, ["deriveKey"]);
-    return crypto.subtle.deriveKey({
-      name: "HKDF",
-      hash: "SHA-256",
-      salt: n,
-      info: new TextEncoder().encode("jupiter-passkey-wrap-v1")
-    }, r, {
-      name: "AES-GCM",
-      length: 256
-    }, !1, ["encrypt", "decrypt"]);
-  }
-  static async wrap(t, n) {
-    const r = crypto.getRandomValues(new Uint8Array(this.#e)),
-      s = await crypto.subtle.encrypt({
-        name: "AES-GCM",
-        iv: r
-      }, n, t);
-    return new Uint8Array([...r, ...new Uint8Array(s)]);
-  }
-  static async unwrap(t, n) {
-    const r = t.slice(0, this.#e),
-      s = t.slice(this.#e),
-      i = await crypto.subtle.decrypt({
-        name: "AES-GCM",
-        iv: r
-      }, n, s);
-    return new Uint8Array(i);
-  }
-  static async evaluateRawId(t, n) {
-    const r = await this.getAssertion({
-      allowCredentials: [{
-        type: "public-key",
-        id: t
-      }]
-    }, n);
-    if (r.userHandle && this.equalBytes(new Uint8Array(r.rawId), new Uint8Array(t))) return r.userHandle;
-    const s = await this.getAssertion({}, n);
-    if (!this.equalBytes(new Uint8Array(s.rawId), new Uint8Array(t))) throw new Error("Biometric unlock failed");
-    if (!s.userHandle) throw new Error("Biometric unlock failed");
-    return s.userHandle;
-  }
-  static async getAssertion(t, n) {
-    const r = await navigator.credentials.get({
-      publicKey: {
-        challenge: crypto.getRandomValues(new Uint8Array(32)),
-        userVerification: "required",
-        ...t
-      },
-      signal: n
-    });
-    if (!r) throw new Error("Biometric authentication was cancelled");
-    const s = r.response;
-    if (!(s instanceof AuthenticatorAssertionResponse)) throw new Error("Biometric unlock failed");
-    return {
-      rawId: r.rawId,
-      userHandle: s.userHandle ? new Uint8Array(s.userHandle) : null
-    };
-  }
-  static fromBase64Url(t) {
-    const n = t.replace(/-/g, "+").replace(/_/g, "/"),
-      r = n + "=".repeat((4 - n.length % 4) % 4),
-      s = atob(r),
-      i = new Uint8Array(s.length);
-    for (let a = 0; a < s.length; a += 1) i[a] = s.charCodeAt(a);
-    return i.buffer;
-  }
-  static equalBytes(t, n) {
-    if (t.byteLength !== n.byteLength) return !1;
-    let r = 0;
-    for (let s = 0; s < t.byteLength; s += 1) r |= t[s] ^ n[s];
-    return r === 0;
-  }
-}
+  Ln = () => ne().includes("Firefox");
 const Mn = [EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, globalThis.DOMException, globalThis.AssertionError, globalThis.SystemError].filter(Boolean).map(e => [e.name, e]),
   Bn = new Map(Mn);
 class Pe extends Error {
@@ -2930,4 +2789,4 @@ function Qn(e) {
   }));
 }
 const ys = Qn();
-export { Qr as $, P as A, Xr as B, Kr as C, es as D, ys as E, Zr as F, Jr as G, Fr as H, us as I, In as J, ss as K, rs as L, Br as M, Yr as N, ie as O, ms as P, Mr as Q, Dr as R, hr as S, Vr as T, Gr as U, $r as V, Hr as W, zr as X, jr as Y, ls as Z, Ur as _, G as a, kr as a0, Cn as a1, ur as a2, cr as a3, rt as a4, I as a5, St as a6, L as a7, q as a8, rr as a9, Ne as aA, _r as aB, yr as aC, Wn as aD, qr as aE, ds as aF, qt as aG, hs as aH, As as aI, Ht as aJ, Ar as aK, Sr as aL, gs as aM, fs as aN, Ln as aO, tr as aP, or as aa, nr as ab, Or as ac, xr as ad, Er as ae, st as af, gr as ag, pr as ah, Y as ai, J as aj, zt as ak, Ct as al, Kt as am, fe as an, Qe as ao, ir as ap, er as aq, yt as ar, nt as as, Rr as at, dr as au, Nr as av, Gt as aw, Wt as ax, mr as ay, Yt as az, B as b, fr as c, Ir as d, Pr as e, Lr as f, as as g, cs as h, Re as i, os as j, Nn as k, On as l, Cr as m, Tr as n, sr as o, ts as p, vr as q, wr as r, V as s, br as t, H as u, ns as v, gt as w, is as x, Wr as y, Ce as z };
+export { Qr as $, P as A, Xr as B, Kr as C, es as D, ys as E, Zr as F, Jr as G, Fr as H, us as I, In as J, ss as K, rs as L, Br as M, Yr as N, ie as O, WebAuthnPrf as P, Mr as Q, Dr as R, hr as S, Vr as T, Gr as U, $r as V, Hr as W, zr as X, jr as Y, ls as Z, Ur as _, G as a, kr as a0, Cn as a1, ur as a2, cr as a3, rt as a4, I as a5, St as a6, L as a7, q as a8, rr as a9, Ne as aA, _r as aB, yr as aC, Wn as aD, qr as aE, ds as aF, qt as aG, hs as aH, As as aI, Ht as aJ, Ar as aK, Sr as aL, gs as aM, fs as aN, Ln as aO, tr as aP, or as aa, nr as ab, Or as ac, xr as ad, Er as ae, st as af, gr as ag, pr as ah, Y as ai, J as aj, zt as ak, Ct as al, Kt as am, fe as an, Qe as ao, ir as ap, er as aq, yt as ar, nt as as, Rr as at, dr as au, Nr as av, Gt as aw, Wt as ax, mr as ay, Yt as az, B as b, fr as c, Ir as d, Pr as e, Lr as f, as as g, cs as h, Re as i, os as j, Nn as k, On as l, Cr as m, Tr as n, sr as o, ts as p, vr as q, wr as r, V as s, br as t, H as u, ns as v, gt as w, is as x, Wr as y, Ce as z };
