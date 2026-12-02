@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 
 const extensionBase = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
 const root = new URL("../", import.meta.url);
+const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
 const noOperation = () => {};
 const quietEvent = { addListener: noOperation, removeListener: noOperation };
 
@@ -19,7 +20,7 @@ function assignGlobals(dom, runtime) {
     runtime: {
       id: new URL(extensionBase).host,
       getURL: name => new URL(name, extensionBase).href,
-      getManifest: () => ({ version: "1.21.0", manifest_version: 3 }),
+      getManifest: () => manifest,
       onMessage: quietEvent,
       connect: () => ({ onDisconnect: quietEvent, disconnect: noOperation }),
       sendMessage: runtime,
@@ -215,7 +216,7 @@ test("seed phrase onboarding previews a protected account and requires passphras
   assert.equal(confirmation.value, "");
 });
 
-test("settings changes the Jupiter analytics preference", async t => {
+test("Preferences shows the Jupiter analytics switch and saves changes in both directions", async t => {
   const dom = new JSDOM(await readFile(new URL("popup.html", root), "utf8"), {
     url: extensionBase + "popup.html#/settings", runScripts: "outside-only", pretendToBeVisual: true,
   });
@@ -242,14 +243,24 @@ test("settings changes the Jupiter analytics preference", async t => {
   });
   await loadModule("src/ui/wallet-app.js", context);
   const doc = dom.window.document;
-  await waitFor(() => doc.getElementById("root").textContent.includes("Share analytics with Jupiter"));
-  const toggle = await waitFor(() => [...doc.querySelectorAll('input[role="switch"]')]
-    .find(input => input.closest("div.rounded-xl")?.textContent.includes("Share analytics with Jupiter")));
-  assert.equal(toggle.checked, false);
-  toggle.click();
-  await waitFor(() => preference);
-  await waitFor(() => toggle.checked);
-  assert.ok(captured.some(request => request.type === "updateUserSettings" && request.data.type === "setJupiterTelemetry"));
+  const waitForToggle = checked => waitFor(() => {
+    const preferences = [...doc.querySelectorAll("h2")]
+      .find(heading => heading.textContent === "Preferences")?.parentElement;
+    const toggle = preferences?.querySelector('button[role="switch"][aria-label="Share analytics with Jupiter"]');
+    if (toggle?.getAttribute("aria-checked") === String(checked) && !toggle.disabled) return toggle;
+  });
+  const disabled = await waitForToggle(false);
+  assert.equal(disabled.textContent, "Share analytics with JupiterDisabled");
+  disabled.click();
+  const enabled = await waitForToggle(true);
+  assert.equal(preference, true);
+  assert.equal(enabled.textContent, "Share analytics with JupiterEnabled");
+  enabled.click();
+  await waitForToggle(false);
+  assert.equal(preference, false);
+  assert.deepEqual(captured
+    .filter(({ type, data }) => type === "updateUserSettings" && data.type === "setJupiterTelemetry")
+    .map(({ data }) => data.value), [true, false]);
 });
 
 test("passphrase popup sends only the result to its pending extension request", async t => {

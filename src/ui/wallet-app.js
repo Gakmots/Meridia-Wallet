@@ -13923,6 +13923,15 @@ const $9 = t => {
 };
 gt(["click"]);
 const Mte = [{
+    version: "1.21.2",
+    date: "2026-11-27",
+    changed: ["The Jupiter analytics switch is now in Preferences", "The source archive now uses the meridia-wallet folder name"]
+  }, {
+    version: "1.21.1",
+    date: "2026-11-27",
+    fixed: ["Unlock and password recovery controls fit the space below the wallet header"],
+    changed: ["The wallet header now reads SOLANA WALLET By GAKMOTS"]
+  }, {
     version: "1.21.0",
     date: "2026-11-26",
     added: ["BIP-39 imports with 12, 15, 18, 21, or 24 words and optional passphrases"],
@@ -140909,42 +140918,29 @@ var Zx = z('<div class="flex items-center gap-0.5"><div class="ml--0.5 size-4"><
   O$t = z('<div class="flex items-center gap-0.5"><div class="i-tabler:x ml--0.5 size-4 text-red-400"></div><div>Disabled'),
   D$t = z('<div class="space-y-4 p-4"><div class=space-y-3>'),
   M$t = z("<div class=space-y-1><h2 class=text-zinc-400></h2><div class=space-y-2>"),
-  N$t = z('<button class="transition-100 flex h-14 w-full items-center gap-4 rounded-xl bg-zinc-900 px-4 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50"><div></div><div class=whitespace-nowrap></div><div class="mx--4 flex-1">'),
+  N$t = z('<button type=button class="transition-100 flex h-14 w-full items-center gap-4 rounded-xl bg-zinc-900 px-4 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50"><div></div><div class="min-w-0 text-left"></div><div class="mx--4 flex-1">'),
   B$t = z('<div class="i-tabler:chevron-right transition-100 size-5 text-zinc-600 group-hover:translate-x-1 group-hover:text-zinc-50">'),
   L$t = z('<div class="transition-100 rounded-md bg-zinc-800 px-2 py-1 text-sm shadow group-hover:translate-x-1 group-hover:bg-zinc-700/75">');
-function JupiterTelemetrySetting() {
-  const { settings, updateUserSettings } = Ri();
-  const { alert } = ii();
-  const [saving, setSaving] = Ee(false);
-  return v(sg, {
-    title: "Share analytics with Jupiter",
-    description: "Optional usage analytics. Balances, quotes, transaction safety checks and broadcasting stay available.",
-    cardClass: "bg-zinc-900",
-    get checked() {
-      return settings.jupiterTelemetry;
-    },
-    get disabled() {
-      return saving();
-    },
-    async onChange(value) {
-      setSaving(true);
-      try {
-        await updateUserSettings({ type: "setJupiterTelemetry", value });
-      } catch {
-        alert({ title: "Could not save analytics preference", content: "Please try again." });
-      } finally {
-        setSaving(false);
-      }
-    }
-  });
+function renderPreferenceStatus(enabled) {
+  const status = Zx();
+  const icon = status.firstChild;
+  T(icon.nextSibling, () => enabled() ? "Enabled" : "Disabled");
+  ke(previous => Rt(icon, {
+    "i-tabler:x text-red-400": !enabled(),
+    "i-tabler:check text-green-400": enabled()
+  }, previous));
+  return status;
 }
 const F$t = () => {
   const t = dr(),
+    { alert } = ii(),
+    [savingTelemetry, setSavingTelemetry] = Ee(false),
     {
       selectedExplorer: e
     } = $l(),
     {
       settings: n,
+      updateUserSettings,
       isPasskeySupported: r,
       isBiometricEnabled: i
     } = Ri(),
@@ -141017,26 +141013,23 @@ const F$t = () => {
         title: "Connect as Phantom",
         icon: "i-tabler:ghost-3",
         onClick: () => t(WalletRoute.SETTINGS_PHANTOM_COMPAT),
-        rhs: (() => {
-          var g = Zx(),
-            p = g.firstChild,
-            m = p.nextSibling;
-          return T(m, v(ge, {
-            get when() {
-              return n.phantomCompat;
-            },
-            fallback: "Disabled",
-            children: "Enabled"
-          })), ke(y => Rt(p, {
-            "i-tabler:x text-red-400": !n.phantomCompat,
-            "i-tabler:check text-green-400": n.phantomCompat
-          }, y)), g;
-        })()
+        rhs: renderPreferenceStatus(() => n.phantomCompat)
       }, {
         title: "Ticker Widget",
         icon: "i-tabler:currency-dollar",
         onClick: () => t(WalletRoute.SETTINGS_TICKER_WIDGET),
         rhs: n.tickerWidget === "disable" ? O$t() : void 0
+      }, {
+        title: "Share analytics with Jupiter",
+        icon: "i-tabler:chart-bar",
+        onClick: toggleJupiterTelemetry,
+        rhs: renderPreferenceStatus(() => n.jupiterTelemetry),
+        get checked() {
+          return n.jupiterTelemetry;
+        },
+        get isDisabled() {
+          return savingTelemetry();
+        }
       }]
     }, {
       title: "Security",
@@ -141086,6 +141079,17 @@ const F$t = () => {
         rhs: `v${gi.runtime.getManifest().version}`
       }]
     }]);
+  async function toggleJupiterTelemetry() {
+    if (savingTelemetry()) return;
+    setSavingTelemetry(true);
+    try {
+      await updateUserSettings({ type: "setJupiterTelemetry", value: !n.jupiterTelemetry });
+    } catch {
+      alert({ title: "Could not save analytics preference", content: "Please try again." });
+    } finally {
+      setSavingTelemetry(false);
+    }
+  }
   return (() => {
     var g = D$t(),
       p = g.firstChild;
@@ -141107,6 +141111,11 @@ const F$t = () => {
             var E = N$t(),
               $ = E.firstChild,
               _ = $.nextSibling;
+            if (S.checked !== undefined) {
+              bn(E, "role", "switch");
+              bn(E, "aria-label", S.title);
+              ke(() => bn(E, "aria-checked", String(S.checked)));
+            }
             return _.nextSibling, ba(E, "click", S.onClick, !0), T(_, () => S.title), T(E, v(ge, {
               get when() {
                 return S.rhs;
@@ -141133,7 +141142,7 @@ const F$t = () => {
           })()
         })), y;
       })()
-    })), T(g, v(JupiterTelemetrySetting, {}), null), g;
+    })), g;
   })();
 };
 gt(["click"]);
@@ -144316,7 +144325,7 @@ const hAt = () => v(mwt, {
       }
     });
   };
-var gAt = z(`<div class="h-600px flex flex-col justify-between gap-3 p-4"><button class="transition-100 -m-2 cursor-pointer p-2 text-zinc-400 hover:text-zinc-50"><div class="i-tabler:arrow-left size-6"></div></button><div class="flex flex-1 flex-col items-center justify-center"><h1 class="mt-8 mb-6 text-3xl font-semibold">Forgot your password?</h1><p class="text-center leading-5 opacity-60">Unfortunately, we can't retrieve your password since it's stored solely on your device. You can either attempt more passwords, or do a full wipe and reset of your wallet.</p></div><button class="transition-100 w-full cursor-pointer rounded-md bg-zinc-800 p-2.5 text-lg font-semibold text-zinc-300 active:bg-zinc-800/75">Try More Passwords</button><button class="transition-100 w-full cursor-pointer rounded-md bg-red-500 p-2.5 text-lg font-semibold active:bg-red-700">Wipe & Reset Wallet`);
+var gAt = z(`<div class="meridia-lock-screen flex flex-col justify-between gap-3 p-4"><button class="transition-100 -m-2 cursor-pointer p-2 text-zinc-400 hover:text-zinc-50"><div class="i-tabler:arrow-left size-6"></div></button><div class="flex flex-1 flex-col items-center justify-center"><h1 class="mb-3 text-center text-3xl font-semibold">Forgot your password?</h1><p class="text-center leading-5 opacity-60">Unfortunately, we can't retrieve your password since it's stored solely on your device. You can either attempt more passwords, or do a full wipe and reset of your wallet.</p></div><button class="transition-100 w-full cursor-pointer rounded-md bg-zinc-800 p-2.5 text-lg font-semibold text-zinc-300 active:bg-zinc-800/75">Try More Passwords</button><button class="transition-100 w-full cursor-pointer rounded-md bg-red-500 p-2.5 text-lg font-semibold active:bg-red-700">Wipe & Reset Wallet`);
 const mAt = t => {
   const e = ii();
   function n() {
@@ -144338,14 +144347,14 @@ const mAt = t => {
       a = s.nextSibling,
       c = a.nextSibling;
     return i.$$click = () => t.showUnlockView(), T(s, v(BrandMark, {
-      class: "my-8 size-20 saturate-0"
+      class: "mb-2 size-20 saturate-0"
     }), o), a.$$click = () => t.showUnlockView(), c.$$click = n, r;
   })();
 };
 gt(["click"]);
 var yAt = z('<div class="text-center text-sm text-red-400">'),
   bAt = z('<div class=space-y-3><button class="bg-primary-200 active:bg-primary-200/80 transition-100 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-md p-2.5 text-lg font-semibold text-zinc-950"type=button><div class="i-tabler:fingerprint size-5.5"></div></button><div class="flex justify-end"><button class="transition-100 cursor-pointer font-medium text-zinc-400 hover:text-zinc-50">Unlock with Password'),
-  vAt = z('<div class="h-600px flex flex-col justify-between gap-3 p-4"><div class="flex flex-1 flex-col items-center justify-center"><h1 class="mt-8 mb-2 text-3xl font-semibold">Welcome Back</h1><p class="text-lg opacity-60">Your personal portal into Solana'),
+  vAt = z('<div class="meridia-lock-screen meridia-unlock-screen flex flex-col p-4"><div class="flex flex-col items-center gap-2 text-center"><h1 class="text-3xl font-semibold">Welcome Back</h1><p class="text-lg opacity-60">Your personal portal into Solana'),
   wAt = z('<button class="transition-100 flex cursor-pointer items-center gap-1 font-medium text-zinc-400 hover:text-zinc-50"><div class="i-tabler:fingerprint size-4"></div>Unlock with Biometrics'),
   xAt = z('<div class=space-y-3><form><div class=relative><input class="transition-100 w-full rounded-md bg-zinc-900 px-3 py-2.5 text-lg ring-1 outline-none"placeholder="Enter password to unlock"id=password-input name=password-input minlength=6><button class="transition-100 absolute right-0 h-12 cursor-pointer px-3.5 text-zinc-500 hover:text-zinc-300"type=button><div class=size-5.5></div></button></div><button class="transition-100 mt-4 w-full cursor-pointer rounded-md p-2.5 text-lg font-semibold"type=submit></button></form><div class="flex justify-between"><div class=flex-1></div><button class="transition-100 cursor-pointer font-medium text-zinc-400 hover:text-zinc-50">Forgot Password?'),
   _At = z('<div class="mt-4 flex items-center gap-2 rounded-xl bg-yellow-900/15 px-4 py-3 text-sm ring-1 ring-yellow-800"><div class="i-tabler:info-circle size-4 flex-none text-yellow-400"></div><span class="flex-1 text-yellow-400">Skip the password next time: enable Biometric Unlock in <span class="i-tabler:settings inline-block size-4 align-text-bottom"></span> Settings.');
@@ -144474,7 +144483,7 @@ const MJ = "password-input",
         R = P.firstChild,
         D = R.firstChild;
       return T(R, v(BrandMark, {
-        class: "size-20"
+        class: "mb-4 size-20"
       }), D), T(P, v(ge, {
         get when() {
           return lt(() => !!s())() && !m();

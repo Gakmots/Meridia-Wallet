@@ -5,6 +5,7 @@ import { setTimeout as nextTick } from "node:timers/promises";
 import vm from "node:vm";
 import test from "node:test";
 
+const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
 const extensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const extensionOrigin = "chrome-extension://" + extensionId;
 const dappOrigin = "https://dapp.example";
@@ -69,7 +70,7 @@ async function loadWallet({ local, session } = {}) {
   const browser = {
     runtime: {
       id: extensionId,
-      getManifest: () => ({ version: "1.21.0", manifest_version: 3 }),
+      getManifest: () => manifest,
       getURL: path => extensionOrigin + "/" + (path || "").replace(/^\//, ""),
       getContexts: async () => [],
       onInstalled: event(),
