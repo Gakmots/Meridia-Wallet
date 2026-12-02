@@ -14,6 +14,7 @@ const quietEvent = { addListener: noOperation, removeListener: noOperation };
 
 function assignGlobals(dom, runtime) {
   const window = dom.window;
+  window.scrollTo = noOperation;
   const store = { get: async () => ({}), set: async () => {}, remove: async () => {}, onChanged: quietEvent };
   window.chrome = {
     extension: { getViews: ({ type }) => type === "popup" && window.location.pathname === "/popup.html" ? [window] : [] },
@@ -151,6 +152,10 @@ test("the content script injects the provider and relays Wallet Standard connect
   vm.runInContext(contentSource, context);
   const wallet = await waitFor(() => registered[0]);
   assert.equal(wallet.name, "Meridia");
+  const iconPrefix = "data:image/svg+xml,";
+  const logo = await readFile(new URL("icon/meridia.svg", root), "utf8");
+  assert.ok(wallet.icon.startsWith(iconPrefix));
+  assert.equal(decodeURIComponent(wallet.icon.slice(iconPrefix.length)), logo.trim().replace(/>\s+</g, "><"));
   for (const feature of ["standard:connect", "standard:disconnect", "solana:signIn",
     "solana:signTransaction", "solana:signAndSendTransaction", "solana:signMessage"]) {
     assert.ok(wallet.features[feature], feature);
@@ -216,7 +221,7 @@ test("seed phrase onboarding previews a protected account and requires passphras
   assert.equal(confirmation.value, "");
 });
 
-test("Preferences shows the Jupiter analytics switch and saves changes in both directions", async t => {
+test("Jupiter analytics opens a Preferences page and saves only an explicit choice", async t => {
   const dom = new JSDOM(await readFile(new URL("popup.html", root), "utf8"), {
     url: extensionBase + "popup.html#/settings", runScripts: "outside-only", pretendToBeVisual: true,
   });
@@ -243,24 +248,37 @@ test("Preferences shows the Jupiter analytics switch and saves changes in both d
   });
   await loadModule("src/ui/wallet-app.js", context);
   const doc = dom.window.document;
-  const waitForToggle = checked => waitFor(() => {
+  const title = "Send analytics to Jupiter";
+  const preferenceUpdates = () => captured
+    .filter(({ type, data }) => type === "updateUserSettings" && data.type === "setJupiterTelemetry")
+    .map(({ data }) => data.value);
+  const waitForRow = status => waitFor(() => {
     const preferences = [...doc.querySelectorAll("h2")]
       .find(heading => heading.textContent === "Preferences")?.parentElement;
-    const toggle = preferences?.querySelector('button[role="switch"][aria-label="Share analytics with Jupiter"]');
-    if (toggle?.getAttribute("aria-checked") === String(checked) && !toggle.disabled) return toggle;
+    return [...(preferences?.querySelectorAll("button") ?? [])]
+      .find(button => button.textContent === title + status);
   });
-  const disabled = await waitForToggle(false);
-  assert.equal(disabled.textContent, "Share analytics with JupiterDisabled");
-  disabled.click();
-  const enabled = await waitForToggle(true);
+  const waitForChoice = (label, selected) => waitFor(() => [...doc.querySelectorAll('button[aria-pressed]')]
+    .find(button => button.textContent === label && button.getAttribute("aria-pressed") === String(selected) && !button.disabled));
+
+  (await waitForRow("Disabled")).click();
+  const enable = await waitForChoice("Enable", false);
+  await waitForChoice("Disable", true);
+  assert.equal(dom.window.location.hash, "#/settings/jupiter-analytics");
+  assert.deepEqual(preferenceUpdates(), []);
+
+  enable.click();
+  await waitForChoice("Enable", true);
   assert.equal(preference, true);
-  assert.equal(enabled.textContent, "Share analytics with JupiterEnabled");
-  enabled.click();
-  await waitForToggle(false);
+
+  const back = [...doc.querySelectorAll("button")].find(button => button.textContent === title);
+  assert.ok(back);
+  back.click();
+  (await waitForRow("Enabled")).click();
+  (await waitForChoice("Disable", false)).click();
+  await waitForChoice("Disable", true);
   assert.equal(preference, false);
-  assert.deepEqual(captured
-    .filter(({ type, data }) => type === "updateUserSettings" && data.type === "setJupiterTelemetry")
-    .map(({ data }) => data.value), [true, false]);
+  assert.deepEqual(preferenceUpdates(), [true, false]);
 });
 
 test("passphrase popup sends only the result to its pending extension request", async t => {

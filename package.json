@@ -1,9 +1,10 @@
 {
   "name": "meridia-wallet-reconstruction",
-  "version": "1.21.2",
+  "version": "1.21.3",
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:icons": "node scripts/generate-icons.mjs",
     "test": "node --experimental-vm-modules --test tests/*.test.js"
   },
   "engines": {

@@ -6697,6 +6697,7 @@ const WalletRoute = {
   SETTINGS_PASSKEY: "/settings/passkey",
   SETTINGS_BLOCK_EXPLORER: "/settings/block-explorer",
   SETTINGS_PHANTOM_COMPAT: "/settings/phantom-compat",
+  SETTINGS_JUPITER_ANALYTICS: "/settings/jupiter-analytics",
   SETTINGS_AUTO_EARN: "/settings/auto-earn",
   SETTINGS_TICKER_WIDGET: "/settings/ticker-widget",
   SETTINGS_CHANGELOG: "/settings/changelog",
@@ -13923,6 +13924,10 @@ const $9 = t => {
 };
 gt(["click"]);
 const Mte = [{
+    version: "1.21.3",
+    date: "2026-11-27",
+    changed: ["Send analytics to Jupiter has its own Preferences page", "The Meridia logo now features an M inside a regular heptagon"]
+  }, {
     version: "1.21.2",
     date: "2026-11-27",
     changed: ["The Jupiter analytics switch is now in Preferences", "The source archive now uses the meridia-wallet folder name"]
@@ -140840,17 +140845,43 @@ const gJ = "password-input",
 gt(["input", "click"]);
 var I$t = z('<div class="leading-tight text-yellow-400">Please reload the dApps and reconnect to them for the changes to take effect.'),
   C$t = z('<div class="space-y-4 p-4"><div class="flex items-center gap-1.5"><div class="rounded bg-zinc-800 px-1.5 py-0.5 text-sm text-zinc-300">Experimental</div></div><div class=space-y-2></div><div class="space-y-2 text-zinc-300"><div class=leading-tight>'),
-  T$t = z('<button class="transition-100 group flex w-full cursor-pointer items-center gap-4 rounded-xl bg-zinc-900 px-4 py-4 hover:bg-zinc-800/75 hover:text-zinc-50"><div></div><div></div><div class=flex-1></div><div class="bg-primary-200/15 transition-100 flex size-6 items-center justify-center rounded-full"><div class="i-tabler:check text-primary-200 size-4">');
-const k$t = [{
-    label: "Enable",
-    icon: "i-tabler:check text-green-400",
-    value: !0
-  }, {
-    label: "Disable",
-    icon: "i-tabler:x text-red-400",
-    value: !1
-  }],
-  R$t = () => {
+  T$t = z('<button type=button class="transition-100 group flex w-full cursor-pointer items-center gap-4 rounded-xl bg-zinc-900 px-4 py-4 hover:bg-zinc-800/75 hover:text-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"><div></div><div></div><div class=flex-1></div><div class="bg-primary-200/15 transition-100 flex size-6 items-center justify-center rounded-full" aria-hidden=true><div class="i-tabler:check text-primary-200 size-4">');
+const binaryPreferenceOptions = [{
+  label: "Enable",
+  icon: "i-tabler:check text-green-400",
+  value: true
+}, {
+  label: "Disable",
+  icon: "i-tabler:x text-red-400",
+  value: false
+}];
+function renderBinaryPreferenceOptions({ isEnabled, onChange, isSaving }) {
+  return v(it, {
+    each: binaryPreferenceOptions,
+    children: ({ label, icon, value }) => {
+      const button = T$t();
+      const optionIcon = button.firstChild;
+      const optionLabel = optionIcon.nextSibling;
+      const checkmark = button.lastChild;
+      button.$$click = () => onChange(value);
+      mn(optionIcon, Ut("size-5", icon));
+      T(optionLabel, label);
+      ke(previous => {
+        const selected = value === isEnabled();
+        const classes = Rt(button, {
+          "ring-1 ring-primary-200 text-zinc-50": selected,
+          "text-zinc-400": !selected
+        }, previous);
+        checkmark.classList.toggle("opacity-0", !selected);
+        bn(button, "aria-pressed", String(selected));
+        button.disabled = isSaving?.() ?? false;
+        return classes;
+      });
+      return button;
+    }
+  });
+}
+const R$t = () => {
     const {
         settings: t,
         updateUserSettings: e
@@ -140865,37 +140896,15 @@ const k$t = [{
         l = c.firstChild;
       return T(s, v(Fr, {
         title: "Connect as Phantom"
-      }), o), T(a, v(it, {
-        each: k$t,
-        children: ({
-          label: u,
-          icon: d,
-          value: f
-        }) => (() => {
-          var h = T$t(),
-            g = h.firstChild,
-            p = g.nextSibling,
-            m = p.nextSibling,
-            y = m.nextSibling;
-          return h.$$click = () => {
-            r(!0), e({
-              type: "setPhantomCompat",
-              value: f
-            });
-          }, T(p, u), ke(b => {
-            var w = {
-                "ring-1 ring-primary-200 text-zinc-50": f === t.phantomCompat,
-                "text-zinc-400": f !== t.phantomCompat
-              },
-              S = Ut("size-5", d),
-              E = f !== t.phantomCompat;
-            return b.e = Rt(h, w, b.e), S !== b.t && mn(g, b.t = S), E !== b.a && y.classList.toggle("opacity-0", b.a = E), b;
-          }, {
-            e: void 0,
-            t: void 0,
-            a: void 0
-          }), h;
-        })()
+      }), o), T(a, renderBinaryPreferenceOptions({
+        isEnabled: () => t.phantomCompat,
+        onChange: value => {
+          r(!0);
+          e({
+            type: "setPhantomCompat",
+            value
+          });
+        }
       })), T(l, v(ge, {
         get when() {
           return t.phantomCompat;
@@ -140913,6 +140922,34 @@ const k$t = [{
     })();
   };
 gt(["click"]);
+const JUPITER_ANALYTICS_TITLE = "Send analytics to Jupiter";
+const analyticsPage = z('<div class="space-y-4 p-4"><div class="space-y-2">');
+function JupiterAnalyticsSettings() {
+  const { settings, updateUserSettings } = Ri();
+  const { alert } = ii();
+  const goBack = bs({ fallback: WalletRoute.SETTINGS });
+  const [saving, setSaving] = Ee(false);
+  async function save(value) {
+    if (saving() || value === settings.jupiterTelemetry) return;
+    setSaving(true);
+    try {
+      await updateUserSettings({ type: "setJupiterTelemetry", value });
+    } catch {
+      alert({ title: "Could not save analytics preference", content: "Please try again." });
+    } finally {
+      setSaving(false);
+    }
+  }
+  const page = analyticsPage();
+  const options = page.firstChild;
+  T(page, v(Fr, { title: JUPITER_ANALYTICS_TITLE, onBack: goBack }), options);
+  T(options, renderBinaryPreferenceOptions({
+    isEnabled: () => settings.jupiterTelemetry,
+    onChange: save,
+    isSaving: saving
+  }));
+  return page;
+}
 var Zx = z('<div class="flex items-center gap-0.5"><div class="ml--0.5 size-4"></div><div>'),
   P$t = z('<div class="flex items-center gap-1"><div>'),
   O$t = z('<div class="flex items-center gap-0.5"><div class="i-tabler:x ml--0.5 size-4 text-red-400"></div><div>Disabled'),
@@ -140933,14 +140970,11 @@ function renderPreferenceStatus(enabled) {
 }
 const F$t = () => {
   const t = dr(),
-    { alert } = ii(),
-    [savingTelemetry, setSavingTelemetry] = Ee(false),
     {
       selectedExplorer: e
     } = $l(),
     {
       settings: n,
-      updateUserSettings,
       isPasskeySupported: r,
       isBiometricEnabled: i
     } = Ri(),
@@ -141020,16 +141054,10 @@ const F$t = () => {
         onClick: () => t(WalletRoute.SETTINGS_TICKER_WIDGET),
         rhs: n.tickerWidget === "disable" ? O$t() : void 0
       }, {
-        title: "Share analytics with Jupiter",
+        title: JUPITER_ANALYTICS_TITLE,
         icon: "i-tabler:chart-bar",
-        onClick: toggleJupiterTelemetry,
-        rhs: renderPreferenceStatus(() => n.jupiterTelemetry),
-        get checked() {
-          return n.jupiterTelemetry;
-        },
-        get isDisabled() {
-          return savingTelemetry();
-        }
+        onClick: () => t(WalletRoute.SETTINGS_JUPITER_ANALYTICS),
+        rhs: renderPreferenceStatus(() => n.jupiterTelemetry)
       }]
     }, {
       title: "Security",
@@ -141079,17 +141107,6 @@ const F$t = () => {
         rhs: `v${gi.runtime.getManifest().version}`
       }]
     }]);
-  async function toggleJupiterTelemetry() {
-    if (savingTelemetry()) return;
-    setSavingTelemetry(true);
-    try {
-      await updateUserSettings({ type: "setJupiterTelemetry", value: !n.jupiterTelemetry });
-    } catch {
-      alert({ title: "Could not save analytics preference", content: "Please try again." });
-    } finally {
-      setSavingTelemetry(false);
-    }
-  }
   return (() => {
     var g = D$t(),
       p = g.firstChild;
@@ -141111,11 +141128,6 @@ const F$t = () => {
             var E = N$t(),
               $ = E.firstChild,
               _ = $.nextSibling;
-            if (S.checked !== undefined) {
-              bn(E, "role", "switch");
-              bn(E, "aria-label", S.title);
-              ke(() => bn(E, "aria-checked", String(S.checked)));
-            }
             return _.nextSibling, ba(E, "click", S.onClick, !0), T(_, () => S.title), T(E, v(ge, {
               get when() {
                 return S.rhs;
@@ -144788,6 +144800,11 @@ const UnlockRouter = () => {
             return WalletRoute.SETTINGS_PHANTOM_COMPAT;
           },
           component: R$t
+        }), v(Wn, {
+          get path() {
+            return WalletRoute.SETTINGS_JUPITER_ANALYTICS;
+          },
+          component: JupiterAnalyticsSettings
         }), v(Wn, {
           get path() {
             return WalletRoute.SETTINGS_AUTO_EARN;

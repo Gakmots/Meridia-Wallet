@@ -9733,6 +9733,8 @@ Missing signature for public key${i.missing.length === 1 ? "" : "(s)"} [\`${i.mi
     }
   }
   const Os = Object.freeze(["legacy", 0, 1]);
+  // Generated from icon/meridia.svg. See npm run generate:icons.
+  const MERIDIA_WALLET_ICON = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpolygon%20fill%3D%22%237ae7d2%22%20points%3D%2232%2C2%2055.4549%2C13.2953%2061.2478%2C38.6756%2045.0165%2C59.0291%2018.9835%2C59.0291%202.7522%2C38.6756%208.5451%2C13.2953%22%2F%3E%3Cpath%20d%3D%22M18%2043V22L32%2032.5%2046%2022V43%22%20fill%3D%22none%22%20stroke%3D%22%2310233b%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E";
   class SolanaWallet {
     #e = [];
     #t = new Set();
@@ -9743,7 +9745,7 @@ Missing signature for public key${i.missing.length === 1 ? "" : "(s)"} [\`${i.mi
       return "Meridia";
     }
     get icon() {
-      return "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%2310233b%22/%3E%3Cpath%20d=%22M15%2048V16l17%2015%2017-15v32%22%20fill=%22none%22%20stroke=%22%237ae7d2%22%20stroke-width=%226%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3C/svg%3E";
+      return MERIDIA_WALLET_ICON;
     }
     get chains() {
       return Ki.slice();
