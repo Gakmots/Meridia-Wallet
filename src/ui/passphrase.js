@@ -10,13 +10,9 @@ const cancel = document.getElementById("cancel");
 const { field, input } = createPassphraseField({
   label: "BIP-39 passphrase",
   required: true,
-  description: "The passphrase is case-sensitive. It is kept encrypted in memory until the wallet locks.",
 });
 document.getElementById("passphrase-field").append(field);
-const action = parameters.get("purpose") === "export" ? "Export key for" : "Sign with";
-const origin = parameters.get("origin");
-const source = origin?.startsWith("https://") || origin?.startsWith("http://") ? ` on ${origin}` : "";
-document.getElementById("request-context").textContent = `${action} ${parameters.get("address") ?? ""}${source}`;
+document.getElementById("request-context").textContent = `Export key for ${parameters.get("address") ?? ""}`;
 submit.disabled = !requestId;
 input.focus();
 
@@ -30,7 +26,7 @@ form.addEventListener("submit", async event => {
     const result = await messenger.sendMessage("passphrasePopupResult", { requestId, passphrase });
     if (!result?.accepted) throw new Error();
   } catch {
-    status.textContent = "The signing request is no longer available. Retry from the wallet.";
+    status.textContent = "The export request is no longer available. Try again from the wallet.";
   }
 });
 

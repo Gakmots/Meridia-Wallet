@@ -175,3 +175,39 @@ body.meridian-shell > #root {
 #passphrase-status {
   color: #fca5a5;
 }
+
+.meridia-signing-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 448px);
+  max-width: none;
+  max-height: calc(100dvh - 56px);
+  margin: 0 auto;
+  padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow: auto;
+  border: 1px solid var(--colors-zinc-700);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--colors-zinc-950);
+  color: var(--colors-zinc-50);
+}
+
+.meridia-signing-sheet::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.meridia-signing-sheet h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.meridia-signing-sheet .meridia-passphrase-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+}
+
+.meridia-signing-sheet button:enabled { cursor: pointer; }
+.meridia-signing-sheet button:disabled { opacity: .55; }
+.meridia-signing-sheet button:focus-visible { outline: 2px solid var(--colors-primary-200); outline-offset: 2px; }
+.meridia-signing-status { margin-block: .5rem; color: #fca5a5; }
+.meridia-signing-status:empty { display: none; }

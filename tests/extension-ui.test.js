@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import vm from "node:vm";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { PASSPHRASE_MISMATCH, PASSPHRASE_REQUIRED, SigningPassphraseError } from "../src/shared/signing-passphrase.js";
 
 const extensionBase = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
 const root = new URL("../", import.meta.url);
@@ -281,10 +282,72 @@ test("Jupiter analytics opens a Preferences page and saves only an explicit choi
   assert.deepEqual(preferenceUpdates(), [true, false]);
 });
 
-test("passphrase popup sends only the result to its pending extension request", async t => {
+test("message approval opens a passphrase sheet, supports cancel and retries on the same request", async t => {
+  const requestId = "message-approval";
+  const signerAddress = "11111111111111111111111111111111";
+  const dom = new JSDOM(await readFile(new URL("popup.html", root), "utf8"), {
+    url: extensionBase + "popup.html#/approve/message?id=" + requestId,
+    runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const attempts = [];
+  const context = assignGlobals(dom, async ({ type, data }) => {
+    if (type === "approve") {
+      attempts.push(data);
+      const value = data.signingPassphrase;
+      if (value !== "  test passphrase  ") {
+        const error = new SigningPassphraseError(value ? PASSPHRASE_MISMATCH : PASSPHRASE_REQUIRED);
+        return { err: { name: error.name, message: error.message, stack: error.stack, code: error.code } };
+      }
+    }
+    return { res: {
+      getWalletState: { state: "UNLOCKED" },
+      getAccounts: { accounts: [] },
+      getUserSettings: { uiMode: "popup" },
+      screenAddresses: { flagged: null },
+      getPendingMessage: { id: requestId, signerAddress, type: "mnemonic", messages: ["Synthetic message"] },
+    }[type] ?? {} };
+  });
+  await loadModule("src/ui/wallet-app.js", context);
+  const doc = window.document;
+  const findButton = (label, parent = doc) => [...parent.querySelectorAll("button")]
+    .find(button => button.textContent.trim() === label);
+  const findSheet = () => doc.querySelector("dialog[open]");
+
+  (await waitFor(() => findButton("Sign"))).click();
+  const cancelled = await waitFor(findSheet);
+  assert.ok(doc.getElementById("root").textContent.includes("Synthetic message"));
+  findButton("Cancel", cancelled).click();
+  assert.equal(findSheet(), null);
+  assert.equal(attempts.length, 1);
+
+  await delay(0);
+  findButton("Sign").click();
+  const sheet = await waitFor(findSheet);
+  const input = sheet.querySelector('input[name="bip39-passphrase"]');
+  assert.equal(input.type, "password");
+  assert.equal(input.autocomplete, "off");
+  input.value = "wrong";
+  input.form.requestSubmit();
+  await waitFor(() => sheet.querySelector('[role="alert"]').textContent.includes("does not match"));
+  assert.equal(input.value, "");
+  assert.equal(findSheet(), sheet);
+  input.value = "  test passphrase  ";
+  input.form.requestSubmit();
+  await waitFor(() => !findSheet());
+  assert.deepEqual(attempts.map(attempt => [attempt.id, attempt.signingPassphrase]), [
+    [requestId, undefined], [requestId, undefined], [requestId, "wrong"], [requestId, "  test passphrase  "],
+  ]);
+  assert.ok(!window.location.href.includes("passphrase"));
+});
+
+test("the key export prompt sends only the result to its pending extension request", async t => {
   const page = "passphrase.html";
   const dom = new JSDOM(await readFile(new URL(page, root), "utf8"), {
-    url: extensionBase + page + "?requestId=fixture&address=test-account&origin=https%3A%2F%2Fdapp.example&purpose=sign",
+    url: extensionBase + page + "?requestId=fixture&address=test-account",
     runScripts: "outside-only", pretendToBeVisual: true,
   });
   t.after(() => dom.window.close());
@@ -293,7 +356,7 @@ test("passphrase popup sends only the result to its pending extension request", 
   await loadModule("src/ui/passphrase.js", context);
   const doc = dom.window.document;
   const input = doc.querySelector('input[name="bip39-passphrase"]');
-  assert.match(doc.getElementById("request-context").textContent, /test-account on https:\/\/dapp.example/);
+  assert.equal(doc.getElementById("request-context").textContent, "Export key for test-account");
   input.value = "manual fixture";
   input.form.requestSubmit();
   const transmitted = await waitFor(() => captured.find(message => message.type === "passphrasePopupResult"));

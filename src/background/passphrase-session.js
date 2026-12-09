@@ -7,6 +7,10 @@ export class PassphraseSession {
     return this.#epoch.signal;
   }
 
+  has(address) {
+    return this.#entries.has(address);
+  }
+
   clear() {
     this.#epoch.abort(new Error("Wallet locked. Enter your BIP-39 passphrase again."));
     for (const { ciphertext } of this.#entries.values()) ciphertext.fill(0);

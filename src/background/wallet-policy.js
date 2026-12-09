@@ -32,6 +32,11 @@ export function authorizeWalletRequest(request, sender, runtime) {
   const extensionUrl = new URL(runtime.getURL(""));
   const isExtensionPage =
     url.protocol === extensionUrl.protocol && url.host === extensionUrl.host;
+  if (Object.hasOwn(request, "signingPassphrase")) {
+    const isWalletView = url.pathname === "/popup.html" || url.pathname === "/sidepanel.html";
+    if (!isExtensionPage || !isWalletView || request.skipApproval !== true ||
+        typeof request.signingPassphrase !== "string") throw unauthorized();
+  }
   if (!isExtensionPage) {
     const isWebPage = url.protocol === "http:" || url.protocol === "https:";
     if (!isWebPage || sender.tab?.id === undefined) throw unauthorized();

@@ -1,8 +1,11 @@
-# Meridia Wallet
+<h1 align="center">Meridia Wallet</h1>
 
-![Version 1.21.0](https://img.shields.io/badge/version-1.21.3-blue)
+<div align="center">
+  <img src="https://img.shields.io/badge/Version-1.21.4-blue" alt="Version 1.21.4" />&nbsp;
+  <img src="https://img.shields.io/badge/Jupiter%20Baseline-v1.20.3-orange" alt="Jupiter Benchmark Version" />
+</div>
 
-**Meridia Wallet** 是一款受 Jupiter Wallet 启发的开源 Solana 自托管浏览器加密钱包。
+<p align="center"><strong>Meridia Wallet</strong> 是一款受 Jupiter Wallet 启发的开源 Solana 自托管浏览器加密钱包。</p>
 
 ### 为什么做这个项目
 

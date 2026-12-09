@@ -1,6 +1,7 @@
 // Recovered from the supplied extension build. See README.md.
 import { createBrandMark, renderWalletWelcome } from "./shell.js";
 import { createPassphraseField } from "./passphrase-field.js";
+import { SigningPassphraseSheet, SigningPromptCancelled } from "./signing-passphrase-sheet.js";
 import { MNEMONIC_WORD_COUNTS } from "../shared/bip39.js";
 import { createJupiterTelemetry, createTelemetryReporter } from "../shared/jupiter-telemetry.js";
 const __vite__mapDeps = (i, m = __vite__mapDeps, d = m.f || (m.f = ["src/shared/ccip-read.js", "src/ui/extension-messenger.js", "assets/ExtensionMessenger-oDxot3VY.css"])) => i.map(i => d[i]);
@@ -6723,6 +6724,7 @@ const WalletRoute = {
   ADDRESS_BOOK_SAVE: "/address-book/save",
   TOKEN_RECLAIM: "/reclaim"
 };
+const signingPassphraseSheet = new SigningPassphraseSheet();
 class WalletClient {
   static #e = null;
   static #t = null;
@@ -6812,10 +6814,15 @@ class WalletClient {
     return Zt.sendMessage("disconnect", e);
   }
   static signTransactions(e) {
-    return this.decodeFlagged(Zt.sendMessage("signTransactions", e));
+    return this.signFromWallet("signTransactions", e);
   }
   static signMessages(e) {
-    return this.decodeFlagged(Zt.sendMessage("signMessages", e));
+    return this.signFromWallet("signMessages", e);
+  }
+  static signFromWallet(type, request) {
+    const sign = passphrase => this.decodeFlagged(Zt.sendMessage(type, passphrase === undefined
+      ? request : { ...request, signingPassphrase: passphrase }));
+    return request.skipApproval ? signingPassphraseSheet.run(sign) : sign();
   }
   static signOffchainMessage(e) {
     return this.decodeFlagged(Zt.sendMessage("signOffchainMessage", e));
@@ -6825,6 +6832,17 @@ class WalletClient {
   }
   static async approve(e) {
     return Zt.sendMessage("approve", e);
+  }
+  static async approveReviewedSignature(id, alert) {
+    const request = { id, isApproved: true };
+    try {
+      await signingPassphraseSheet.run(passphrase => this.approve(passphrase === undefined
+        ? request : { ...request, signingPassphrase: passphrase }));
+    } catch (error) {
+      if (!(error instanceof SigningPromptCancelled)) {
+        alert({ title: "Could not approve signing", content: "Review the request and try again." });
+      }
+    }
   }
   static async getPendingTransaction(e) {
     return Zt.sendMessage("getPendingTransaction", e);
@@ -11268,7 +11286,7 @@ const vh = (t, e, n) => {
   },
   vxe = "User rejected the signing of the transaction";
 function cte(t) {
-  return t instanceof Error && t.message === vxe;
+  return t instanceof SigningPromptCancelled || t instanceof Error && t.message === vxe;
 }
 const wxe = 6e4;
 class xxe {
@@ -13924,6 +13942,10 @@ const $9 = t => {
 };
 gt(["click"]);
 const Mte = [{
+    version: "1.21.4",
+    date: "2026-11-27",
+    changed: ["BIP-39 passphrase entry for signing now opens at the bottom of the active confirmation page"]
+  }, {
     version: "1.21.3",
     date: "2026-11-27",
     changed: ["Send analytics to Jupiter has its own Preferences page", "The Meridia logo now features an M inside a regular heptagon"]
@@ -105088,12 +105110,16 @@ var jst = z('<p class="leading-5 text-zinc-400">'),
   Wst = z('<div class="rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800">The <!> in this request does not match the requesting site. Proceed only if you trust this site.');
 const Yst = t => {
   const e = ue(() => xS(t.pendingMsg) ? t.pendingMsg : void 0),
-    n = ue(() => e()?.additionalRequiredSigners.map(i => ln.marshalBase58(ln.unmarshalBase64(i))) ?? []);
+    n = ue(() => e()?.additionalRequiredSigners.map(i => ln.marshalBase58(ln.unmarshalBase64(i))) ?? []),
+    { alert } = ii();
   async function r(i) {
-    if (!i || t.pendingMsg.type === "standalone" || t.pendingMsg.type === "mnemonic" || t.pendingMsg.type === "privy" || t.pendingMsg.type === "readonly") return WalletClient.approve({
+    if (!i) return WalletClient.approve({
       id: t.pendingMsg.id,
-      isApproved: i
+      isApproved: false
     });
+    if (t.pendingMsg.type === "standalone" || t.pendingMsg.type === "mnemonic" || t.pendingMsg.type === "privy" || t.pendingMsg.type === "readonly") {
+      return WalletClient.approveReviewedSignature(t.pendingMsg.id, alert);
+    }
     t.setView(t.pendingMsg.type);
   }
   return [(() => {
@@ -106021,12 +106047,16 @@ const OY = t => (() => {
       u = ue(() => c()?.balanceChanges ?? l()),
       d = ue(() => Pot(a.data, t.pendingTx.signerAddress)),
       f = ue(() => sv(n()) || XB(n())),
-      h = ue(() => Rae(n()));
+      h = ue(() => Rae(n())),
+      { alert } = ii();
     async function g(p) {
-      if (!p || t.pendingTx.type === "standalone" || t.pendingTx.type === "mnemonic" || t.pendingTx.type === "privy" || t.pendingTx.type === "readonly") return WalletClient.approve({
+      if (!p) return WalletClient.approve({
         id: t.pendingTx.id,
-        isApproved: p
+        isApproved: false
       });
+      if (t.pendingTx.type === "standalone" || t.pendingTx.type === "mnemonic" || t.pendingTx.type === "privy" || t.pendingTx.type === "readonly") {
+        return WalletClient.approveReviewedSignature(t.pendingTx.id, alert);
+      }
       t.setView(t.pendingTx.type);
     }
     return [v(ge, {
@@ -144854,6 +144884,8 @@ const UnlockRouter = () => {
       }),
       n = dr(),
       r = Pa();
+    Ye(Ln(() => r.pathname + r.search, () => signingPassphraseSheet.resetView(), { defer: true }));
+    vt(() => signingPassphraseSheet.resetView());
     return In(() => {
       _xe(), WalletClient.registerAutoEarnDeposited((i, s) => void pte(e, i, {
         affectsPositions: !0,

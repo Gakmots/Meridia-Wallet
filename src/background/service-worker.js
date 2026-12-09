@@ -3,6 +3,7 @@ import { authorizeWalletRequest, assertImportableAccount } from "./wallet-policy
 import { PasswordCipher } from "./vault-cipher.js";
 import { PassphraseSession } from "./passphrase-session.js";
 import { PassphrasePopup } from "./passphrase-popup.js";
+import { PASSPHRASE_MISMATCH, PASSPHRASE_REQUIRED, SigningPassphraseError } from "../shared/signing-passphrase.js";
 import { deriveMnemonicSeed, normalizeMnemonic, normalizePassphrase } from "../shared/bip39.js";
 import { decodeCredentialId, derivePasskeyWrappingKey } from "../shared/passkey-prf.js";
 import { createJupiterTelemetry, createTelemetryReporter } from "../shared/jupiter-telemetry.js";
@@ -16065,9 +16066,36 @@ zoo`.split(`
       if (!a?.id) throw new Error("Failed to open popup for approval");
       return this.#e = a.id, a.id;
     }
-    static async waitForUserApproval(e, n, r, s) {
+    static approvalHandler(requestId, page, validate, signal, finish) {
+      let validating = false;
+      return async ({ data, sender }) => {
+        if (!zn(sender) || data?.id !== requestId || typeof data.isApproved !== "boolean" || signal.aborted) return {};
+        if (validate && data.isApproved === true) {
+          if (new URL(sender.url).pathname !== page) throw new Error("Unauthorized approval view.");
+          if (validating) throw new Error("The approval is already being verified.");
+          validating = true;
+          try {
+            await validate(data.signingPassphrase, signal);
+          } finally {
+            validating = false;
+          }
+        }
+        signal.throwIfAborted();
+        finish({
+          isApproved: data.isApproved,
+          signatures: data.signatures,
+          lastValidBlockHeight: data.lastValidBlockHeight,
+          ocmsUnsupported: data.ocmsUnsupported
+        });
+        return {};
+      };
+    }
+    static async waitForUserApproval(e, n, r, s, validate) {
       return new Promise(i => {
+        const active = new AbortController();
         const o = u => {
+            if (active.signal.aborted) return;
+            active.abort();
             this.#r = null, c(), clearTimeout(l), $.windows.onRemoved.removeListener(a), $.windows.remove(n), i({
               ...u,
               viewMode: "popup"
@@ -16079,15 +16107,8 @@ zoo`.split(`
             });
           };
         $.windows.onRemoved.addListener(a);
-        const c = RuntimeMessenger.onMessage("approve", ({
-            data: u,
-            sender: d
-          }) => !zn(d) || u.id !== e ? {} : (o({
-            isApproved: u.isApproved,
-            signatures: u.signatures,
-            lastValidBlockHeight: u.lastValidBlockHeight,
-            ocmsUnsupported: u.ocmsUnsupported
-          }), {})),
+        const c = RuntimeMessenger.onMessage("approve",
+            this.approvalHandler(e, "/popup.html", validate, active.signal, o)),
           l = setTimeout(() => {
             o({
               isApproved: !1
@@ -16099,9 +16120,12 @@ zoo`.split(`
         };
       });
     }
-    static async waitForUserApprovalFromSidePanel(e, n) {
+    static async waitForUserApprovalFromSidePanel(e, n, validate) {
       return new Promise(r => {
+        const active = new AbortController();
         const s = c => {
+            if (active.signal.aborted) return;
+            active.abort();
             this.#r = null, o(), clearTimeout(a), $.windows.onRemoved.removeListener(i), this.notifyApprovalCompletion(e), r({
               ...c,
               viewMode: "sidepanel"
@@ -16113,15 +16137,8 @@ zoo`.split(`
             });
           };
         $.windows.onRemoved.addListener(i);
-        const o = RuntimeMessenger.onMessage("approve", ({
-            data: c,
-            sender: l
-          }) => !zn(l) || c.id !== e ? {} : (s({
-            isApproved: c.isApproved,
-            signatures: c.signatures,
-            lastValidBlockHeight: c.lastValidBlockHeight,
-            ocmsUnsupported: c.ocmsUnsupported
-          }), {})),
+        const o = RuntimeMessenger.onMessage("approve",
+            this.approvalHandler(e, "/sidepanel.html", validate, active.signal, s)),
           a = setTimeout(() => {
             s({
               isApproved: !1
@@ -16349,7 +16366,8 @@ zoo`.split(`
       origin: n,
       path: r,
       timeoutSeconds: s = 300,
-      forcePopup: i = !1
+      forcePopup: i = !1,
+      validate
     }) {
       this.#r?.cancel({
         isApproved: !1
@@ -16360,12 +16378,12 @@ zoo`.split(`
         a = !i && o === "sidepanel" && (await this.isSidePanelOpen()),
         c = a && !$n(n) && !(await WalletEncryption.get());
       if (a && !c) try {
-        return await this.navigateSidePanel(e, n, r), this.waitForUserApprovalFromSidePanel(e, s);
+        return await this.navigateSidePanel(e, n, r), this.waitForUserApprovalFromSidePanel(e, s, validate);
       } catch (u) {
         console.warn("[BrowserManager] Sidepanel navigation failed, using popup:", u);
       }
       const l = await this.createApprovalWindow(e, n, r);
-      return this.waitForUserApproval(e, l, s, c);
+      return this.waitForUserApproval(e, l, s, c, validate);
     }
   }
   const jd = (t, e) => typeof t == "number" && Number.isFinite(t) ? t : typeof e == "number" && Number.isFinite(e) ? e : void 0;
@@ -17521,7 +17539,7 @@ zoo`.split(`
         privateKey.fill(0);
       }
     }
-    static async withSoftwareSigner(account, operation, { origin, purpose = "sign" } = {}) {
+    static async withSoftwareSigner(account, operation, { purpose = "sign", passphrase, approvalSignal } = {}) {
       if (!account.requiresPassphrase) {
         const privateKey = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.privateKey));
         try {
@@ -17530,18 +17548,23 @@ zoo`.split(`
           privateKey.fill(0);
         }
       }
-      const signal = this.#passphrases.signal;
+      const sessionSignal = this.#passphrases.signal;
+      const signal = approvalSignal ? AbortSignal.any([sessionSignal, approvalSignal]) : sessionSignal;
       await this.assertIsUnlocked();
       signal.throwIfAborted();
-      let bytes = purpose === "export" ? undefined : await this.#passphrases.read(account.address, signal);
-      const entered = !bytes;
-      if (entered) {
-        const input = await this.#passphrasePopup.request({
+      if (purpose === "export") {
+        passphrase = await this.#passphrasePopup.request({
           browser: $, messenger: RuntimeMessenger, isExtensionPage: zn,
-          address: account.address, origin: origin ?? new URL($.runtime.getURL("")).origin, purpose, signal,
+          address: account.address, signal,
         });
-        bytes = new TextEncoder().encode(normalizePassphrase(input));
       }
+      const entered = passphrase !== undefined;
+      if (entered && (typeof passphrase !== "string" || passphrase.length === 0)) {
+        throw new SigningPassphraseError(PASSPHRASE_REQUIRED);
+      }
+      const bytes = entered ? new TextEncoder().encode(normalizePassphrase(passphrase))
+        : await this.#passphrases.read(account.address, signal);
+      if (!bytes) throw new SigningPassphraseError(PASSPHRASE_REQUIRED);
       let mnemonicBytes;
       let privateKey;
       try {
@@ -17549,10 +17572,10 @@ zoo`.split(`
         mnemonicBytes = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.mnemonic));
         privateKey = await this.deriveMnemonicPrivateKey(new TextDecoder().decode(mnemonicBytes), new TextDecoder().decode(bytes), account);
         const signer = await SoftwareSigner.fromPrivateKey(privateKey);
-        if (signer.address !== account.address) throw new Error("The BIP-39 passphrase does not match this account.");
-        if (entered && purpose === "sign") await this.#passphrases.remember(account.address, bytes, signal);
+        if (signer.address !== account.address) throw new SigningPassphraseError(PASSPHRASE_MISMATCH);
         signal.throwIfAborted();
         const result = await operation(signer, privateKey);
+        if (entered && purpose === "sign") await this.#passphrases.remember(account.address, bytes, signal);
         signal.throwIfAborted();
         return result;
       } finally {
@@ -17560,6 +17583,14 @@ zoo`.split(`
         mnemonicBytes?.fill(0);
         bytes.fill(0);
       }
+    }
+
+    static signingPassphraseApproval(account) {
+      if (!account.requiresPassphrase) return;
+      return async (passphrase, approvalSignal) => {
+        if (passphrase === undefined && this.#passphrases.has(account.address)) return;
+        await this.withSoftwareSigner(account, () => {}, { passphrase, approvalSignal });
+      };
     }
 
     static toWalletStandardAccount(e, n) {
@@ -18147,12 +18178,12 @@ zoo`.split(`
         case "standalone":
         case "mnemonic":
           {
-            PendingTransactions.register(s, {
+            await PendingTransactions.register(s, {
               type: o.type,
               signerAddress: o.address,
               transactions: e.transactions
             });
-            const c = e.skipApproval ? {
+            const c = e.skipApproval || o.requiresPassphrase && !this.#passphrases.has(o.address) ? {
               shouldAutoApprove: !1,
               shouldNotify: !1
             } : await this.getAutoApproveSettingsForTransactions(e.origin, n, e.transactions, e.signerAddress);
@@ -18178,14 +18209,15 @@ zoo`.split(`
               } = await ApprovalWindowManager.promptForUserApproval({
                 requestId: s,
                 origin: e.origin,
-                path: WalletRoute.APPROVE_TRANSACTION
+                path: WalletRoute.APPROVE_TRANSACTION,
+                validate: this.signingPassphraseApproval(o)
               });
               if (!f) throw new Error(In);
               l = p;
             }
             await this.assertSignerNotFlagged(e.origin, a);
             const h = await this.withSoftwareSigner(o,
-              signer => Promise.all(e.transactions.map(tx => signer.signTransaction(tx))), { origin: e.origin });
+              signer => Promise.all(e.transactions.map(tx => signer.signTransaction(tx))), { passphrase: e.signingPassphrase });
             return await Promise.all(h.map((f, p) => WalletMetrics.recordTransactionSigned({
               origin: e.origin,
               walletType: o.type,
@@ -18330,13 +18362,13 @@ zoo`.split(`
         case "standalone":
         case "mnemonic":
           {
-            PendingMessages.register(i, {
+            await PendingMessages.register(i, {
               type: o.type,
               signerAddress: e.signerAddress,
               messages: e.messages,
               siwsMismatch: s
             });
-            const c = e.skipApproval ? {
+            const c = e.skipApproval || o.requiresPassphrase && !this.#passphrases.has(o.address) ? {
                 shouldAutoApprove: !1,
                 shouldNotify: !1
               } : await this.getAutoApproveSettings(e.origin, n),
@@ -18363,14 +18395,15 @@ zoo`.split(`
               } = await ApprovalWindowManager.promptForUserApproval({
                 requestId: i,
                 origin: e.origin,
-                path: WalletRoute.APPROVE_MESSAGE
+                path: WalletRoute.APPROVE_MESSAGE,
+                validate: this.signingPassphraseApproval(o)
               });
               if (!y) throw new Error("User rejected the signing of the message");
               u = g;
             }
             await this.assertSignerNotFlagged(e.origin, a);
             const p = await this.withSoftwareSigner(o,
-              signer => Promise.all(e.messages.map(message => signer.signMessage(message))), { origin: e.origin });
+              signer => Promise.all(e.messages.map(message => signer.signMessage(message))), { passphrase: e.signingPassphrase });
             return p.forEach((y, g) => {
               WalletMetrics.recordMessageSigned({
                 origin: e.origin,
@@ -18525,7 +18558,10 @@ zoo`.split(`
               additionalRequiredSigners: u,
               siwsMismatch: s
             });
-            const b = await this.getAutoApproveSettings(e.origin, n),
+            const b = h.requiresPassphrase && !this.#passphrases.has(h.address) ? {
+                shouldAutoApprove: !1,
+                shouldNotify: !1
+              } : await this.getAutoApproveSettings(e.origin, n),
               A = u.length === 0 && b.shouldAutoApprove && !s && (await this.isSelectedSigner(e.signerAddress));
             let x;
             if (A) {
@@ -18549,13 +18585,14 @@ zoo`.split(`
               } = await ApprovalWindowManager.promptForUserApproval({
                 requestId: d,
                 origin: e.origin,
-                path: WalletRoute.APPROVE_MESSAGE
+                path: WalletRoute.APPROVE_MESSAGE,
+                validate: this.signingPassphraseApproval(h)
               });
               if (!m) throw new Error("User rejected the signing of the message");
               x = w;
             }
             await this.assertSignerNotFlagged(e.origin, f);
-            const E = await this.withSoftwareSigner(h, signer => signer.signMessage(g), { origin: e.origin });
+            const E = await this.withSoftwareSigner(h, signer => signer.signMessage(g));
             return this.assertValidOffchainSignature(Encoding.unmarshalBase64(E), y, a, "The signing account produced an invalid off-chain message signature"), WalletMetrics.recordMessageSigned({
               origin: e.origin,
               walletType: h.type,

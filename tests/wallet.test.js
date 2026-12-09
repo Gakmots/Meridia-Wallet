@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout as nextTick } from "node:timers/promises";
 import vm from "node:vm";
 import test from "node:test";
+import { PASSPHRASE_MISMATCH, PASSPHRASE_REQUIRED } from "../src/shared/signing-passphrase.js";
 
 const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
 const extensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -160,7 +161,7 @@ async function loadWallet({ local, session } = {}) {
   async function dispatch(type, data = {}, sender = uiSender) {
     const request = { type, data, timestamp: Date.now(), id: nextMessageId++ };
     const reply = await browser.runtime.onMessage.dispatch(request, sender)[0];
-    if (reply?.err != null) throw new Error(reply.err.message);
+    if (reply?.err != null) throw Object.assign(new Error(reply.err.message), { code: reply.err.code });
     return reply?.res === undefined ? undefined : structuredClone(reply.res);
   }
   async function nextPopup() {
@@ -343,7 +344,7 @@ test("manual BIP-39 import previews and saves all standard mnemonic lengths", as
   await assert.rejects(wallet.dispatch("previewMnemonicImport", { mnemonic, path: "m/44/501" }));
 });
 
-test("protected imports never persist a passphrase or derived key and prompt again after lock", async t => {
+test("protected accounts accept passphrases in the active signing flow and clear them on lock", async t => {
   const wallet = await loadWallet();
   t.after(wallet.close);
   const passphrase = "  Tést 🔑  ";
@@ -360,28 +361,16 @@ test("protected imports never persist a passphrase or derived key and prompt aga
   assert.equal((await wallet.dispatch("getAccounts")).accounts[0].requiresPassphrase, true);
 
   const plain = Buffer.from("Offline signing request");
-  const sign = () => wallet.dispatch("signMessages", {
+  const message = {
     origin: extensionOrigin, signerAddress: expected.address,
     messages: [plain.toString("base64")], skipApproval: true,
-  });
-  const respond = async value => {
-    const url = await wallet.nextPopup();
-    assert.equal(url.pathname, "/passphrase.html");
-    assert.ok(!url.href.includes(encodeURIComponent(passphrase)));
-    const response = await wallet.dispatch("passphrasePopupResult", {
-      requestId: url.searchParams.get("requestId"), passphrase: value,
-    }, { id: extensionId, url: url.href });
-    assert.equal(response.accepted, true);
   };
-
-  const invalid = sign();
-  const invalidResult = assert.rejects(invalid, /passphrase does not match/);
-  await respond(passphrase.trim());
-  await invalidResult;
-  const first = sign();
-  await respond(passphrase);
-  assert.ok(verify(null, plain, expected.publicKey, Buffer.from((await first).signatures[0], "base64")));
-  assert.deepEqual(await sign(), await first);
+  const sign = data => wallet.dispatch("signMessages", { ...message, ...data });
+  await assert.rejects(sign(), { code: PASSPHRASE_REQUIRED });
+  await assert.rejects(sign({ signingPassphrase: passphrase.trim() }), { code: PASSPHRASE_MISMATCH });
+  const first = await sign({ signingPassphrase: passphrase });
+  assert.ok(verify(null, plain, expected.publicKey, Buffer.from(first.signatures[0], "base64")));
+  assert.deepEqual(await sign(), first);
   assert.equal(wallet.approvals.length, 0);
 
   const payload = Buffer.concat([Buffer.from([1, 0, 0, 1]), expected.publicBytes, Buffer.alloc(32, 3), Buffer.from([0])]);
@@ -393,7 +382,12 @@ test("protected imports never persist a passphrase or derived key and prompt aga
   assert.ok(verify(null, payload, expected.publicKey, wireResult.subarray(1, 65)));
 
   const exported = wallet.dispatch("export", { address: expected.address, password: testPassword });
-  await respond(passphrase);
+  const url = await wallet.nextPopup();
+  assert.equal(url.pathname, "/passphrase.html");
+  assert.ok(!url.href.includes(encodeURIComponent(passphrase)));
+  assert.equal((await wallet.dispatch("passphrasePopupResult", {
+    requestId: url.searchParams.get("requestId"), passphrase,
+  }, { id: extensionId, url: url.href })).accepted, true);
   assert.equal((await exported).mnemonic, mnemonic);
 
   const values = JSON.stringify([
@@ -404,17 +398,45 @@ test("protected imports never persist a passphrase or derived key and prompt aga
 
   await wallet.dispatch("lock");
   await wallet.dispatch("unlock", { password: testPassword });
-  const second = sign();
-  await respond(passphrase);
-  assert.deepEqual(await second, await first);
+  await assert.rejects(sign(), { code: PASSPHRASE_REQUIRED });
+  const connected = wallet.dispatch("connect", { origin: dappOrigin }, dappSender);
+  await wallet.approve("#/approve/connect");
+  assert.equal((await connected).accounts[0].address, expected.address);
+  const dappMessage = { origin: dappOrigin, signerAddress: expected.address, messages: message.messages };
+  await assert.rejects(wallet.dispatch("signMessages", {
+    ...dappMessage, signingPassphrase: passphrase
+  }, dappSender), /unauthorized/);
+
+  const beginApproval = async (type, request, page) => {
+    const result = wallet.dispatch(type, request, dappSender);
+    const popup = await wallet.nextPopup();
+    assert.ok(popup.hash.startsWith(page + "?"), popup.hash);
+    assert.ok(!popup.href.includes(encodeURIComponent(passphrase)));
+    const id = new URLSearchParams(popup.hash.split("?")[1]).get("id");
+    const approve = data => wallet.dispatch("approve", { id, isApproved: true, ...data });
+    return { id, approve, result };
+  };
+
+  const messageApproval = await beginApproval("signMessages", dappMessage, "#/approve/message");
+  await assert.rejects(messageApproval.approve(), { code: PASSPHRASE_REQUIRED });
+  await assert.rejects(messageApproval.approve({ signingPassphrase: passphrase.trim() }), { code: PASSPHRASE_MISMATCH });
+  await wallet.dispatch("approve", { id: messageApproval.id, isApproved: true, signingPassphrase: passphrase }, dappSender);
+  await assert.rejects(messageApproval.approve(), { code: PASSPHRASE_REQUIRED });
+  await messageApproval.approve({ signingPassphrase: passphrase });
+  assert.deepEqual(await messageApproval.result, first);
 
   await wallet.dispatch("lock");
   await wallet.dispatch("unlock", { password: testPassword });
-  const cancelled = sign();
-  const cancellation = assert.rejects(cancelled, /Wallet locked/);
-  await wallet.nextPopup();
-  await wallet.dispatch("lock");
-  await cancellation;
+  const transfer = await beginApproval("signAndSendTransactions", {
+    origin: dappOrigin, signerAddress: expected.address,
+    transactions: [{ transaction: wire, chain: "solana:devnet" }],
+  }, "#/approve/transaction");
+  await assert.rejects(transfer.approve(), { code: PASSPHRASE_REQUIRED });
+  assert.equal(wallet.requests.filter(({ url }) => url.pathname === "/v1/broadcast").length, 0);
+  await transfer.approve({ signingPassphrase: passphrase });
+  assert.deepEqual(await transfer.result, { signatures: ["stub-signature"] });
+  assert.equal(wallet.requests.filter(({ url }) => url.pathname === "/v1/broadcast").length, 1);
+  assert.equal(wallet.approvals.length, 0);
 });
 
 test("legacy passkey material is retired and only a PRF wrapper can unlock", async t => {

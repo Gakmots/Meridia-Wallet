@@ -1,14 +1,14 @@
 export class PassphrasePopup {
   #busy = false;
 
-  async request({ browser, messenger, isExtensionPage, address, origin, purpose, signal }) {
+  async request({ browser, messenger, isExtensionPage, address, signal }) {
     signal.throwIfAborted();
     if (this.#busy) throw new Error("Complete the open BIP-39 passphrase prompt before trying again.");
     this.#busy = true;
     let openedWindow;
     try {
       const requestId = crypto.randomUUID();
-      const query = new URLSearchParams({ requestId, address, origin, purpose });
+      const query = new URLSearchParams({ requestId, address });
       const url = new URL(browser.runtime.getURL("passphrase.html"));
       url.search = query;
       return await new Promise((resolve, reject) => {
