@@ -368,7 +368,10 @@ test("protected accounts accept passphrases in the active signing flow and clear
   const sign = data => wallet.dispatch("signMessages", { ...message, ...data });
   await assert.rejects(sign(), { code: PASSPHRASE_REQUIRED });
   await assert.rejects(sign({ signingPassphrase: passphrase.trim() }), { code: PASSPHRASE_MISMATCH });
-  const first = await sign({ signingPassphrase: passphrase });
+  await assert.rejects(wallet.dispatch("signMessages", { ...message, signingPassphrase: passphrase },
+    { ...uiSender, url: extensionOrigin + "/passphrase.html" }), /unauthorized/);
+  const first = await wallet.dispatch("signMessages", { ...message, signingPassphrase: passphrase },
+    { ...uiSender, url: extensionOrigin + "/wallet.html" });
   assert.ok(verify(null, plain, expected.publicKey, Buffer.from(first.signatures[0], "base64")));
   assert.deepEqual(await sign(), first);
   assert.equal(wallet.approvals.length, 0);

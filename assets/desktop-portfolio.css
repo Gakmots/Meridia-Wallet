@@ -1,0 +1,243 @@
+.meridia-expanded {
+  --desktop-surface: #101f30;
+  --desktop-line: #253951;
+  --desktop-muted: #a3b4ce;
+  --desktop-accent: #7ae7d2;
+  --desktop-gutter: clamp(1rem, 2.6vw, 2.75rem);
+  --desktop-rail-width: clamp(15rem, 23vw, 21rem);
+  --desktop-top-gap: clamp(1rem, 2.4vw, 2.5rem);
+}
+
+body.meridia-expanded > #root {
+  max-width: none;
+  scrollbar-width: thin;
+  background: radial-gradient(ellipse at top left, #122b3d 0, transparent 53%), #0b1a2b;
+}
+
+body.meridia-expanded .meridian-header {
+  padding-inline: var(--desktop-gutter);
+}
+
+body.meridia-expanded .meridian-header small { margin-left: .5rem; }
+
+.meridia-desktop-nav {
+  position: fixed;
+  inset: 0 var(--desktop-gutter) auto auto;
+  height: var(--meridia-header-height);
+  max-width: 53vw;
+  padding-inline: .35rem;
+  z-index: 12;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-portfolio-link {
+  color: var(--desktop-accent);
+  padding: .4rem .65rem;
+  font-weight: 650;
+  border-radius: .5rem;
+}
+.desktop-portfolio-link[aria-current="page"] { background: #173446; }
+.desktop-nav-account[hidden] { display: none; }
+
+.meridia-desktop-route {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+}
+
+.desktop-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--desktop-rail-width);
+  align-items: start;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 112rem;
+  margin-inline: auto;
+  padding: var(--desktop-top-gap) var(--desktop-gutter) 3rem;
+}
+
+.desktop-portfolio, .desktop-account-rail {
+  min-width: 0;
+  border: 1px solid var(--desktop-line);
+  border-radius: 1rem;
+  background: var(--desktop-surface);
+}
+
+.desktop-hero {
+  padding: clamp(1rem, 2.6vw, 2.25rem);
+  background: transparent;
+}
+
+.desktop-hero-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 44%);
+  grid-template-areas: "account chart" "value chart" "change chart";
+  align-items: start;
+  gap: .4rem 1.5rem;
+  min-height: 10rem;
+  padding-bottom: .4rem;
+}
+
+.desktop-identity { grid-area: account; min-width: 0; }
+.desktop-identity h1 { font-size: clamp(1.2rem, 2vw, 1.75rem); font-weight: 700; overflow-wrap: anywhere; }
+.desktop-identity-detail { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; }
+.desktop-address { font-size: .875rem; color: var(--desktop-muted); }
+.desktop-address-action {
+  padding: .22rem .48rem;
+  border: 1px solid var(--desktop-line);
+  border-radius: .35rem;
+  color: var(--desktop-muted);
+  font-size: .76rem;
+}
+
+.desktop-hero-value {
+  grid-area: value;
+  font-size: clamp(1.85rem, 4.25vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.desktop-hero-change { grid-area: change; font-size: .875rem; }
+
+.desktop-hero-chart {
+  grid-area: chart;
+  position: relative;
+  inset: auto;
+  min-height: 9.75rem;
+  height: 100%;
+}
+
+.desktop-hero-chart > div:first-child {
+  inset: 1.85rem 0 0;
+}
+
+.desktop-hero-chart > div:nth-child(2) { right: 0; }
+
+.desktop-chart-status {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  color: var(--desktop-muted);
+  font-size: .875rem;
+}
+
+.desktop-hero-actions { justify-content: flex-start; flex-wrap: wrap; gap: .75rem; }
+
+.desktop-hero-actions button {
+  min-width: 5.25rem;
+  flex: 0 1 auto;
+  flex-direction: row;
+  gap: .5rem;
+  padding: .45rem .75rem;
+  border: 1px solid var(--desktop-line);
+  border-radius: .55rem;
+}
+
+.desktop-hero-actions button > div:first-child {
+  width: auto;
+  height: auto;
+  box-shadow: none;
+  background: transparent;
+}
+
+.desktop-hero-actions button > div:last-child { color: var(--colors-zinc-50); }
+
+.desktop-portfolio-tabs {
+  position: static;
+  background: transparent;
+  border-color: var(--desktop-line);
+  margin: 0;
+  padding-inline: clamp(.4rem, 2vw, 1.5rem);
+}
+
+.desktop-portfolio-tabs button { min-width: 4.5rem; }
+.desktop-holdings { padding: .7rem clamp(.65rem, 2.6vw, 2.25rem) 1.5rem; }
+.desktop-holdings .desktop-holdings-toolbar { padding-left: 0; border-color: var(--desktop-line); }
+.desktop-token-search {
+  display: block;
+  width: min(100%, 23rem);
+  margin: 1rem 0;
+  padding: .55rem .75rem;
+  border: 1px solid var(--desktop-line);
+  border-radius: .55rem;
+  color: var(--colors-zinc-50);
+  font-size: .9rem;
+  background: #0c1928;
+}
+
+.desktop-token-search::placeholder { color: var(--desktop-muted); }
+.desktop-token-scroll { overflow: auto; scrollbar-width: thin; border: 1px solid var(--desktop-line); border-radius: .65rem; }
+.desktop-token-table { width: 100%; min-width: 31.5rem; text-align: left; font-size: .875rem; border-collapse: collapse; }
+.desktop-token-table thead { background: #14263a; color: var(--desktop-muted); }
+.desktop-token-table :is(th, td) { padding: .75rem clamp(.55rem, 1.25vw, 1.1rem); }
+.desktop-token-table th { font-size: .74rem; font-weight: 650; }
+.desktop-token-table tr + tr, .desktop-token-table tbody { border-top: 1px solid var(--desktop-line); }
+.desktop-token-table tbody tr:hover { background: #14283c; }
+.desktop-token-table :is(th, td):nth-child(4) { text-align: right; }
+.desktop-token-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.desktop-token-name { display: inline-flex; align-items: center; gap: .55rem; text-align: left; }
+.desktop-token-price, .desktop-token-actions { white-space: nowrap; }
+.desktop-token-price { display: inline-flex; gap: .45rem; align-items: center; }
+.desktop-token-action { color: var(--desktop-accent); border: 1px solid var(--desktop-line); padding: .28rem .45rem; border-radius: .35rem; font-size: .75rem; }
+.desktop-token-action + .desktop-token-action { margin-left: .4rem; }
+.desktop-token-table .desktop-table-empty { color: var(--desktop-muted); text-align: center; padding: 1.25rem; }
+.desktop-small-balances { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; font-size: .82rem; color: var(--desktop-muted); }
+.desktop-text-button { color: var(--desktop-accent); text-decoration: underline; }
+
+.desktop-account-rail {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  height: max(12rem, calc(var(--meridia-content-height) - var(--desktop-top-gap) - 1rem));
+  padding: 1rem;
+}
+
+.desktop-account-rail h2 { font-size: .93rem; font-weight: 700; }
+.desktop-wallet-list { display: grid; align-content: start; gap: .6rem; overflow: auto; scrollbar-width: thin; }
+.desktop-wallet-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; align-items: center; }
+.desktop-wallet-copy { display: grid; place-items: center; padding: .35rem; border-radius: .35rem; color: var(--desktop-muted); }
+.desktop-wallet-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  text-align: left;
+  padding: .65rem;
+  border: 1px solid var(--desktop-line);
+  border-radius: .6rem;
+}
+
+.desktop-wallet-row[aria-pressed="true"] { background: #193945; border-color: #4a8c86; }
+.desktop-wallet-name { min-width: 0; display: grid; }
+.desktop-wallet-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.desktop-wallet-name span { color: var(--desktop-muted); font-size: .72rem; }
+.desktop-wallet-value { font-size: .8rem; text-align: right; font-variant-numeric: tabular-nums; }
+.desktop-add-wallet { margin-top: auto; padding: .65rem; text-align: center; border: 1px solid var(--desktop-line); border-radius: .55rem; color: var(--desktop-accent); font-weight: 650; background: #142b3e; }
+
+.meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) button:enabled { cursor: pointer; }
+.meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) button:disabled { opacity: .6; }
+.meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) :is(button, input):focus-visible { outline: 2px solid var(--desktop-accent); outline-offset: -2px; }
+.desktop-account-rail button:enabled:hover, .desktop-portfolio-link:hover, .desktop-address-action:hover, .desktop-token-action:hover { background: #214255; }
+
+@media (max-width: 60rem) {
+  .desktop-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .desktop-account-rail { position: static; height: auto; }
+  .desktop-wallet-list { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+}
+
+@media (max-width: 42rem) {
+  body.meridia-expanded .meridian-header small { display: none; }
+  .meridia-desktop-nav { max-width: 66vw; }
+  .meridia-desktop-nav .desktop-nav-account { display: none; }
+  .desktop-hero-summary {
+    grid-template-columns: 1fr;
+    grid-template-areas: "account" "value" "change" "chart";
+    gap: .5rem;
+  }
+  .desktop-hero-chart { height: 9.5rem; }
+  .desktop-hero-change { text-shadow: none; }
+  .desktop-portfolio-tabs { overflow: auto; }
+}

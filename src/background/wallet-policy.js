@@ -33,7 +33,7 @@ export function authorizeWalletRequest(request, sender, runtime) {
   const isExtensionPage =
     url.protocol === extensionUrl.protocol && url.host === extensionUrl.host;
   if (Object.hasOwn(request, "signingPassphrase")) {
-    const isWalletView = url.pathname === "/popup.html" || url.pathname === "/sidepanel.html";
+    const isWalletView = ["/popup.html", "/sidepanel.html", "/wallet.html"].includes(url.pathname);
     if (!isExtensionPage || !isWalletView || request.skipApproval !== true ||
         typeof request.signingPassphrase !== "string") throw unauthorized();
   }

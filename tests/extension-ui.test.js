@@ -79,6 +79,7 @@ async function loadModule(entry, context) {
   const main = await load(new URL(entry, root));
   await main.link((specifier, parent) => load(new URL(specifier, parent.identifier)));
   await main.evaluate();
+  return main.namespace;
 }
 
 function transport(replies, captured = []) {
@@ -116,6 +117,50 @@ test("popup initializes the reconstructed onboarding and retained import options
   }
   assert.doesNotMatch(content, /Jupiter ID|Social Sign-In/);
   await delay(10);
+});
+
+test("a clean expanded wallet opens onboarding in the same tab", async t => {
+  const dom = new JSDOM(await readFile(new URL("wallet.html", root), "utf8"), {
+    url: extensionBase + "wallet.html#/home", runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  t.after(() => dom.window.close());
+  const context = assignGlobals(dom, transport({
+    getWalletState: { state: "CLEAN" },
+    getUserSettings: { uiMode: "popup" },
+    getAccounts: { accounts: [] },
+  }));
+  let opened = false;
+  dom.window.chrome.tabs.create = async () => { opened = true; };
+  await loadModule("src/ui/wallet-app.js", context);
+  await waitFor(() => dom.window.document.querySelector("#meridian-welcome-title"));
+  assert.equal(dom.window.location.hash, "#/onboard");
+  assert.equal(opened, false);
+});
+
+test("desktop token filtering uses name, symbol and mint and masks private amounts", async t => {
+  const dom = new JSDOM("<body></body>", { url: extensionBase + "wallet.html", runScripts: "outside-only" });
+  t.after(() => dom.window.close());
+  const context = assignGlobals(dom, transport({}));
+  const { DesktopTokenTable, matchPortfolioTokens } = await loadModule("src/ui/desktop-portfolio.js", context);
+  const token = { name: "USD Coin", symbol: "USDC", id: "fixture-mint", amount: 1234 };
+  for (const query of [" usd coin ", "usdc", "fixture-MINT"]) {
+    assert.equal(matchPortfolioTokens([token], query)[0], token);
+  }
+  assert.equal(matchPortfolioTokens([token], "unmatched").length, 0);
+  const table = DesktopTokenTable({
+    tokens: [token],
+    canTrade: false,
+    showBalances: false,
+    mask: "∗∗∗∗",
+    icon: () => null,
+    price: () => "$1",
+    amount: () => assert.fail("masked amount must not render"),
+    value: () => assert.fail("masked value must not render"),
+  });
+  assert.equal(table.querySelector("table").getAttribute("aria-label"), "Token holdings");
+  assert.equal(table.querySelectorAll("button").length, 1);
+  assert.equal(table.querySelector("tbody tr").children[2].textContent, "∗∗∗∗");
+  assert.equal(table.querySelector("tbody tr").children[3].textContent, "∗∗∗∗");
 });
 
 test("the content script injects the provider and relays Wallet Standard connection requests", async t => {

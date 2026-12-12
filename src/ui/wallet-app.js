@@ -2,6 +2,10 @@
 import { createBrandMark, renderWalletWelcome } from "./shell.js";
 import { createPassphraseField } from "./passphrase-field.js";
 import { SigningPassphraseSheet, SigningPromptCancelled } from "./signing-passphrase-sheet.js";
+import {
+  DesktopAccountIdentity, DesktopAccountRail, DesktopSmallBalanceToggle, DesktopTokenSearch,
+  DesktopTokenTable, EXPANDED_WALLET_PAGE, desktopElement, matchPortfolioTokens
+} from "./desktop-portfolio.js";
 import { MNEMONIC_WORD_COUNTS } from "../shared/bip39.js";
 import { createJupiterTelemetry, createTelemetryReporter } from "../shared/jupiter-telemetry.js";
 const __vite__mapDeps = (i, m = __vite__mapDeps, d = m.f || (m.f = ["src/shared/ccip-read.js", "src/ui/extension-messenger.js", "assets/ExtensionMessenger-oDxot3VY.css"])) => i.map(i => d[i]);
@@ -6724,7 +6728,13 @@ const WalletRoute = {
   ADDRESS_BOOK_SAVE: "/address-book/save",
   TOKEN_RECLAIM: "/reclaim"
 };
+const staticWalletRoutes = new Set(Object.values(WalletRoute).filter(route => typeof route === "string"));
+function validExpandedRoute(path) {
+  return path !== WalletRoute.ROOT && path !== WalletRoute.UNLOCK && !path.startsWith("/approve/") &&
+    (staticWalletRoutes.has(path) || ["/assets/", "/nft/", "/orders/", "/accounts/"].some(prefix => path.startsWith(prefix)));
+}
 const signingPassphraseSheet = new SigningPassphraseSheet();
+const isExpandedWallet = window.location.pathname === EXPANDED_WALLET_PAGE;
 class WalletClient {
   static #e = null;
   static #t = null;
@@ -11565,15 +11575,22 @@ const bs = t => {
     function D() {
       E() || R();
     }
+    const selectAccount = address => i({ type: "setSelectedAccount", address });
+    async function selectPortfolioAccount(address) {
+      if (E() || t.pathname !== WalletRoute.HOME || address === p()) return;
+      b("saving");
+      try {
+        await selectAccount(address);
+      } finally {
+        b(void 0);
+      }
+    }
     async function N(V) {
       if (E() || t.pathname !== WalletRoute.ACCOUNTS && t.pathname !== WalletRoute.APPROVE_CONNECT_ACCOUNTS) return;
       const ne = m();
       b("saving");
       try {
-        await i({
-          type: "setSelectedAccount",
-          address: V
-        });
+        await selectAccount(V);
       } finally {
         b(void 0);
       }
@@ -11593,16 +11610,32 @@ const bs = t => {
       } = await WalletClient.getWalletState();
       switch (fe) {
         case dd.CLEAN:
+          if (isExpandedWallet) {
+            if (t.pathname !== WalletRoute.ONBOARD) e(WalletRoute.ONBOARD, { replace: true });
+            break;
+          }
           t.pathname !== WalletRoute.ONBOARD && (await gi.tabs.create({
             url: "popup.html#" + WalletRoute.ONBOARD
           }), window.close());
           break;
         case dd.LOCKED:
+          if (isExpandedWallet) {
+            if (t.pathname !== WalletRoute.UNLOCK) {
+              I = validExpandedRoute(t.pathname) ? t.pathname + t.search : WalletRoute.HOME;
+              e(WalletRoute.UNLOCK + "?fresh", { replace: true });
+            }
+            break;
+          }
           t.pathname !== WalletRoute.UNLOCK && (I = ne || (t.pathname === WalletRoute.ROOT ? Hm : t.pathname + t.search), e(t.pathname.startsWith("/approve/") ? WalletRoute.UNLOCK + "?fresh&approval" : WalletRoute.UNLOCK + "?fresh", {
             replace: !0
           }));
           break;
         case dd.UNLOCKED:
+          if (isExpandedWallet) {
+            await Promise.all([s(), c(), x()]);
+            if (!validExpandedRoute(t.pathname)) e(WalletRoute.HOME, { replace: true });
+            break;
+          }
           await Promise.all([s(), c(), x()]), ne ? (e(Hm, {
             replace: !0
           }), requestAnimationFrame(() => e(ne))) : !t.pathname.startsWith("/approve/") && !t.pathname.startsWith("/assets/") && !t.pathname.startsWith(WalletRoute.SETTINGS) && t.pathname !== WalletRoute.SEND && t.pathname !== WalletRoute.SWAP && t.pathname !== WalletRoute.RECEIVE && t.pathname !== WalletRoute.ONBOARD && t.pathname !== WalletRoute.PNL && t.pathname !== WalletRoute.ADDRESS_BOOK && t.pathname !== WalletRoute.ADDRESS_BOOK_SAVE && t.pathname !== WalletRoute.TOKEN_RECLAIM && e(Hm, {
@@ -11633,6 +11666,7 @@ const bs = t => {
       openAccountPicker: P,
       dismissAccountPicker: D,
       switchAccount: N,
+      selectPortfolioAccount,
       isSwitching: E,
       isRestoringAccountPage: C
     };
@@ -13942,6 +13976,10 @@ const $9 = t => {
 };
 gt(["click"]);
 const Mte = [{
+    version: "1.22.0",
+    date: "2026-11-29",
+    added: ["Expand View opens a desktop portfolio with a wallet sidebar, balance history, token search, and Send and Swap shortcuts"]
+  }, {
     version: "1.21.4",
     date: "2026-11-27",
     changed: ["BIP-39 passphrase entry for signing now opens at the bottom of the active confirmation page"]
@@ -51901,13 +51939,21 @@ const Ru = t => v(m9e, {
   }),
   VU = gi,
   Koe = () => {
+    const navigate = dr();
+    const route = Pa();
     const {
       updateUserSettings: t
     } = Ri();
     return {
-      useStandaloneMode: i => {
-        const s = i ? `${new URL(document.URL).origin}/popup.html#${i}` : document.URL.replace("sidepanel.html", "popup.html");
-        window.open(s, "_blank"), window.close();
+      useStandaloneMode: path => {
+        if (isExpandedWallet) {
+          if (path) navigate(path);
+          return;
+        }
+        const url = new URL(gi.runtime.getURL(EXPANDED_WALLET_PAGE));
+        url.hash = path ?? (validExpandedRoute(route.pathname) ? route.pathname + route.search : WalletRoute.HOME);
+        window.open(url.href, "_blank", "noopener");
+        if (Qr !== Ti.WINDOW) window.close();
       },
       useSidepanelMode: async () => {
         const i = VU.sidebarAction ? VU.sidebarAction.open() : null,
@@ -52003,11 +52049,11 @@ const C9e = () => {
       title: "Popup Mode",
       icon: "i-tabler:picture-in-picture-top",
       onClick: () => d()
-    }]), {
+    }]), ...(!isExpandedWallet ? [{
       title: "Expand View",
       icon: "i-tabler:arrows-diagonal",
       onClick: () => l()
-    }, {
+    }] : []), {
       title: "Jupiter Sync",
       icon: "i-tabler:device-mobile-bolt",
       onClick: () => {
@@ -52022,6 +52068,14 @@ const C9e = () => {
     }]);
   return (() => {
     var $ = v9e();
+    if (isExpandedWallet) {
+      $.classList.add("meridia-desktop-nav");
+      const portfolio = desktopElement("button", "desktop-portfolio-link", "Portfolio");
+      portfolio.type = "button";
+      portfolio.addEventListener("click", () => e(WalletRoute.HOME));
+      ke(() => bn(portfolio, "aria-current", t.pathname === WalletRoute.HOME ? "page" : null));
+      $.append(portfolio);
+    }
     return T($, v(ge, {
       get when() {
         return m();
@@ -52038,6 +52092,10 @@ const C9e = () => {
       children: _ => [(() => {
         var C = _9e(),
           I = C.firstChild;
+        if (isExpandedWallet) {
+          C.classList.add("desktop-nav-account");
+          ke(() => { C.hidden = t.pathname === WalletRoute.HOME; });
+        }
         return C.$$click = S, T(C, v(Ru, {
           get id() {
             return _().address;
@@ -52088,10 +52146,12 @@ const C9e = () => {
         }, O)), C;
       })(), S9e(), (() => {
         var C = E9e();
+        if (isExpandedWallet) C.setAttribute("aria-label", "Search wallet");
         return C.$$click = () => t.pathname === WalletRoute.SEARCH ? n() : e(WalletRoute.SEARCH), ke(() => C.classList.toggle("hidden", !y())), C;
       })(), v(cn.Root, {
         get children() {
           return [v(cn.Trigger, {
+            "aria-label": isExpandedWallet ? "Wallet menu" : undefined,
             class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
             get classList() {
               return {
@@ -52138,7 +52198,7 @@ const C9e = () => {
           })];
         }
       })]
-    })), ke(() => $.inert = c()), $;
+    }), null), ke(() => $.inert = c()), $;
   })();
 };
 gt(["click"]);
@@ -52167,16 +52227,17 @@ const R9e = t => {
     }
   }), v(ge, {
     get when() {
-      return !l();
+      return !l() && (!isExpandedWallet || n());
     },
     get children() {
       return v(C9e, {});
     }
   }), (() => {
     var u = k9e();
+    if (isExpandedWallet) ke(() => u.classList.toggle("meridia-desktop-route", e.pathname !== WalletRoute.HOME));
     return T(u, v(ge, {
       get when() {
-        return !i();
+        return !i() && (!isExpandedWallet || n());
       },
       get children() {
         return v(ge, {
@@ -118242,7 +118303,7 @@ const zht = [6, 39, 72].map(t => `H${t + 4} L${t + 5} 53 L${t + 6} 56 H${t + 9} 
           autoSize: !0,
           layout: {
             background: {
-              color: "#18181b"
+              color: t.desktop ? "#101f30" : "#18181b"
             },
             attributionLogo: !1
           },
@@ -118276,9 +118337,9 @@ const zht = [6, 39, 72].map(t => `H${t + 4} L${t + 5} 53 L${t + 6} 56 H${t + 9} 
           handleScale: !1
         }),
         u = l.addSeries(Ehe, {
-          lineColor: "#c7f284",
-          topColor: "#c7f28466",
-          bottomColor: "#c7f28400",
+          lineColor: t.desktop ? "#7ae7d2" : "#c7f284",
+          topColor: t.desktop ? "#7ae7d24d" : "#c7f28466",
+          bottomColor: t.desktop ? "#7ae7d200" : "#c7f28400",
           priceLineVisible: !1,
           lastValueVisible: !1,
           lineWidth: 2,
@@ -118326,7 +118387,16 @@ const zht = [6, 39, 72].map(t => `H${t + 4} L${t + 5} 53 L${t + 6} 56 H${t + 9} 
         l = c.firstChild,
         u = l.firstChild,
         d = l.nextSibling;
-      l.style.setProperty("mask-image", "linear-gradient(to right, rgb(0 0 0 / 0.1) 30%, #000 70%)");
+      if (t.desktop) {
+        c.classList.add("desktop-hero-chart");
+        T(c, v(ge, {
+          get when() { return t.hidden || s() === "empty" || s() === "blank"; },
+          get children() {
+            return desktopElement("p", "desktop-chart-status", () => t.hidden ? "Balances hidden"
+              : s() === "empty" ? "No balance history" : "Balance history unavailable");
+          }
+        }), null);
+      } else l.style.setProperty("mask-image", "linear-gradient(to right, rgb(0 0 0 / 0.1) 30%, #000 70%)");
       var f = a;
       return typeof f == "function" ? lo(f, u) : a = u, T(l, v(Vht, {
         get active() {
@@ -118644,9 +118714,22 @@ const Spt = [{
         usdPrice: g.price,
         tags: g.tags
       })).reduce((g, p) => g + p.value, 0));
+    const [search, setSearch] = Ee("");
+    const [showSmall, setShowSmall] = Ee(false);
+    const matchingSmall = ue(() => matchPortfolioTokens(d(), search()).length);
+    const desktopTokens = ue(() => matchPortfolioTokens(showSmall() ? (c() ?? []).filter(token => token.amount > 0) : l(), search()));
+    function openToken(token) {
+      s(er.TOKEN_ROW_CLICKED, {
+        token_symbol: token.symbol,
+        mint: token.id,
+        source: "portfolio_tab"
+      });
+      e(WalletRoute.ASSETS(token.id));
+    }
     return (() => {
       var g = dpt(),
         p = g.firstChild;
+      if (t.desktop) g.classList.add("desktop-holdings");
       return T(p, v(ge, {
         get when() {
           return lt(() => !!(n.data || !t.showsFunding))() && (!u() || (n.data?.reclaimableCount ?? 0) > 0);
@@ -118655,6 +118738,7 @@ const Spt = [{
           var m = cpt(),
             y = m.firstChild,
             b = y.firstChild;
+          if (t.desktop) m.classList.add("desktop-holdings-toolbar");
           return b.firstChild, T(m, v($o, {
             get trigger() {
               return (() => {
@@ -118788,13 +118872,13 @@ const Spt = [{
             }
           }), v($e, {
             get when() {
-              return !n.data;
+              return !n.data && (!t.desktop || !n.isError);
             },
             get children() {
               return v(it, {
                 get each() {
                   return Array.from({
-                    length: 20
+                    length: t.desktop ? 4 : 20
                   });
                 },
                 children: () => bpt()
@@ -118811,9 +118895,49 @@ const Spt = [{
             }
           }), v($e, {
             get when() {
+              return t.desktop && n.isError && !n.data;
+            },
+            get children() {
+              const retry = desktopElement("button", "desktop-text-button", "Retry loading tokens");
+              retry.type = "button";
+              retry.addEventListener("click", () => n.refetch());
+              return retry;
+            }
+          }), v($e, {
+            get when() {
               return n.data;
             },
             get children() {
+              if (t.desktop) {
+                if (u()) return [];
+                return [
+                  v(DesktopTokenSearch, { onSearch: setSearch }),
+                  v(DesktopTokenTable, {
+                    get tokens() { return desktopTokens(); },
+                    get showBalances() { return r.showBalances; },
+                    get canTrade() { return t.canTrade; },
+                    mask: bu,
+                    icon: src => v(Br, { src }),
+                    price: token => desktopElement("span", "desktop-token-price", [
+                      v(pn, { value: token.price, prefix: "$", type: "long" }),
+                      Number.isFinite(token.priceChange) ? v(uf, { value: token.priceChange }) : null
+                    ]),
+                    amount: (token, symbol) => [v(pn, { value: token.amount, type: "long" }), " ", symbol],
+                    value: amount => v(_r, {
+                      value: amount, prefix: "$",
+                      override: { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                    }),
+                    open: openToken,
+                    swap: mint => e(WalletRoute.SWAP + "?" + new URLSearchParams({ sell: mint })),
+                    send: mint => e(WalletRoute.SEND + "?" + new URLSearchParams({ mint }))
+                  }),
+                  v(DesktopSmallBalanceToggle, {
+                    get count() { return matchingSmall(); },
+                    get expanded() { return showSmall(); },
+                    toggle: () => setShowSmall(!showSmall())
+                  })
+                ];
+              }
               return v(it, {
                 get each() {
                   return l();
@@ -118836,13 +118960,7 @@ const Spt = [{
                     M = U.nextSibling,
                     x = M.firstChild,
                     A = x.nextSibling;
-                  return O.nextSibling, I.$$click = () => {
-                    s(er.TOKEN_ROW_CLICKED, {
-                      token_symbol: b,
-                      mint: y,
-                      source: "portfolio_tab"
-                    }), e(WalletRoute.ASSETS(y));
-                  }, T(I, v(Br, {
+                  return O.nextSibling, I.$$click = () => openToken({ symbol: b, id: y }), T(I, v(Br, {
                     src: m
                   }), O), T(K, () => b || y.slice(0, 4)), T(U, v(ge, {
                     when: _,
@@ -118889,7 +119007,7 @@ const Spt = [{
             }
           })];
         }
-      }), null), T(g, v(qt, {
+      }), null), !t.desktop && T(g, v(qt, {
         get children() {
           return [v($e, {
             get when() {
@@ -118954,7 +119072,7 @@ var Ipt = z('<div class="h-9 w-44 animate-pulse rounded bg-zinc-800">'),
   Dpt = z("<div class=mr-1.25>:"),
   Mpt = z('<div class="absolute inset-0 flex min-w-0 items-center gap-1.25 whitespace-nowrap text-zinc-400"><div class=truncate>since '),
   Npt = z('<button class="group flex cursor-pointer flex-col items-center justify-center gap-2"><div class="group-hover:ring-primary-200 transition-100 flex size-12 items-center justify-center rounded-full bg-zinc-800 ring-1 ring-zinc-800 group-active:bg-zinc-800/75"><div></div></div><div class="transition-100 text-sm font-medium text-zinc-400 group-hover:text-zinc-100">'),
-  Bpt = z('<div class="transition-100 flex h-12 w-18 cursor-pointer items-center justify-center border-t-4 border-t-transparent px-2 text-center font-medium">');
+  Bpt = z('<button type=button class="transition-100 flex h-12 w-18 cursor-pointer items-center justify-center border-t-4 border-t-transparent px-2 text-center font-medium">');
 const Lpt = {
     Tokens: "tokens",
     DeFi: "defi",
@@ -119001,11 +119119,14 @@ const WalletHome = () => {
     });
   });
   function a(x) {
-    o() !== x && (n({
+    if (o() === x) return;
+    n({
       tab: x === "Tokens" ? void 0 : x
     }, {
       replace: !0
-    }), window.scrollTo(0, 0));
+    });
+    if (isExpandedWallet) document.getElementById("root").scrollTop = 0;
+    else window.scrollTo(0, 0);
   }
   const {
       query: c,
@@ -119016,7 +119137,10 @@ const WalletHome = () => {
     f = Rhe(() => !1),
     h = Eft(),
     {
-      selectedAccount: g
+      selectedAccount: g,
+      accounts,
+      selectPortfolioAccount,
+      isSwitching
     } = fn(),
     {
       query: p
@@ -119062,6 +119186,41 @@ const WalletHome = () => {
     });
   function U() {
     I.refetch(), c.refetch(), u.refetch(), d.refetch(), o() === "Activity" && f.refetch();
+  }
+  const { alert } = ii();
+  const { copyToClipboard, showCheckmark } = bf();
+  const { copyToClipboard: copyRailAddress } = bf();
+  Ye(Ln(() => g()?.address, () => S(undefined), { defer: true }));
+  function desktopAccountBalance(address) {
+    if (!r.showBalances) return bu;
+    const cached = p.data?.balances[address];
+    const live = g()?.address === address && u.data && c.data?.allFetchersSucceeded;
+    const balance = live ? b() : cached?.tokens !== undefined && cached?.defi !== undefined
+      ? cached.tokens + cached.defi : undefined;
+    if (!Number.isFinite(balance)) return ys.DASH;
+    return v(pn, { value: balance, type: "compact", prefix: "$", showZero: true });
+  }
+  function renderDesktopDashboard(portfolio) {
+    const sidebar = v(DesktopAccountRail, {
+      get accounts() { return accounts(); },
+      get selectedAddress() { return g()?.address; },
+      get busy() { return isSwitching(); },
+      avatar: address => v(Ru, { id: address, class: "size-7" }),
+      balance: desktopAccountBalance,
+      copy: copyRailAddress,
+      add: () => t(WalletRoute.ONBOARD),
+      async select(address) {
+        try {
+          await selectPortfolioAccount(address);
+        } catch {
+          alert({ title: "Could not switch wallet", content: "Try selecting the wallet again." });
+        }
+      }
+    });
+    return desktopElement("div", "desktop-dashboard", [
+      desktopElement("main", "desktop-portfolio", portfolio),
+      sidebar
+    ]);
   }
   const K = [{
     icon: "i-tabler:arrows-left-right",
@@ -119114,16 +119273,32 @@ const WalletHome = () => {
       P = k.nextSibling,
       R = A.nextSibling,
       D = R.firstChild;
-    return T(k, v(qht, {
+    if (isExpandedWallet) {
+      A.classList.add("desktop-hero");
+      k.classList.add("desktop-hero-summary");
+      F.classList.add("desktop-hero-value");
+      B.classList.add("desktop-hero-change");
+      P.classList.add("desktop-hero-actions");
+      R.classList.add("desktop-portfolio-tabs");
+      T(k, v(DesktopAccountIdentity, {
+        get account() { return g(); },
+        get copied() { return showCheckmark(); },
+        copy: copyToClipboard,
+        receive: () => t(WalletRoute.RECEIVE)
+      }), F);
+    }
+    T(k, v(qht, {
+      desktop: isExpandedWallet,
+      get hidden() { return isExpandedWallet && !r.showBalances; },
       get current() {
-        return lt(() => !!(u.data && c.data))() ? b() : void 0;
+        return (!isExpandedWallet || r.showBalances) && u.data && c.data ? b() : void 0;
       },
       onHover: S,
       get history() {
-        return I.data?.points;
+        return !isExpandedWallet || r.showBalances ? I.data?.points : undefined;
       },
       get isError() {
-        return I.isLoadingError || u.isLoadingError || c.isLoadingError;
+        return isExpandedWallet && !r.showBalances || I.isLoadingError || u.isLoadingError || c.isLoadingError;
       },
       get range() {
         return _();
@@ -119133,6 +119308,9 @@ const WalletHome = () => {
         return [(() => {
           var N = Ppt(),
             V = N.firstChild;
+          if (isExpandedWallet) ke(() => {
+            N.setAttribute("aria-label", r.showBalances ? "Hide balances" : "Show balances");
+          });
           return N.$$click = M, ke(ne => Rt(V, {
             "i-tabler:eye": r.showBalances,
             "i-tabler:eye-off": !r.showBalances
@@ -119140,6 +119318,7 @@ const WalletHome = () => {
         })(), (() => {
           var N = Opt(),
             V = N.firstChild;
+          if (isExpandedWallet) N.setAttribute("aria-label", "Refresh portfolio");
           return N.$$click = () => U(), ke(ne => {
             var le = $(),
               fe = {
@@ -119290,12 +119469,14 @@ const WalletHome = () => {
       each: ["Tokens", "DeFi", "NFTs", "Activity"],
       children: N => (() => {
         var V = Bpt();
-        return V.$$click = () => a(N), T(V, N), ke(ne => Rt(V, {
+        return V.$$click = () => a(N), T(V, N), ke(() => V.setAttribute("aria-pressed", String(o() === N))), ke(ne => Rt(V, {
           "border-b-2 border-b-primary-200": o() === N,
           "text-zinc-500 hover:text-zinc-300 border-b-2 border-b-transparent": o() !== N
         }, ne)), V;
       })()
     })), T(x, v(Ept, {
+      desktop: isExpandedWallet,
+      get canTrade() { return !!g() && g().type !== "readonly"; },
       get isVisible() {
         return o() === "Tokens";
       },
@@ -119323,7 +119504,8 @@ const WalletHome = () => {
       e: void 0,
       t: void 0,
       a: void 0
-    }), x;
+    });
+    return isExpandedWallet ? renderDesktopDashboard(x) : x;
   })();
 };
 gt(["click"]);
@@ -144885,6 +145067,9 @@ const UnlockRouter = () => {
       n = dr(),
       r = Pa();
     Ye(Ln(() => r.pathname + r.search, () => signingPassphraseSheet.resetView(), { defer: true }));
+    if (isExpandedWallet) {
+      Ye(Ln(() => r.pathname, () => { document.getElementById("root").scrollTop = 0; }, { defer: true }));
+    }
     vt(() => signingPassphraseSheet.resetView());
     return In(() => {
       _xe(), WalletClient.registerAutoEarnDeposited((i, s) => void pte(e, i, {
