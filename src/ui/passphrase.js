@@ -1,4 +1,4 @@
-import { E as messenger } from "./extension-messenger.js";
+import { extensionMessenger } from "./runtime/extension-transport.js";
 import { createPassphraseField } from "./passphrase-field.js";
 
 const parameters = new URLSearchParams(window.location.search);
@@ -23,7 +23,7 @@ form.addEventListener("submit", async event => {
   const passphrase = input.value;
   input.value = "";
   try {
-    const result = await messenger.sendMessage("passphrasePopupResult", { requestId, passphrase });
+    const result = await extensionMessenger.sendMessage("passphrasePopupResult", { requestId, passphrase });
     if (!result?.accepted) throw new Error();
   } catch {
     status.textContent = "The export request is no longer available. Try again from the wallet.";
@@ -33,5 +33,5 @@ form.addEventListener("submit", async event => {
 cancel.addEventListener("click", () => {
   input.value = "";
   if (!requestId) window.close();
-  else messenger.sendMessage("passphrasePopupResult", { requestId, cancelled: true }).catch(() => window.close());
+  else extensionMessenger.sendMessage("passphrasePopupResult", { requestId, cancelled: true }).catch(() => window.close());
 });

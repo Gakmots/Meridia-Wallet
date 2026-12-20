@@ -272,3 +272,61 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
 .meridia-signing-sheet button:focus-visible { outline: 2px solid var(--colors-primary-200); outline-offset: 2px; }
 .meridia-signing-status { margin-block: .5rem; color: #fca5a5; }
 .meridia-signing-status:empty { display: none; }
+
+.meridia-defi-platform-header {
+  display: flex;
+  align-items: center;
+}
+
+.meridia-defi-platform-trigger {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding-inline: .75rem;
+  text-align: start;
+}
+
+.meridia-defi-platform-content {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+}
+
+.meridia-defi-platform-logo,
+.meridia-defi-platform-value {
+  flex: none;
+}
+
+.meridia-defi-platform-logo {
+  display: flex;
+}
+
+.meridia-defi-platform-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meridia-defi-platform-value {
+  white-space: nowrap;
+  text-align: end;
+}
+
+.meridia-defi-platform-link {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-end: .5rem;
+  border-radius: .375rem;
+}
+
+.meridia-defi-platform-link:focus-visible,
+.meridia-defi-platform-trigger:focus-visible {
+  outline: 2px solid var(--colors-primary-200);
+  outline-offset: -2px;
+}

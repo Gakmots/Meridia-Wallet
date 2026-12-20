@@ -151,11 +151,18 @@ async function loadWallet({ local, session } = {}) {
   vm.runInContext("globalThis.browser = {...chrome}; globalThis.self = globalThis;", context);
 
   const workerUrl = new URL("../src/background/service-worker.js", import.meta.url);
-  const createModule = async url => new vm.SourceTextModule(await readFile(url, "utf8"), {
-    context, identifier: url.pathname,
-  });
-  const worker = await createModule(workerUrl);
-  await worker.link((specifier, referringModule) => createModule(new URL(specifier, "file://" + referringModule.identifier)));
+  const modules = new Map();
+  function loadModule(url) {
+    if (!modules.has(url.href)) {
+      const module = readFile(url, "utf8").then(source => new vm.SourceTextModule(source, {
+        context, identifier: url.href,
+      }));
+      modules.set(url.href, module);
+    }
+    return modules.get(url.href);
+  }
+  const worker = await loadModule(workerUrl);
+  await worker.link((specifier, referringModule) => loadModule(new URL(specifier, referringModule.identifier)));
   await worker.evaluate();
 
   async function dispatch(type, data = {}, sender = uiSender) {
@@ -212,6 +219,27 @@ function fixture(seedByte) {
     publicBytes,
   };
 }
+
+test("auto-approve starts disabled with a $100 limit and preserves saved preferences", async t => {
+  const wallet = await loadWallet();
+  t.after(() => wallet.close());
+
+  const defaults = {
+    jupiterAutoApprove: false,
+    meteoraAutoApprove: false,
+    orbAutoApprove: false,
+    autoApproveNotifications: true,
+    perTxUsd: 100,
+  };
+  assert.deepEqual(await wallet.dispatch("getAutoApproveConfig"), defaults);
+  await wallet.dispatch("setAutoApproveConfig", { orbAutoApprove: true, perTxUsd: 275 });
+
+  const restarted = await loadWallet({ local: Object.fromEntries(wallet.browser.storage.local.data) });
+  t.after(() => restarted.close());
+  assert.deepEqual(await restarted.dispatch("getAutoApproveConfig"), {
+    ...defaults, orbAutoApprove: true, perTxUsd: 275,
+  });
+});
 
 test("wallet import, connection approval, Ed25519 signing, broadcast and lock", async t => {
   const wallet = await loadWallet();
@@ -383,6 +411,30 @@ test("protected accounts accept passphrases in the active signing flow and clear
   });
   const wireResult = Buffer.from(signed.signedTransactions[0], "base64");
   assert.ok(verify(null, payload, expected.publicKey, wireResult.subarray(1, 65)));
+
+  // Solana v1 has a message-first envelope and resource limits before the signatures.
+  const v1Header = Buffer.from([0x81, 1, 0, 0, 0x0c, 0, 0, 0]);
+  const v1Resources = Buffer.alloc(8);
+  v1Resources.writeUInt32LE(200_000, 0);
+  v1Resources.writeUInt32LE(4096, 4);
+  const v1Message = Buffer.concat([
+    v1Header, Buffer.alloc(32, 3), Buffer.from([0, 1]), expected.publicBytes, v1Resources,
+  ]);
+  const v1Request = {
+    origin: extensionOrigin, signerAddress: expected.address, skipApproval: true,
+    transactions: [Buffer.concat([v1Message, Buffer.alloc(64)]).toString("base64")],
+  };
+  const v1Signed = await wallet.dispatch("signTransactions", v1Request);
+  const v1Wire = Buffer.from(v1Signed.signedTransactions[0], "base64");
+  assert.deepEqual(v1Wire.subarray(0, v1Message.length), v1Message);
+  assert.ok(verify(null, v1Message, expected.publicKey, v1Wire.subarray(v1Message.length)));
+
+  const invalidV1 = Buffer.concat([v1Message, Buffer.alloc(64)]);
+  invalidV1.writeUInt32LE(0, v1Message.length - v1Resources.length);
+  await assert.rejects(
+    wallet.dispatch("signTransactions", { ...v1Request, transactions: [invalidV1.toString("base64")] }),
+    /zero-compute-unit-limit/,
+  );
 
   const exported = wallet.dispatch("export", { address: expected.address, password: testPassword });
   const url = await wallet.nextPopup();

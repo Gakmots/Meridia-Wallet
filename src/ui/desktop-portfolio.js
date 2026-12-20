@@ -1,11 +1,13 @@
-import { ay as For, c as render, i as insert, S as Show, a8 as effect } from "./extension-messenger.js";
+import { For, Show, createComponent, createRenderEffect } from "./runtime/solid-reactivity.js";
+import { legacyView } from "./runtime/legacy-view.js";
+import { renderView } from "./runtime/render-view.js";
 
 export const EXPANDED_WALLET_PAGE = "/wallet.html";
 
 export function desktopElement(tag, className, content) {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  if (content !== undefined) insert(element, content);
+  if (content !== undefined) renderView(element, () => legacyView(content));
   return element;
 }
 
@@ -21,12 +23,12 @@ function shortAddress(address) {
 }
 
 export function DesktopAccountIdentity(props) {
-  return render(Show, {
+  return createComponent(Show, {
     get when() { return props.account; },
     children: account => {
       const heading = desktopElement("h1", "", () => account().label);
       const address = desktopElement("span", "desktop-address", () => shortAddress(account().address));
-      effect(() => { address.title = account().address; });
+      createRenderEffect(() => { address.title = account().address; });
       const copy = button(() => props.copied ? "Copied" : "Copy", "desktop-address-action", () => props.copy(account().address));
       copy.setAttribute("aria-label", "Copy wallet address");
       const receive = button("QR code", "desktop-address-action", props.receive);
@@ -37,10 +39,9 @@ export function DesktopAccountIdentity(props) {
 }
 
 export function DesktopAccountRail(props) {
-  const list = desktopElement("div", "desktop-wallet-list");
   const title = desktopElement("h2", "", "Wallets");
   title.id = "desktop-wallet-list-title";
-  insert(list, render(For, {
+  const list = desktopElement("div", "desktop-wallet-list", createComponent(For, {
     get each() { return props.accounts; },
     children: account => {
       const label = desktopElement("strong", "", account.label);
@@ -50,7 +51,7 @@ export function DesktopAccountRail(props) {
       const balance = desktopElement("span", "desktop-wallet-value", () => props.balance(account.address));
       const select = button([props.avatar(account.address), identity, balance], "desktop-wallet-row",
         () => props.select(account.address));
-      effect(() => {
+      createRenderEffect(() => {
         const active = props.selectedAddress === account.address;
         select.setAttribute("aria-pressed", String(active));
         select.disabled = props.busy;
@@ -92,14 +93,14 @@ export function DesktopTokenTable(props) {
   const header = desktopElement("thead", "", desktopElement("tr", "", headings));
   const empty = desktopElement("td", "desktop-table-empty", "No tokens match the current filters.");
   empty.colSpan = headings.length;
-  const body = desktopElement("tbody", "", render(For, {
+  const body = desktopElement("tbody", "", createComponent(For, {
     get each() { return props.tokens; },
     fallback: desktopElement("tr", "", empty),
     children: token => {
       const symbol = token.symbol || token.id.slice(0, 4);
       const open = button([props.icon(token.icon), desktopElement("strong", "", symbol)], "desktop-token-name",
         () => props.open(token));
-      const actions = render(Show, {
+      const actions = createComponent(Show, {
         get when() { return props.canTrade; },
         get children() {
           return [
@@ -123,14 +124,33 @@ export function DesktopTokenTable(props) {
 }
 
 export function DesktopSmallBalanceToggle(props) {
-  return render(Show, {
+  return createComponent(Show, {
     get when() { return props.count > 0; },
     get children() {
       const label = desktopElement("span", "", () => `${props.count} small-balance ${props.count === 1 ? "token" : "tokens"}`);
       const toggle = button(() => props.expanded ? "Hide small balances" : "Show small balances",
         "desktop-text-button", props.toggle);
-      effect(() => { toggle.setAttribute("aria-expanded", String(props.expanded)); });
+      createRenderEffect(() => { toggle.setAttribute("aria-expanded", String(props.expanded)); });
       return desktopElement("div", "desktop-small-balances", [label, toggle]);
     },
   });
+}
+
+export function desktopAccountBalance({ showBalances, mask, cached, hasLiveBalance, liveBalance, unavailable, format }) {
+  if (!showBalances()) return mask;
+  const stored = cached();
+  const balance = hasLiveBalance()
+    ? liveBalance()
+    : stored?.tokens !== undefined && stored?.defi !== undefined
+      ? stored.tokens + stored.defi
+      : undefined;
+  return Number.isFinite(balance) ? format(balance) : unavailable();
+}
+
+export function renderDesktopDashboard(portfolio, railProps) {
+  const sidebar = createComponent(DesktopAccountRail, railProps);
+  return desktopElement("div", "desktop-dashboard", [
+    desktopElement("main", "desktop-portfolio", portfolio),
+    sidebar,
+  ]);
 }

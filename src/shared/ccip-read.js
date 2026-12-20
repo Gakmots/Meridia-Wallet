@@ -1,181 +1,141 @@
-// Recovered from the supplied extension build. See README.md.
-import { B as g, g as w, s as b, d as R, i as x, l as M, a as S, c as $, b as A, e as T, f as p, h as k, H as y, j as C } from "../ui/wallet-app.js";
-import "../ui/extension-messenger.js";
-class G extends g {
-  constructor({
-    callbackSelector: a,
-    cause: t,
-    data: l,
-    extraData: r,
-    sender: c,
-    urls: s
-  }) {
-    super(t.shortMessage || "An error occurred while fetching for an offchain result.", {
-      cause: t,
-      metaMessages: [...(t.metaMessages || []), t.metaMessages?.length ? "" : [], "Offchain Gateway Call:", s && ["  Gateway URL(s):", ...s.map(o => `    ${w(o)}`)], `  Sender: ${c}`, `  Data: ${l}`, `  Callback selector: ${a}`, `  Extra data: ${r}`].flat(),
-      name: "OffchainLookupError"
-    });
-  }
-}
-class D extends g {
-  constructor({
-    result: a,
-    url: t
-  }) {
-    super("Offchain gateway response is malformed. Response data must be a hex value.", {
-      metaMessages: [`Gateway URL: ${w(t)}`, `Response: ${b(a)}`],
-      name: "OffchainLookupResponseMalformedError"
-    });
-  }
-}
-class O extends g {
-  constructor({
-    sender: a,
-    to: t
-  }) {
-    super("Reverted sender address does not match target contract address (`to`).", {
-      metaMessages: [`Contract address: ${t}`, `OffchainLookup sender address: ${a}`],
-      name: "OffchainLookupSenderMismatchError"
-    });
-  }
-}
-const H = "0x556f1830",
-  j = {
-    name: "OffchainLookup",
-    type: "error",
-    inputs: [{
-      name: "sender",
-      type: "address"
-    }, {
-      name: "urls",
-      type: "string[]"
-    }, {
-      name: "callData",
-      type: "bytes"
-    }, {
-      name: "callbackFunction",
-      type: "bytes4"
-    }, {
-      name: "extraData",
-      type: "bytes"
-    }]
-  };
-async function v(i, {
-  blockNumber: a,
-  blockTag: t,
-  data: l,
-  requestOptions: r,
-  to: c
+// CCIP Read (EIP-3668) gateway resolution with the wallet's existing RPC and ABI helpers.
+export const offchainLookupSignature = "0x556f1830";
+
+const offchainLookupAbiItem = {
+  name: "OffchainLookup",
+  type: "error",
+  inputs: [
+    { name: "sender", type: "address" },
+    { name: "urls", type: "string[]" },
+    { name: "callData", type: "bytes" },
+    { name: "callbackFunction", type: "bytes4" },
+    { name: "extraData", type: "bytes" },
+  ],
+};
+
+export function createOffchainLookup({
+  BaseError,
+  HttpRequestError,
+  redactUrl,
+  stringify,
+  decodeErrorResult,
+  isAddressEqual,
+  batchGatewayMarker,
+  resolveBatchGateway,
+  call,
+  concat,
+  encodeAbiParameters,
+  abortError,
+  isAbortError,
+  isHex,
 }) {
-  const {
-      args: s
-    } = R({
-      data: l,
-      abi: [j]
-    }),
-    [o, d, h, e, n] = s,
-    {
-      ccipRead: u
-    } = i,
-    m = u && typeof u?.request == "function" ? u.request : B;
-  try {
-    if (!x(c, o)) throw new O({
-      sender: o,
-      to: c
-    });
-    const f = d.includes(M) ? await S({
-        data: h,
-        ccipRequest: L => m({
-          ...L,
-          requestOptions: r
-        })
-      }) : await m({
-        data: h,
-        requestOptions: r,
-        sender: o,
-        urls: d
-      }),
-      {
-        data: E
-      } = await $(i, {
-        blockNumber: a,
-        blockTag: t,
-        data: A([e, T([{
-          type: "bytes"
-        }, {
-          type: "bytes"
-        }], [f, n])]),
-        requestOptions: r,
-        to: c
-      });
-    return E;
-  } catch (f) {
-    throw r?.signal?.aborted ? p(r.signal) : k(f) ? f : new G({
-      callbackSelector: e,
-      cause: f,
-      data: l,
-      extraData: n,
-      sender: o,
-      urls: d
-    });
-  }
-}
-async function B({
-  data: i,
-  requestOptions: a,
-  sender: t,
-  urls: l
-}) {
-  let r = new Error("An unknown error occurred.");
-  for (let c = 0; c < l.length; c++) {
-    if (a?.signal?.aborted) throw p(a.signal);
-    const s = l[c],
-      o = s.includes("{data}") ? "GET" : "POST",
-      d = o === "POST" ? {
-        data: i,
-        sender: t
-      } : void 0,
-      h = o === "POST" ? {
-        "Content-Type": "application/json"
-      } : {};
-    try {
-      const e = await fetch(s.replace("{sender}", t.toLowerCase()).replace("{data}", i), {
-        body: JSON.stringify(d),
-        headers: h,
-        method: o,
-        ...(a?.signal ? {
-          signal: a.signal
-        } : {})
-      });
-      let n;
-      if (e.headers.get("Content-Type")?.startsWith("application/json") ? n = (await e.json()).data : n = await e.text(), !e.ok) {
-        r = new y({
-          body: d,
-          details: n?.error ? b(n.error) : e.statusText,
-          headers: e.headers,
-          status: e.status,
-          url: s
-        });
-        continue;
-      }
-      if (!C(n)) {
-        r = new D({
-          result: n,
-          url: s
-        });
-        continue;
-      }
-      return n;
-    } catch (e) {
-      if (a?.signal?.aborted) throw p(a.signal);
-      if (k(e)) throw e;
-      r = new y({
-        body: d,
-        details: e.message,
-        url: s
+  class OffchainLookupError extends BaseError {
+    constructor({ callbackSelector, cause, data, extraData, sender, urls }) {
+      super(cause.shortMessage || "An error occurred while fetching for an offchain result.", {
+        cause,
+        metaMessages: [
+          ...(cause.metaMessages || []),
+          cause.metaMessages?.length ? "" : [],
+          "Offchain Gateway Call:",
+          urls && ["  Gateway URL(s):", ...urls.map(url => `    ${redactUrl(url)}`)],
+          `  Sender: ${sender}`,
+          `  Data: ${data}`,
+          `  Callback selector: ${callbackSelector}`,
+          `  Extra data: ${extraData}`,
+        ].flat(),
+        name: "OffchainLookupError",
       });
     }
   }
-  throw r;
+
+  class OffchainLookupResponseMalformedError extends BaseError {
+    constructor({ result, url }) {
+      super("Offchain gateway response is malformed. Response data must be a hex value.", {
+        metaMessages: [`Gateway URL: ${redactUrl(url)}`, `Response: ${stringify(result)}`],
+        name: "OffchainLookupResponseMalformedError",
+      });
+    }
+  }
+
+  class OffchainLookupSenderMismatchError extends BaseError {
+    constructor({ sender, to }) {
+      super("Reverted sender address does not match target contract address (`to`).", {
+        metaMessages: [`Contract address: ${to}`, `OffchainLookup sender address: ${sender}`],
+        name: "OffchainLookupSenderMismatchError",
+      });
+    }
+  }
+
+  async function requestGateway({ data, requestOptions, sender, urls }) {
+    let lastError = new Error("An unknown error occurred.");
+    for (let index = 0; index < urls.length; index++) {
+      if (requestOptions?.signal?.aborted) throw abortError(requestOptions.signal);
+      const url = urls[index];
+      const method = url.includes("{data}") ? "GET" : "POST";
+      const body = method === "POST" ? { data, sender } : undefined;
+      const headers = method === "POST" ? { "Content-Type": "application/json" } : {};
+      try {
+        const response = await fetch(url.replace("{sender}", sender.toLowerCase()).replace("{data}", data), {
+          body: JSON.stringify(body),
+          headers,
+          method,
+          ...(requestOptions?.signal ? { signal: requestOptions.signal } : {}),
+        });
+        const result = response.headers.get("Content-Type")?.startsWith("application/json")
+          ? (await response.json()).data
+          : await response.text();
+        if (!response.ok) {
+          lastError = new HttpRequestError({
+            body,
+            details: result?.error ? stringify(result.error) : response.statusText,
+            headers: response.headers,
+            status: response.status,
+            url,
+          });
+          continue;
+        }
+        if (!isHex(result)) {
+          lastError = new OffchainLookupResponseMalformedError({ result, url });
+          continue;
+        }
+        return result;
+      } catch (error) {
+        if (requestOptions?.signal?.aborted) throw abortError(requestOptions.signal);
+        if (isAbortError(error)) throw error;
+        lastError = new HttpRequestError({ body, details: error.message, url });
+      }
+    }
+    throw lastError;
+  }
+
+  return async function offchainLookup(client, { blockNumber, blockTag, data, requestOptions, to }) {
+    const { args } = decodeErrorResult({ data, abi: [offchainLookupAbiItem] });
+    const [sender, urls, callData, callbackSelector, extraData] = args;
+    const { ccipRead } = client;
+    const request = ccipRead && typeof ccipRead?.request === "function" ? ccipRead.request : requestGateway;
+
+    try {
+      if (!isAddressEqual(to, sender)) throw new OffchainLookupSenderMismatchError({ sender, to });
+      const result = urls.includes(batchGatewayMarker)
+        ? await resolveBatchGateway({
+          data: callData,
+          ccipRequest: parameters => request({ ...parameters, requestOptions }),
+        })
+        : await request({ data: callData, requestOptions, sender, urls });
+      const response = await call(client, {
+        blockNumber,
+        blockTag,
+        data: concat([callbackSelector, encodeAbiParameters([{ type: "bytes" }, { type: "bytes" }], [result, extraData])]),
+        requestOptions,
+        to,
+      });
+      return response.data;
+    } catch (error) {
+      if (requestOptions?.signal?.aborted) throw abortError(requestOptions.signal);
+      if (isAbortError(error)) throw error;
+      throw new OffchainLookupError({
+        callbackSelector, cause: error, data, extraData, sender, urls,
+      });
+    }
+  };
 }
-export { B as ccipRequest, v as offchainLookup, j as offchainLookupAbiItem, H as offchainLookupSignature };

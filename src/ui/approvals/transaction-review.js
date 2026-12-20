@@ -1,0 +1,256 @@
+import { html, nothing } from "../vendor/lit-html.js";
+import { For, createComponent, createMemo, untrack } from "../runtime/solid-reactivity.js";
+import { legacyView } from "../runtime/legacy-view.js";
+import { renderView } from "../runtime/render-view.js";
+import { hostnameFromOrigin } from "./connection-approval.js";
+
+const WARNING_CLASS = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800";
+const FAILURE_CLASS = "rounded-xl bg-red-900/15 px-4 py-3 text-red-400 ring-1 ring-red-800";
+const BALANCE_PLACEHOLDER = html`
+  <div class="flex items-center gap-3">
+    <div class="size-8 animate-pulse rounded-full bg-zinc-800"></div>
+    <div class="h-5 w-12 animate-pulse rounded bg-zinc-800"></div>
+    <div class="flex-1"></div>
+    <div class="flex flex-col items-end gap-1">
+      <div class="h-5 w-26 animate-pulse rounded bg-zinc-800"></div>
+      <div class="h-3 w-12 animate-pulse rounded bg-zinc-800"></div>
+    </div>
+  </div>
+`;
+
+export function createTransactionReview({
+  AddressLabel, ApprovalButtons, Collapsible, CompactAmount, FixedAmount, FlexibleAmount,
+  RiskWarning, RiskAdvisory, TokenIcon, WalletApi, WalletClient,
+  isAutoApproveHost, isDurableNonce, isExtensionUrl,
+  summarizeSimulation, summarizeTransactionChanges, useModal, useQuery, useSearchParams, useSiteScan,
+}) {
+  function balanceChangeRow(change) {
+    const icon = createComponent(TokenIcon, { src: change.icon });
+    const address = change.name ? createComponent(AddressLabel, {
+      address: change.id, class: "text-sm leading-none text-zinc-400",
+    }) : nothing;
+    const amount = createComponent(FlexibleAmount, {
+      value: change.amount, override: { minimumFractionDigits: 2, maximumFractionDigits: 9 },
+    });
+    const value = createComponent(FixedAmount, {
+      value: change.value, prefix: "$", override: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    });
+    const amountColor = change.amount < 0 ? "text-red-400" : change.amount > 0 ? "text-green-400" : "";
+    return () => html`
+      <div class="flex items-center gap-3 py-0.5">
+        ${legacyView(icon)}
+        ${change.name ? html`
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <div class="truncate leading-none font-semibold">${change.name}</div>
+            ${legacyView(address)}
+          </div>` : html`<div class="min-w-0 truncate font-semibold">${change.symbol}</div>`}
+        <div class="flex-1"></div>
+        <div class="flex flex-col items-end gap-0.5">
+          <div class="leading-none font-medium ${amountColor}">${legacyView(amount)}</div>
+          <div class="text-sm leading-none text-zinc-400">${legacyView(value)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function balanceRows(changes) {
+    return createComponent(For, {
+      get each() { return changes(); },
+      children: balanceChangeRow,
+    });
+  }
+
+  function perTransactionChanges(transactions, defaultOpen) {
+    return createComponent(Collapsible, {
+      defaultOpen,
+      class: "rounded-xl bg-zinc-900 px-4 py-3",
+      get children() {
+        return [
+          createComponent(Collapsible.Trigger, {
+            class: "group flex w-full cursor-pointer items-center gap-2",
+            get children() {
+              const title = document.createElement("div");
+              title.className = "text-zinc-400";
+              title.textContent = "Changes per transaction";
+              const spacer = document.createElement("div");
+              spacer.className = "flex-1";
+              const icon = document.createElement("div");
+              icon.className = "i-tabler:chevron-down transition-100 ui-expanded:rotate-180 size-5 flex-none text-zinc-500 group-hover:text-zinc-50";
+              return [title, spacer, icon];
+            },
+          }),
+          createComponent(Collapsible.Content, {
+            class: "ui-expanded:animate-[collapsible-slide-down_100ms] animate-[collapsible-slide-up_100ms] overflow-hidden",
+            get children() {
+              const list = document.createElement("div");
+              list.className = "space-y-3 pt-3";
+              const rows = createComponent(For, {
+                get each() { return transactions(); },
+                children(transaction) {
+                  const net = transaction.net === undefined ? "—" : createComponent(FlexibleAmount, {
+                    class: "font-normal", value: transaction.net, prefix: "$",
+                  });
+                  const changes = balanceRows(() => transaction.changes);
+                  return () => html`
+                    <div>
+                      <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+                        <span>Transaction ${transaction.index + 1}</span>
+                        ${legacyView(net)}
+                      </div>
+                      ${legacyView(changes)}
+                    </div>
+                  `;
+                },
+              });
+              return renderView(list, () => legacyView(rows));
+            },
+          }),
+        ];
+      },
+    });
+  }
+
+  return function TransactionReview(props) {
+    const [query] = useSearchParams();
+    const origin = createMemo(() => typeof query.origin === "string" ? query.origin : "");
+    const { scan } = useSiteScan(() => ({
+      site: origin(), tx: props.pendingTx.transactions, account: props.pendingTx.signerAddress, scanTrustedSites: true,
+    }));
+    const malicious = createMemo(() => (scan.data?.verdict ?? scan.data?.result) === "MALICIOUS");
+    const warnings = createMemo(() => !malicious() && !isAutoApproveHost(origin()) && scan.data?.warnings?.length
+      ? scan.data.warnings
+      : undefined);
+    const usesDurableNonce = createMemo(() => props.pendingTx.transactions.some(transaction => isDurableNonce(transaction)));
+    const simulation = useQuery(() => ({
+      queryKey: ["simulate-txs", props.pendingTx.id],
+      queryFn: async () => WalletApi.simulateTransaction(props.pendingTx.transactions.length === 1
+        ? { tx: props.pendingTx.transactions[0], accounts: props.pendingTx.signerAddress }
+        : { bundle: props.pendingTx.transactions, accounts: props.pendingTx.signerAddress }),
+      enabled: props.pendingTx.transactions.length >= 1,
+      refetchInterval: 5000,
+    }));
+    const summary = createMemo(() => summarizeSimulation(simulation.data, props.pendingTx.signerAddress));
+    const rfqBalanceChanges = createMemo(() => {
+      const reply = simulation.data;
+      if (!reply || !("status" in reply) || reply.status !== "revert" || !reply.rfqEstimate) return;
+      const changes = reply.rfqEstimate.balanceChanges[props.pendingTx.signerAddress];
+      return changes?.length ? changes : undefined;
+    });
+    const balanceChanges = createMemo(() => summary()?.balanceChanges ?? rfqBalanceChanges());
+    const transactionChanges = createMemo(() => summarizeTransactionChanges(simulation.data, props.pendingTx.signerAddress));
+    const trustedOrigin = createMemo(() => isExtensionUrl(origin()) || isAutoApproveHost(origin()));
+    const host = createMemo(() => hostnameFromOrigin(origin()));
+    const { alert } = useModal();
+
+    async function answer(isApproved) {
+      const request = props.pendingTx;
+      if (!isApproved) return WalletClient.approve({ id: request.id, isApproved: false });
+      if (["standalone", "mnemonic", "privy", "readonly"].includes(request.type)) {
+        return WalletClient.approveReviewedSignature(request.id, alert);
+      }
+      props.setView(request.type);
+    }
+
+    const signer = createComponent(AddressLabel, {
+      get address() { return props.pendingTx.signerAddress; },
+    });
+    const buttons = ApprovalButtons({
+      onCancelClick: () => answer(false),
+      onApproveClick: () => answer(true),
+      approveTitle: "Confirm",
+      get isApproveDisabled() { return props.pendingTx.type === "readonly"; },
+    });
+    const threat = createMemo(() => malicious() ? RiskWarning({
+      subject: "transaction", action: "approve this transaction",
+      get warnings() { return scan.data?.warnings; },
+      get reason() { return scan.data?.reason; },
+    }) : nothing);
+    const hasWarnings = createMemo(() => Boolean(warnings()));
+    const advisory = createMemo(() => hasWarnings() ? RiskAdvisory({
+      get warnings() { return warnings(); },
+      get reason() { return scan.data?.reason; },
+    }) : nothing);
+
+    const totalRows = balanceRows(balanceChanges);
+    const hasTransactionChanges = createMemo(() => Boolean(transactionChanges()));
+    const individualChanges = createMemo(() => hasTransactionChanges()
+      ? perTransactionChanges(transactionChanges, !untrack(balanceChanges)) : nothing);
+
+    const fee = createMemo(() => summary()?.networkFee);
+    const hasNetworkFee = createMemo(() => !summary()?.isGasless && Boolean(fee()));
+    const networkFee = createMemo(() => hasNetworkFee() ? [
+      createComponent(CompactAmount, {
+        class: "leading-4 font-medium text-zinc-50", type: "compact", prefix: "$",
+        get value() { return fee()?.value; },
+      }),
+      createComponent(FixedAmount, {
+        class: "text-sm font-normal text-zinc-400", suffix: " SOL",
+        get value() { return fee()?.amount; },
+        override: { minimumFractionDigits: 2, maximumFractionDigits: 6 }, showZero: true,
+      }),
+    ] : null);
+
+    function simulationPreview() {
+      if (simulation.isPending) return [BALANCE_PLACEHOLDER, BALANCE_PLACEHOLDER];
+      const isReverted = simulation.data && "status" in simulation.data && simulation.data.status === "revert";
+      if (isReverted && !rfqBalanceChanges()) {
+        return html`<div class=${FAILURE_CLASS}>Simulation failed. This transaction will likely fail even if submitted on-chain.</div>`;
+      }
+      if (balanceChanges()) return legacyView(totalRows);
+      if (hasTransactionChanges()) {
+        return html`<div class=${WARNING_CLASS}>These transactions cancel each other out in total. Check each one below.</div>`;
+      }
+      return html`<div class=${WARNING_CLASS}>Unable to estimate balance changes.</div>`;
+    }
+
+    function feeSummary() {
+      if (summary()?.isGasless) return html`
+        <div class="flex items-center gap-1 text-zinc-400">
+          <div class="i-tabler:gas-station-off size-5"></div><div class="font-medium">Gasless</div>
+        </div>`;
+      const amounts = networkFee();
+      return amounts
+        ? html`<div class="flex flex-col items-end">${legacyView(amounts)}</div>`
+        : html`<div class="font-medium text-zinc-500">–</div>`;
+    }
+
+    return () => {
+      const transactionCount = props.pendingTx.transactions.length;
+      return html`
+        ${threat()}
+        ${advisory()}
+        <div class="leading-5 text-zinc-400">Balance changes are estimated. Amounts shown are not guaranteed on execution.</div>
+        <div class="space-y-3 rounded-xl bg-zinc-900 px-4 py-3">
+          <div class="text-zinc-400">Balance Changes</div>
+          ${rfqBalanceChanges() ? html`
+            <div class=${FAILURE_CLASS}>Simulation failed. The RFQ amounts below come from the transaction and are not verified on-chain.</div>`
+            : nothing}
+          ${simulationPreview()}
+        </div>
+        ${transactionCount > 1 && !trustedOrigin() ? html`
+          <div class=${WARNING_CLASS}>
+            Signs ${transactionCount} transactions. Ensure you trust the dapp at <span class="font-semibold">${host()}</span> as it may not submit all transactions.
+          </div>` : nothing}
+        ${legacyView(individualChanges())}
+        <div class="divide-y divide-zinc-800 rounded-xl bg-zinc-900">
+          <div class="flex h-13 items-center justify-between px-4">
+            <div class="text-zinc-400">Signer</div>
+            <div class="font-medium">${legacyView(signer)}</div>
+          </div>
+          <div class="flex h-13 items-center justify-between px-4">
+            <div class="text-zinc-400">Network Fee</div>
+            ${feeSummary()}
+          </div>
+        </div>
+        <div class="flex flex-1 flex-col justify-end gap-3">
+          ${usesDurableNonce() ? html`
+            <div class=${WARNING_CLASS}>This transaction uses a durable nonce. Ensure you trust the dApp and understand the transaction details, as it may be a potential vector for threats.</div>`
+            : nothing}
+          ${props.pendingTx.type === "readonly" ? html`
+            <div class=${WARNING_CLASS}>This wallet is read-only and cannot perform any actions.</div>` : nothing}
+        </div>
+        ${buttons}
+      `;
+    };
+  };
+}

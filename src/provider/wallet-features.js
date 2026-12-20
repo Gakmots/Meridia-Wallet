@@ -1,0 +1,9 @@
+export const SOLANA_CHAINS = ["solana:mainnet", "solana:devnet", "solana:testnet", "solana:localnet"];
+export const SOLANA_SIGN_AND_SEND_TRANSACTION = "solana:signAndSendTransaction";
+export const SOLANA_SIGN_IN = "solana:signIn";
+export const SOLANA_SIGN_MESSAGE = "solana:signMessage";
+export const SOLANA_SIGN_TRANSACTION = "solana:signTransaction";
+export const SOLANA_SIGN_OFFCHAIN_MESSAGE = "solana:signOffchainMessage";
+export const STANDARD_CONNECT = "standard:connect";
+export const STANDARD_DISCONNECT = "standard:disconnect";
+export const STANDARD_EVENTS = "standard:events";

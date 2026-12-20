@@ -1,67 +1,52 @@
-// Recovered from the supplied extension build. See README.md.
-import { r as f, c as o, a, o as y, P as c, J as w, t as i, i as n, S as h, E as x } from "./extension-messenger.js";
-var v = i('<div class="text-sm text-red-400">'),
-  S = i('<div class="space-y-4 p-6 text-center"><div class="i-tabler:fingerprint text-primary-200 mx-auto size-12">'),
-  k = i("<div class=text-zinc-300>");
-const PasskeyRegistrationPopup = () => {
-  const [l, u] = a("pending"),
-    [d, p] = a("Waiting for biometrics..."),
-    [m, g] = a(""),
-    t = new URLSearchParams(window.location.search).get("requestId") ?? "";
-  async function r(e) {
-    await x.sendMessage("passkeyPopupResult", e);
+import { encodeBase64 } from "../shared/passkey-prf.js";
+import { extensionMessenger } from "./runtime/extension-transport.js";
+import { WebAuthnPrf } from "./webauthn-prf.js";
+
+const root = document.getElementById("root");
+const panel = document.createElement("div");
+panel.className = "space-y-4 p-6 text-center";
+
+const icon = document.createElement("div");
+icon.className = "i-tabler:fingerprint text-primary-200 mx-auto size-12";
+const status = document.createElement("div");
+status.className = "text-zinc-300";
+status.textContent = "Waiting for biometrics...";
+panel.append(icon, status);
+root.append(panel);
+
+const requestId = new URLSearchParams(window.location.search).get("requestId") ?? "";
+
+function sendResult(result) {
+  return extensionMessenger.sendMessage("passkeyPopupResult", { requestId, ...result });
+}
+
+async function registerPasskey() {
+  if (!requestId) {
+    await sendResult({ success: false, error: "Missing passkey parameters" });
+    return;
   }
-  return y(async () => {
-    if (!t) {
-      await r({
-        requestId: t,
-        success: !1,
-        error: "Missing passkey parameters"
-      });
-      return;
-    }
+
+  try {
+    const credential = await WebAuthnPrf.register(step => {
+      status.textContent = step === "registering" ? "Registering..." : "Verifying...";
+    });
     try {
-      const e = await c.register(s => {
-        p(s === "registering" ? "Registering..." : "Verifying...");
+      await sendResult({
+        success: true,
+        credentialId: credential.credentialId,
+        kdfSalt: credential.kdfSalt,
+        prfOutput: encodeBase64(credential.secret),
       });
-      try {
-        await r({
-          requestId: t,
-          success: !0,
-          credentialId: e.credentialId,
-          kdfSalt: e.kdfSalt,
-          prfOutput: w.marshalBase64(e.secret)
-        });
-      } finally {
-        e.secret.fill(0);
-      }
-    } catch (e) {
-      console.error("Biometric prompt failed", e);
-      const s = e instanceof Error ? e.message : "Biometric prompt failed";
-      g(s), u("error"), await r({
-        requestId: t,
-        success: !1,
-        error: s,
-        cancelled: c.isCancellation(e)
-      });
+    } finally {
+      credential.secret.fill(0);
     }
-  }), (() => {
-    var e = S();
-    return e.firstChild, n(e, o(h, {
-      get when() {
-        return l() === "error";
-      },
-      get fallback() {
-        return (() => {
-          var s = k();
-          return n(s, d), s;
-        })();
-      },
-      get children() {
-        var s = v();
-        return n(s, m), s;
-      }
-    }), null), e;
-  })();
-};
-f(() => o(PasskeyRegistrationPopup, {}), document.getElementById("root"));
+  } catch (error) {
+    console.error("Biometric prompt failed", error);
+    const message = error instanceof Error ? error.message : "Biometric prompt failed";
+    status.className = "text-sm text-red-400";
+    status.textContent = message;
+    await sendResult({ success: false, error: message, cancelled: WebAuthnPrf.isCancellation(error) });
+  }
+}
+
+void registerPasskey();
