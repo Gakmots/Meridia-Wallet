@@ -265,6 +265,15 @@ test("seed phrase onboarding previews a protected account and requires passphras
   assert.equal(saved.data.passphrase, "  démo fixture  ");
   assert.equal(saved.data.privateKey, undefined);
   assert.equal(confirmation.value, "");
+
+  (await waitFor(() => visibleButton("Get Started"))).click();
+  const completion = await waitFor(() => doc.querySelector('section[aria-labelledby="meridia-onboard-complete-title"]'));
+  const cards = completion.querySelectorAll('ul[aria-label="Wallet features"] > li');
+  assert.equal(cards.length, 6);
+  assert.equal(cards[0].querySelector("h2").textContent, "DeFi Portfolio");
+  assert.equal(cards[5].querySelector("h2").textContent, "10x Lower Fees");
+  const continueLink = completion.querySelector("a");
+  assert.equal(new URL(continueLink.href).hostname, "jup.ag");
 });
 
 test("Jupiter analytics opens a Preferences page and saves only an explicit choice", async t => {

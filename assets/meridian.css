@@ -120,6 +120,67 @@ body.meridian-shell > #root {
 .meridian-welcome footer { padding-top: 16px; text-align: left; }
 .welcome-sync { color: #245069; cursor: pointer; font-weight: 650; font-size: 12px; text-decoration: underline; }
 
+body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
+.meridia-desktop-route:has(.meridia-onboard-complete) { width: 100%; }
+
+.meridia-onboard-layout:has(.meridia-onboard-complete) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.meridia-onboard-layout:has(.meridia-onboard-complete) > :first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.meridia-onboard-layout:has(.meridia-onboard-complete) > footer {
+  position: static;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+}
+
+.meridia-onboard-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  container: wallet-completion / inline-size;
+}
+
+.meridia-onboard-features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  margin-block: 1.5rem 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+@container wallet-completion (min-width: 36rem) {
+  .meridia-onboard-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container wallet-completion (min-width: 57rem) {
+  .meridia-onboard-features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 48rem) {
+  .meridia-onboard-pin {
+    position: static;
+    justify-content: center;
+    margin: 1.25rem 0 0;
+  }
+  .meridia-onboard-pin > :first-child { display: none; }
+}
+
 .meridia-passphrase-field {
   display: grid;
   gap: .4rem;
