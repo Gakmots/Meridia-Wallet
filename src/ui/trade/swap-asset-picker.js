@@ -127,6 +127,9 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
         <div class="size-8 animate-pulse rounded-full bg-zinc-900 ring-1 ring-zinc-800"></div>
         <div class="flex flex-col items-start gap-1"><div class="h-4 w-12 animate-pulse rounded bg-zinc-900"></div><div class="h-3 w-24 animate-pulse rounded bg-zinc-900"></div></div>
         <div class="flex-1"></div><div class="flex flex-col items-end gap-1"><div class="h-4 w-20 animate-pulse rounded bg-zinc-900"></div><div class="h-3 w-12 animate-pulse rounded bg-zinc-900"></div></div>
-      </div>`) : html`${legacyView(rows())}${portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">No more tokens</div>` : nothing}`}</div>`);
+      </div>`) : html`${legacyView(rows())}${results.isError ? html`<div class="space-y-1 p-3 text-center text-zinc-400">
+        <p>Could not load token search results.</p>
+        <button class="cursor-pointer text-primary-200" type="button" @click=${() => results.refetch()}>Retry</button>
+      </div>` : portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">No more tokens</div>` : nothing}`}</div>`);
   };
 }

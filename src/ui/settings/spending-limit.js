@@ -29,7 +29,9 @@ export function createSpendingLimit({
     const [input, setInput] = createSignal(null);
     const [saving, setSaving] = createSignal(false);
     const [error, setError] = createSignal(null);
-    const current = () => query.data.perTxUsd;
+    const field = props.field ?? "perTxUsd";
+    const daily = field === "dailyUsd";
+    const current = () => query.data[field];
     const parsed = createMemo(() => parse(input(), current()));
     const page = props.variant === "page";
     const disabled = () => parsed().invalid || saving() || (page && parsed().value === current());
@@ -52,7 +54,7 @@ export function createSpendingLimit({
       setSaving(true);
       setError(null);
       try {
-        await update({ perTxUsd: value });
+        await update({ [field]: value });
         return true;
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : "Failed to save");
@@ -63,7 +65,9 @@ export function createSpendingLimit({
 
     function fields() {
       return html`
-        <p class="leading-tight text-zinc-400">When set, transactions exceeding the estimated outflow amount in USD will always require manual confirmation. Leave blank to disable the limit.</p>
+        <p class="leading-tight text-zinc-400">${daily
+          ? "Automatically approved transactions count toward this wallet’s daily USD limit. Leave blank to turn off the daily limit."
+          : "When set, transactions exceeding the estimated outflow amount in USD will always require manual confirmation. Leave blank to disable the limit."}</p>
         <div class="space-y-2">
           <div class="flex flex-col">
             <label class="text-zinc-400">Current Limit (USD)</label>
@@ -83,7 +87,7 @@ export function createSpendingLimit({
     if (page) {
       container.className = "flex flex-1 flex-col bg-zinc-950";
       const back = useBack();
-      const header = PageHeader({ title: "Spending Limit" });
+      const header = PageHeader({ title: daily ? "Daily Spending Limit" : "Spending Limit" });
       const buttons = ApprovalButtons({
         onCancelClick: back, onApproveClick: () => {}, approveTitle: "Save",
         get isApproveLoading() { return saving(); },

@@ -1,5 +1,6 @@
-import { html } from "./vendor/lit-html.js";
-import { createComponent } from "./runtime/solid-reactivity.js";
+import { AUTO_APPROVE_SESSION_MINUTES, DEFAULT_AUTO_APPROVE_SETTINGS } from "../shared/auto-approve-defaults.js";
+import { html, nothing } from "./vendor/lit-html.js";
+import { createComponent, createSignal } from "./runtime/solid-reactivity.js";
 import { legacyView } from "./runtime/legacy-view.js";
 import { renderView } from "./runtime/render-view.js";
 import { renderSwitch } from "./settings-toggle.js";
@@ -28,7 +29,19 @@ export function createAutoApprovePanel({
   return function AutoApprovePanel(props) {
     const { query, update } = useAutoApproveConfig();
     const notificationsDisabled = () => platforms.every(({ key }) => !query.data[key]);
+    const [sessionError, setSessionError] = createSignal("");
     const panel = document.createElement("div");
+
+    async function changeDuration(event) {
+      const select = event.currentTarget;
+      setSessionError("");
+      try {
+        await update({ sessionMinutes: Number(select.value) });
+      } catch {
+        select.value = String(query.data.sessionMinutes ?? DEFAULT_AUTO_APPROVE_SETTINGS.sessionMinutes);
+        setSessionError("Could not save the session duration.");
+      }
+    }
     const toggles = platforms.map(({ key, title, description }) => createComponent(PlatformToggle, {
       get checked() { return query.data[key]; },
       onChange: checked => update({ [key]: checked }),
@@ -74,6 +87,28 @@ export function createAutoApprovePanel({
             </div>
             <div class=${valueStyle}>${formatSpendingLimit(query.data.perTxUsd)}</div>
           </button>
+          ${props.onDailyLimitClick ? html`
+            <button type="button" class=${limitStyle} @click=${props.onDailyLimitClick}>
+              <div class="min-w-0 flex-1 space-y-1 leading-4">
+                <div class="leading-4 font-medium">Daily Spending Limit</div>
+                <div class="text-sm leading-4 text-zinc-400">Total automatic spending per wallet each day</div>
+              </div>
+              <div class=${valueStyle}>${formatSpendingLimit(query.data.dailyUsd === undefined
+                ? DEFAULT_AUTO_APPROVE_SETTINGS.dailyUsd : query.data.dailyUsd)}</div>
+            </button>
+            <label class=${notificationStyle}>
+              <div class="min-w-0 flex-1 space-y-1 leading-4">
+                <div class="leading-4 font-medium">Session Duration</div>
+                <div class="text-sm leading-4 text-zinc-400">Confirm the first eligible transaction on each site. Locking ends the session.</div>
+              </div>
+              <select class="rounded-md bg-zinc-800 px-2 py-1 text-sm" @change=${changeDuration}>
+                ${AUTO_APPROVE_SESSION_MINUTES.map(minutes => html`<option value=${minutes}
+                  ?selected=${minutes === (query.data.sessionMinutes ?? DEFAULT_AUTO_APPROVE_SETTINGS.sessionMinutes)}
+                >${minutes < 60 ? "30 minutes" : minutes === 60 ? "1 hour" : minutes / 60 + " hours"}</option>`)}
+              </select>
+            </label>
+            ${sessionError() ? html`<div class="text-sm text-red-400" role="alert">${sessionError()}</div>` : nothing}
+          ` : nothing}
         </div>
       `;
     });

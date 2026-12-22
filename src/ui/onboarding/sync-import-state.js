@@ -25,6 +25,7 @@ export function useSyncImportState({
   const [disconnected, setDisconnected] = createSignal(false);
   const [hasPassword, setHasPassword] = createSignal(!firstWallet);
   let password;
+  let lastImportedAddress;
   let connected = false;
   let closed = false;
   let resolveReview;
@@ -38,6 +39,7 @@ export function useSyncImportState({
 
     const flagged = await screenAddresses(reviewed.map(({ address }) => address));
     if (flagged) {
+      setImporting(false);
       WalletClient.notifyAddressFlagged(flagged);
       return;
     }
@@ -58,10 +60,14 @@ export function useSyncImportState({
             mnemonic: account.mnemonic, path: account.path, password: unlockPassword,
           });
         }
+        lastImportedAddress = account.address;
         unlockPassword = undefined;
       }
       if (closed) return;
-      if (firstWallet && reviewed[0]) await updateUserSettings({ type: "setSelectedAccount", address: reviewed[0].address });
+      const selectedAddress = firstWallet ? reviewed[0]?.address : lastImportedAddress;
+      if (selectedAddress) {
+        await updateUserSettings({ type: "setSelectedAccount", address: selectedAddress, followSelected: true });
+      }
       if (closed) return;
       const complete = resolveReview;
       resolveReview = undefined;

@@ -1,4 +1,5 @@
 import { getAddressCodec } from "../../shared/solana-kit.js";
+import { UnsupportedTransactionVersionError } from "../../shared/hardware-transaction-version.js";
 import { hardwareSolanaPath } from "./solana-path.js";
 
 class KeystoneSignerMismatchError extends Error {
@@ -8,7 +9,7 @@ class KeystoneSignerMismatchError extends Error {
   }
 }
 
-export function createKeystoneWallet({ transport, SolanaApp, toBuffer, validator, transactions, checkVersions }) {
+export function createKeystoneWallet({ transport, getDevices, SolanaApp, toBuffer, validator, transactions, checkVersions, verifySignature, deriveAddresses }) {
   return class KeystoneWallet {
     static getDerivationPath(options) {
       return hardwareSolanaPath(options, "m/");
@@ -19,6 +20,11 @@ export function createKeystoneWallet({ transport, SolanaApp, toBuffer, validator
     }
 
     static async getSolanaApp(fingerprint) {
+      if (getDevices && !(await getDevices()).length) {
+        const error = new Error("Keystone device not connected");
+        error.code = "KEYSTONE_NOT_CONNECTED";
+        throw error;
+      }
       const connection = await transport.connect({ timeout: 120000 });
       return new SolanaApp(connection, fingerprint);
     }
@@ -28,6 +34,10 @@ export function createKeystoneWallet({ transport, SolanaApp, toBuffer, validator
       const app = await this.getSolanaApp();
       const { address, mfp } = await app.getAddress(path);
       return { address: getAddressCodec().decode(address), mfp, path };
+    }
+
+    static async getAddresses(options, onProgress) {
+      return deriveAddresses(options.map(option => this.getDerivationPath(option)), onProgress);
     }
 
     static async signTransaction(fingerprint, path, signerAddress, transaction, refreshBlockhash) {
@@ -46,8 +56,12 @@ export function createKeystoneWallet({ transport, SolanaApp, toBuffer, validator
         if (error instanceof Error && error.message.includes("derived key is not a required transaction signer")) {
           throw new KeystoneSignerMismatchError();
         }
+        if (resolved.version === 1 && /unsupported transaction version|transaction version (?:1 )?not supported/i.test(error?.message ?? "")) {
+          throw new UnsupportedTransactionVersionError({ cause: error });
+        }
         throw error;
       }
+      verifySignature?.(signature, messageBytes, signerAddress);
       return {
         signature: transactions.marshalTransaction(messageBytes, { ...signatures, [signerAddress]: signature }),
         lastValidBlockHeight: refreshed?.lastValidBlockHeight,

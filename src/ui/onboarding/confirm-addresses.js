@@ -35,6 +35,7 @@ export function createConfirmAddresses({
   return function ConfirmAddresses() {
     const { alert } = useModal();
     const { importForm, updateImportForm, setStep } = useOnboarding();
+    const [balanceUnavailable, setBalanceUnavailable] = createSignal(false);
     const [rows, setRows] = createSignal([]);
     const [selected, setSelected] = createSignal(new Set());
     const [showInactive, setShowInactive] = createSignal(false);
@@ -47,6 +48,17 @@ export function createConfirmAddresses({
     let activeAddresses = new Set();
     let disposed = false;
     onCleanup(() => { disposed = true; });
+
+    async function loadBalances(addresses) {
+      try {
+        const { data } = await getAddressesExistence(addresses);
+        if (!Array.isArray(data)) throw new Error("Invalid balance response");
+        return data;
+      } catch {
+        if (!disposed) setBalanceUnavailable(true);
+        return [];
+      }
+    }
 
     function screeningAddresses() {
       return [
@@ -61,7 +73,8 @@ export function createConfirmAddresses({
       if (form.type === "__empty__") return;
       if (form.type === types.PRIVATE_KEY && form.privateKey) {
         const address = addressFromPrivateKey(Encoding.unmarshalBase64(form.privateKey));
-        const { data } = await getAddressesExistence([address]);
+        const data = await loadBalances([address]);
+        if (disposed) return;
         const row = { address, type: form.type, balance: data.at(0)?.sol || 0, isActive: true };
         setSelected(new Set([row]));
         setRows([row]);
@@ -75,7 +88,8 @@ export function createConfirmAddresses({
           alert({ title: "No New Addresses", content: "Please choose at least one address to import." });
           return;
         }
-        const { data } = await getAddressesExistence(candidates.map(({ address }) => address));
+        const data = await loadBalances(candidates.map(({ address }) => address));
+        if (disposed) return;
         activeAddresses = new Set(data.map(({ address }) => address));
         const entries = prepareCandidates(candidates, data, form.type, isMnemonic);
         setSelected(new Set(entries.filter(row => row.isActive)));
@@ -157,6 +171,7 @@ export function createConfirmAddresses({
     return renderView(panel, () => html`
       ${legacyView(heading)}
       <p class="leading-tight text-zinc-400">The following addresses will be added:</p>
+      ${balanceUnavailable() ? html`<p class="leading-tight text-yellow-400">Could not check balances. Review the addresses before importing.</p>` : nothing}
       ${rows().length > 1 ? html`<div class="transition-100 focus-within:ring-primary-200 flex items-center rounded-xl bg-zinc-950 ring-1 ring-zinc-800">
         <div class="flex items-center justify-center pr-2.5 pl-3.5"><div class="i-tabler:search size-5.5 text-zinc-500"></div></div>
         <input class="w-full py-3 pr-3 outline-none [&::-webkit-search-cancel-button]:appearance-none"

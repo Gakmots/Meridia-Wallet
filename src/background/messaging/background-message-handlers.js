@@ -132,6 +132,10 @@ class BackgroundMessenger {
       data: request,
       sender
     }) => (requireExtensionPage(sender), WalletService.registerPasskeyViaPopup(request)));
+    RuntimeMessenger.onMessage("setBiometricSigning", ({ data, sender }) => {
+      requireExtensionPage(sender);
+      return WalletService.setBiometricSigning(data);
+    });
     RuntimeMessenger.onMessage("getAccounts", ({
       data: request,
       sender

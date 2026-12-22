@@ -1,5 +1,5 @@
-import { maxWalletNameGraphemes } from "../../shared/wallet-labels.js";
-import { indexedWalletLabel, LabelField, walletNameError } from "../components/label-field.js";
+import { indexedWalletLabel, maxWalletNameGraphemes } from "../../shared/wallet-labels.js";
+import { LabelField, walletNameError } from "../components/label-field.js";
 import { createComponent, createMemo, createSignal } from "../extension-messenger.js";
 import { createPassphraseField } from "../passphrase-field.js";
 import { AddressFlaggedError, useModal, useSettings, useWallet, WalletClient } from "../runtime/wallet-environment.js";
@@ -27,15 +27,20 @@ function backStep(draft) {
 }
 
 async function saveWalletAccounts(importWallet, draft, label, password, passphrase) {
+  let lastAddress;
+  async function saveAccount(request) {
+    const reply = await importWallet(request);
+    lastAddress = reply?.address ?? request.address ?? lastAddress;
+  }
   if (draft.type === WalletImportType.READONLY && draft.address) {
-    await importWallet({ type: "readonly", label, password, address: draft.address });
+    await saveAccount({ type: "readonly", label, password, address: draft.address });
   }
   if (draft.type === WalletImportType.PRIVATE_KEY && draft.privateKey) {
-    await importWallet({ type: "standalone", label, password, privateKey: draft.privateKey });
+    await saveAccount({ type: "standalone", label, password, privateKey: draft.privateKey });
   }
   if (draft.type === WalletImportType.SEED_PHRASE && draft.mnemonic && draft.accounts) {
     for (const [index, account] of draft.accounts.entries()) {
-      await importWallet({
+      await saveAccount({
         type: "mnemonic",
         label: indexedWalletLabel(label, index),
         password: index === 0 ? password : undefined,
@@ -52,12 +57,12 @@ async function saveWalletAccounts(importWallet, draft, label, password, passphra
     }
   }
   if (draft.type === WalletImportType.EXISTING_SEED_PHRASE && draft.mfp) {
-    await importWallet({ type: "mnemonic_existing", label, mfp: draft.mfp, customDerivationPath: draft.customDerivationPath });
+    await saveAccount({ type: "mnemonic_existing", label, mfp: draft.mfp, customDerivationPath: draft.customDerivationPath });
   }
   const hardwareType = hardwareImportTypes[draft.type];
   if (hardwareType && draft.accounts) {
     for (const [index, account] of draft.accounts.entries()) {
-      await importWallet({
+      await saveAccount({
         type: hardwareType,
         label: indexedWalletLabel(label, index),
         password: index === 0 ? password : undefined,
@@ -67,6 +72,7 @@ async function saveWalletAccounts(importWallet, draft, label, password, passphra
       });
     }
   }
+  return lastAddress;
 }
 
 export function WalletLabelStep() {
@@ -155,9 +161,9 @@ export function WalletLabelStep() {
     passphraseConfirmation.input.value = "";
     if (firstWallet) setCreatedFirstWallet(true);
     setSaving(true);
-    await saveWalletAccounts(importWallet, draft, label.trim(), password, passphrase);
-    const address = accounts().at(-1)?.address;
-    if (address) await updateUserSettings({ type: "setSelectedAccount", address });
+    const importedAddress = await saveWalletAccounts(importWallet, draft, label.trim(), password, passphrase);
+    const address = importedAddress ?? accounts().at(-1)?.address;
+    if (address) await updateUserSettings({ type: "setSelectedAccount", address, followSelected: true });
 
     if (!createdFirstWallet()) {
       setStep(OnboardingStep.FINAL_STEP);

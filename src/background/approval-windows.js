@@ -52,11 +52,12 @@ export function createApprovalWindowManager({
         return !1;
       }
     }
-    static async navigateSidePanel(requestId, origin, path) {
+    static async navigateSidePanel(requestId, origin, path, account) {
       await RuntimeMessenger.sendMessage("navigateToApproval", {
         requestId: requestId,
         origin: origin,
-        path: path
+        path: path,
+        account,
       });
     }
     static async notifyApprovalCompletion(requestId) {
@@ -74,9 +75,9 @@ export function createApprovalWindowManager({
         });
       } catch {}
     }
-    static async notifyAccountListChanged() {
+    static async notifyAccountListChanged(followAddress) {
       try {
-        await RuntimeMessenger.sendMessage("accountListChanged", {});
+        await RuntimeMessenger.sendMessage("accountListChanged", { followAddress });
       } catch (e) {
         console.warn("Failed to notify open wallet views of an account list change", e);
       }
@@ -93,13 +94,14 @@ export function createApprovalWindowManager({
         }) : browserWithSidebar.sidebarAction && (await browserWithSidebar.sidebarAction.close());
       } catch {}
     }
-    static async createApprovalWindow(requestId, origin, path) {
+    static async createApprovalWindow(requestId, origin, path, account) {
       if (this.#approvalWindowId) try {
         await browser.windows.remove(this.#approvalWindowId);
       } catch {}
       const query = new URLSearchParams({
           id: requestId,
-          origin: origin
+          origin: origin,
+          ...(account && { account }),
         }).toString(),
         activeWindow = await browser.windows.getCurrent(),
         options = {
@@ -122,10 +124,19 @@ export function createApprovalWindowManager({
       if (!popup?.id) throw new Error("Failed to open popup for approval");
       return this.#approvalWindowId = popup.id, popup.id;
     }
-    static approvalHandler(requestId, page, validate, signal, finish) {
+    static selectionChanged(address, approvalId) {
+      const pending = this.#pendingApproval;
+      if (!pending?.connection || pending.connection.account === address) return;
+      if (approvalId === pending.connection.requestId) pending.connection.account = address;
+      else pending.cancel({ isApproved: false });
+    }
+    static approvalHandler(requestId, page, validate, signal, finish, connection) {
       let validating = false;
       return async ({ data, sender }) => {
         if (!isExtensionPage(sender) || data?.id !== requestId || typeof data.isApproved !== "boolean" || signal.aborted) return {};
+        if (data.isApproved && connection && (data.address !== connection.account || new URL(sender.url).pathname !== page)) {
+          throw new Error("The selected wallet changed. Review the connection again.");
+        }
         if (validate && data.isApproved === true) {
           if (new URL(sender.url).pathname !== page) throw new Error("Unauthorized approval view.");
           if (validating) throw new Error("The approval is already being verified.");
@@ -141,12 +152,14 @@ export function createApprovalWindowManager({
           isApproved: data.isApproved,
           signatures: data.signatures,
           lastValidBlockHeight: data.lastValidBlockHeight,
-          ocmsUnsupported: data.ocmsUnsupported
+          ocmsUnsupported: data.ocmsUnsupported,
+          v1Unsupported: data.v1Unsupported === true,
+          ...(connection && { address: connection.account }),
         });
         return {};
       };
     }
-    static async waitForUserApproval(requestId, windowId, timeoutSeconds, outlivesPanel, validate) {
+    static async waitForUserApproval(requestId, windowId, timeoutSeconds, outlivesPanel, validate, connection) {
       return new Promise(resolveApproval => {
         const active = new AbortController();
         const finish = result => {
@@ -169,16 +182,17 @@ export function createApprovalWindowManager({
         };
         browser.windows.onRemoved.addListener(onWindowRemoved);
         const removeApprovalHandler = RuntimeMessenger.onMessage(
-          "approve", this.approvalHandler(requestId, "/popup.html", validate, active.signal, finish),
+          "approve", this.approvalHandler(requestId, "/popup.html", validate, active.signal, finish, connection),
         );
         const timer = setTimeout(() => finish({ isApproved: false }), timeoutSeconds * 1e3);
         this.#pendingApproval = {
           cancel: finish,
-          outlivesPanel
+          outlivesPanel,
+          connection
         };
       });
     }
-    static async waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate) {
+    static async waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate, connection) {
       return new Promise(resolveApproval => {
         const active = new AbortController();
         const finish = result => {
@@ -201,16 +215,17 @@ export function createApprovalWindowManager({
         };
         browser.windows.onRemoved.addListener(onWindowRemoved);
         const removeApprovalHandler = RuntimeMessenger.onMessage(
-          "approve", this.approvalHandler(requestId, "/sidepanel.html", validate, active.signal, finish),
+          "approve", this.approvalHandler(requestId, "/sidepanel.html", validate, active.signal, finish, connection),
         );
         const timer = setTimeout(() => finish({ isApproved: false }), timeoutSeconds * 1e3);
         this.#pendingApproval = {
           cancel: finish,
-          outlivesPanel: !1
+          outlivesPanel: !1,
+          connection
         };
       });
     }
-    static async runPasskeyPopup() {
+    static async runPasskeyPopup({ verify = false } = {}) {
       if (this.#openingPasskey || this.#finishPasskey) return {
         success: !1,
         error: "A biometric popup is already in progress"
@@ -219,7 +234,8 @@ export function createApprovalWindowManager({
       try {
         const requestId = crypto.randomUUID(),
           query = new URLSearchParams({
-            requestId: requestId
+            requestId: requestId,
+            ...(verify && { mode: "verify" }),
           }),
           url = `${browser.runtime.getURL("/passkey.html")}?${query.toString()}`,
           activeWindow = await browser.windows.getCurrent(),
@@ -257,7 +273,8 @@ export function createApprovalWindowManager({
               data: data,
               sender: sender
             }) => {
-              if (!this.isPasskeyPopupSender(sender) || data.requestId !== requestId) return {};
+              if (!this.isPasskeyPopupSender(sender) || data.requestId !== requestId ||
+                  (sender.tab?.windowId !== undefined && sender.tab.windowId !== popup.id)) return {};
               const {
                 requestId: y,
                 ...g
@@ -430,7 +447,8 @@ export function createApprovalWindowManager({
       path: path,
       timeoutSeconds: timeoutSeconds = 300,
       forcePopup: forcePopup = !1,
-      validate
+      validate,
+      account
     }) {
       this.#pendingApproval?.cancel({
         isApproved: !1
@@ -440,13 +458,15 @@ export function createApprovalWindowManager({
         } = await WalletSettings.get(),
         canUseSidePanel = !forcePopup && uiMode === "sidepanel" && (await this.isSidePanelOpen()),
         requiresPopupWhileLocked = canUseSidePanel && !isExtensionUrl(origin) && !(await WalletEncryption.get());
+      const connection = account ? { requestId, account } : null;
       if (canUseSidePanel && !requiresPopupWhileLocked) try {
-        return await this.navigateSidePanel(requestId, origin, path), this.waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate);
+        await this.navigateSidePanel(requestId, origin, path, account);
+        return this.waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate, connection);
       } catch (u) {
         console.warn("[BrowserManager] Sidepanel navigation failed, using popup:", u);
       }
-      const windowId = await this.createApprovalWindow(requestId, origin, path);
-      return this.waitForUserApproval(requestId, windowId, timeoutSeconds, requiresPopupWhileLocked, validate);
+      const windowId = await this.createApprovalWindow(requestId, origin, path, account);
+      return this.waitForUserApproval(requestId, windowId, timeoutSeconds, requiresPopupWhileLocked, validate, connection);
     }
   };
 }

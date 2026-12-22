@@ -1,4 +1,23 @@
 export const releaseNotes = [{
+  version: "1.25.0",
+  date: "2026-12-10",
+  added: [
+    "Verify Every Signature requires a passkey for software-wallet signing and pauses Auto Approve and Auto Earn.",
+    "Auto Approve supports timed sessions per site and wallet, plus a daily spending limit. Jupiter, Meteora and Orb are supported.",
+    "Supported Ledger devices use Clear Signing when available. Hardware Swap quotes can fall back to v0 while preserving the original minimum output.",
+    "Ledger and Keystone have a dedicated reconnect page. Keystone can discover multiple addresses per device request.",
+    "Reset Wallet in Settings requires the wallet password and an explicit confirmation phrase.",
+  ],
+  changed: [
+    "The default auto-lock time is 10 minutes for new wallets. Existing preferences are preserved.",
+    "New wallet names must be unique, and open wallet views follow a newly imported account.",
+  ],
+  fixed: [
+    "Connection approvals stay bound to the displayed account.",
+    "Swap and Send check ambiguous results using the same signed request and show an unconfirmed status when needed.",
+    "Improved password changes, device response validation, and address import when balances are unavailable.",
+  ]
+}, {
   version: "1.24.0",
   date: "2026-12-10",
   changed: [

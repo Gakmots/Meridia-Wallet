@@ -1,3 +1,5 @@
+import { UNSUPPORTED_TRANSACTION_VERSION } from "../../shared/hardware-transaction-version.js";
+import { openDeviceReconnect } from "../hardware/reconnect-device.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
 
@@ -52,6 +54,12 @@ export function createHardwareApprovals({
   isLedgerDisconnected, isLedgerMessageUnsupported, isLedgerBlindSigningRequired,
   replaceBlockhash, useMetrics, useSearchParams,
 }) {
+  async function reportUnsupportedVersion(id, error) {
+    if (error?.code !== UNSUPPORTED_TRANSACTION_VERSION) return false;
+    await WalletClient.approve({ id, isApproved: false, v1Unsupported: true });
+    return true;
+  }
+
   async function refreshBlockhash(transaction) {
     const { blockhash, lastValidBlockHeight } = await WalletApi.getLatestBlockhash();
     return { transaction: replaceBlockhash(transaction, blockhash), lastValidBlockHeight };
@@ -82,10 +90,15 @@ export function createHardwareApprovals({
     });
   }
 
-  function hardwareFeedback({ error, instruction, progress, total, sign, back, troubleshooting = nothing }) {
+  function reconnectLink(device, showError) {
+    return device ? html`<button class="cursor-pointer text-primary-200" type="button"
+      @click=${() => openDeviceReconnect(device).catch(() => showError("Could not open the device reconnect page."))}>Reconnect ${device === "ledger" ? "Ledger" : "Keystone"}</button>` : nothing;
+  }
+
+  function hardwareFeedback({ error, instruction, progress, total, sign, back, troubleshooting = nothing, device, showError }) {
     const buttons = deviceButtons({ sign, back, error });
     return () => html`
-      ${error() ? [approvalError(error()), troubleshooting]
+      ${error() ? [approvalError(error()), troubleshooting, reconnectLink(device, showError)]
         : devicePrompt({ instruction: instruction(), progress: progress(), total: total() })}
       ${buttons}
     `;
@@ -168,6 +181,8 @@ export function createHardwareApprovals({
       sign,
       back: () => props.setView("message"),
       troubleshooting: keystoneTroubleshooting,
+      device: "keystone",
+      showError: setError,
     });
   }
 
@@ -218,12 +233,13 @@ export function createHardwareApprovals({
     async function pairAndSign() {
       setError(null);
       try {
-        await Ledger.pairDevice();
+        await openDeviceReconnect("ledger");
       } catch (failure) {
         setError(Ledger.extractErrorMessage(failure));
         return;
       }
-      await sign();
+      setNeedsConnection(false);
+      setError("Grant device access in the reconnect tab, then retry.");
     }
 
     const back = () => props.setView("message");
@@ -274,6 +290,7 @@ export function createHardwareApprovals({
         WalletClient.approve({ id: props.pendingTx.id, isApproved: true, signatures, lastValidBlockHeight });
       } catch (failure) {
         if (disposed) return;
+        if (await reportUnsupportedVersion(props.pendingTx.id, failure)) return;
         recordError(failure, { error: { type: "keystone:sign-tx" } });
         setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
       }
@@ -288,6 +305,8 @@ export function createHardwareApprovals({
       sign,
       back: () => props.setView("simulation"),
       troubleshooting: keystoneTroubleshooting,
+      device: "keystone",
+      showError: setError,
     });
   }
 
@@ -307,27 +326,25 @@ export function createHardwareApprovals({
         const result = await signTransactions({
           transactions: request.transactions,
           shouldRefreshBlockhash: !!request.refreshBlockhash,
-          async prepare() {
-            try {
-              await Ledger.assertAppConfig(action => {
-                if (action === LedgerAction.UnlockDevice) setInstruction(LEDGER_PROMPT.UNLOCK);
-                if (action === LedgerAction.ConfirmOpenApp) setInstruction(LEDGER_PROMPT.OPEN_APP);
-              });
-            } catch (failure) {
-              recordError(failure, { error: { type: "ledger:prepare-tx", ...Ledger.describeError(failure) } });
-              setError(Ledger.extractErrorMessage(failure));
-              return false;
-            }
+          prepare() {
             setInstruction(LEDGER_PROMPT.APPROVE);
             setProgress(0);
             return true;
           },
-          sign: async transaction => encodeBase64(await Ledger.signTransaction(request.path, request.signerAddress, transaction)),
+          async sign(transaction) {
+            const signature = await Ledger.signTransaction(request.path, request.signerAddress, transaction, action => {
+              if (action === LedgerAction.UnlockDevice) setInstruction(LEDGER_PROMPT.UNLOCK);
+              else if (action === LedgerAction.ConfirmOpenApp) setInstruction(LEDGER_PROMPT.OPEN_APP);
+              else setInstruction(LEDGER_PROMPT.APPROVE);
+            });
+            return encodeBase64(signature);
+          },
           isDisposed: () => disposed,
           onSign: () => setProgress(count => count + 1),
         });
         if (result) WalletClient.approve({ id: request.id, isApproved: true, ...result });
       } catch (failure) {
+        if (disposed || await reportUnsupportedVersion(request.id, failure)) return;
         console.error(failure);
         const message = Ledger.extractErrorMessage(failure);
         recordError(failure, { error: { type: "ledger:sign-tx", ...Ledger.describeError(failure) } });
@@ -344,6 +361,8 @@ export function createHardwareApprovals({
       sign,
       back: () => props.setView("simulation"),
       troubleshooting: ledgerTroubleshooting,
+      device: "ledger",
+      showError: setError,
     });
   }
 
@@ -383,6 +402,7 @@ export function createHardwareApprovals({
         });
         if (result) WalletClient.approve({ id: request.id, isApproved: true, ...result });
       } catch (failure) {
+        if (disposed || await reportUnsupportedVersion(request.id, failure)) return;
         recordError(failure, { error: { type: "trezor:sign-tx" } });
         setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
       }

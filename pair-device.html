@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconnect Hardware Wallet · Meridia Wallet</title>
+    <link rel="stylesheet" href="/assets/wallet-utilities.css">
+    <link rel="stylesheet" href="/assets/meridian.css">
+    <script type="module" src="/src/ui/hardware/pair-device.js"></script>
+  </head>
+  <body class="h-100vh flex items-center justify-center bg-zinc-950 font-sans text-base text-zinc-50">
+    <main class="space-y-4 rounded-xl bg-zinc-900 p-6">
+      <h1 id="title" class="text-xl font-semibold">Reconnect Hardware Wallet</h1>
+      <p id="instructions" class="leading-5 text-zinc-400"></p>
+      <button id="connect" class="w-full cursor-pointer rounded-xl bg-primary-200 p-2.5 font-semibold text-zinc-950 disabled:opacity-50" type="button" disabled>
+        Grant device access
+      </button>
+      <p id="status" role="status" class="leading-5 text-zinc-300"></p>
+    </main>
+  </body>
+</html>

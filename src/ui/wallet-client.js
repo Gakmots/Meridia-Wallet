@@ -16,9 +16,9 @@ export function createWalletClient({
     static #lockStateListener = null;
     static #approvalCompleteListener = null;
     static async init() {
-      extensionMessenger.onMessage("accountListChanged", ({ sender }) => {
+      extensionMessenger.onMessage("accountListChanged", ({ data, sender }) => {
         assertWalletViewSender(sender);
-        this.#accountListListener?.();
+        this.#accountListListener?.(data?.followAddress);
         return {};
       });
 
@@ -38,7 +38,9 @@ export function createWalletClient({
 
       extensionMessenger.onMessage("navigateToApproval", ({ data, sender }) => {
         assertWalletViewSender(sender);
-        const path = `${data.path}?id=${data.requestId}&origin=${data.origin}`;
+        const query = new URLSearchParams({ id: data.requestId, origin: data.origin });
+        if (data.account) query.set("account", data.account);
+        const path = `${data.path}?${query}`;
         if (this.#navigate) this.#navigate(path);
         else this.#pendingApprovalRoute = path;
         return {};
@@ -102,6 +104,9 @@ export function createWalletClient({
     }
     static registerPasskeyPopup(request) {
       return extensionMessenger.sendMessage("registerPasskeyPopup", request);
+    }
+    static setBiometricSigning(request) {
+      return extensionMessenger.sendMessage("setBiometricSigning", request);
     }
     static connect(request) {
       return extensionMessenger.sendMessage("connect", request);

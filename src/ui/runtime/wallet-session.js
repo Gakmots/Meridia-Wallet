@@ -102,7 +102,7 @@ export function createWalletSession({
       return state;
     }
 
-    const onFocus = () => refresh(location.pathname.startsWith(WalletRoute.APPROVE_CONNECT));
+    const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
     const refreshTimer = setInterval(() => refresh(), 60_000);
     onCleanup(() => {
@@ -110,9 +110,23 @@ export function createWalletSession({
       clearInterval(refreshTimer);
     });
 
-    client.onAccountListChanged(async () => {
+    let connectionRequest;
+    let followAfterApproval = false;
+    createEffect(() => {
+      if (location.pathname === WalletRoute.APPROVE_CONNECT && search.id && search.id !== connectionRequest) {
+        connectionRequest = search.id;
+        if (typeof search.account === "string") setLocalSelectedAddress(search.account);
+      }
+      if (followAfterApproval && !location.pathname.startsWith("/approve/") && location.pathname !== WalletRoute.UNLOCK) {
+        followAfterApproval = false;
+        void refresh(true).catch(error => console.error("Failed to follow the wallet after approval", error));
+      }
+    });
+    client.onAccountListChanged(async followAddress => {
       try {
-        await refresh();
+        const inApproval = location.pathname.startsWith("/approve/") || !!afterUnlock;
+        if (followAddress && inApproval) followAfterApproval = true;
+        await refresh(!!followAddress && !inApproval);
       } catch (error) {
         console.error("Failed to refresh after an account list change", error);
       }
@@ -175,8 +189,9 @@ export function createWalletSession({
     }
 
     async function importWallet(request) {
-      await client.import(request);
+      const imported = await client.import(request);
       await refresh();
+      return imported;
     }
 
     async function updateAccountsOrder(addresses) {
@@ -218,11 +233,10 @@ export function createWalletSession({
       navigate(changed ? routeForWalletChange(from, account) : from, { replace: true });
     }
 
-    const selectAccount = address => updateUserSettings({ type: "setSelectedAccount", address });
-    async function saveSelection(address) {
+    async function saveSelection(address, approvalId) {
       setSwitching("saving");
       try {
-        await selectAccount(address);
+        await updateUserSettings({ type: "setSelectedAccount", address, approvalId });
       } finally {
         setSwitching(undefined);
       }
@@ -236,7 +250,7 @@ export function createWalletSession({
     async function switchAccount(address) {
       if (isSwitching() || ![WalletRoute.ACCOUNTS, WalletRoute.APPROVE_CONNECT_ACCOUNTS].includes(location.pathname)) return;
       const path = currentRoute();
-      await saveSelection(address);
+      await saveSelection(address, location.pathname === WalletRoute.APPROVE_CONNECT_ACCOUNTS ? search.id : undefined);
       if (currentRoute() === path) leaveAccountPicker(address);
     }
 

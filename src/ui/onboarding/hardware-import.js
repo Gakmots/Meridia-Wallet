@@ -27,16 +27,22 @@ function element(tag, className, text) {
 async function discoverAccounts(device, customPath, setProgress) {
   if (customPath) return [await device.getAddress({ type: "custom", path: device.normalizePath(customPath) })];
 
-  const accounts = [];
-  for (const [pathIndex, type] of device.derivationPaths.entries()) {
-    for (let index = 0; index < addressesPerPath; index++) {
-      if (type === "backpack-legacy" && index === 0) continue;
-      accounts.push(await device.getAddress({ type, index }));
-      setProgress((index + 1 + pathIndex * addressesPerPath) / (addressesPerPath * device.derivationPaths.length) * 100);
-    }
+  const paths = device.derivationPaths.flatMap(type => Array.from(
+    { length: addressesPerPath }, (_, index) => ({ type, index }),
+  ).filter(({ index }) => type !== "backpack-legacy" || index !== 0));
+  paths.push({ type: "root" });
+
+  if (device.getAddresses) {
+    const accounts = await device.getAddresses(paths, setProgress);
+    device.orderDiscoveredAccounts?.(accounts);
+    return accounts;
   }
-  device.orderDiscoveredAccounts?.(accounts);
-  accounts.push(await device.getAddress({ type: "root" }));
+
+  const accounts = [];
+  for (const path of paths) {
+    accounts.push(await device.getAddress(path));
+    setProgress(100 * accounts.length / paths.length);
+  }
   return accounts;
 }
 
@@ -46,13 +52,13 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
     title: "Connect Ledger",
     instructions: [
       "Connect and unlock your Ledger device", "Approve all relevant browser permissions",
-      "Open the Solana app on your Ledger device", "Ensure blind signing is enabled",
+      "Open the Solana app on your Ledger device",
     ],
     derivationPaths: ["legacy", "current", "ledger-live", "backpack-legacy"],
     normalizePath: path => path.replace("m/", ""),
     async connect(setRequiredAction) {
       await Ledger.pairDevice();
-      await Ledger.assertAppConfig(action => { setRequiredAction(action); });
+      await Ledger.getAppConfiguration(setRequiredAction);
       setRequiredAction(null);
     },
     async getAddress(options) {
@@ -72,6 +78,7 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
     derivationPaths: ["current", "legacy", "ledger-live", "backpack-legacy"],
     normalizePath: path => path,
     connect: () => Keystone.pairDevice(),
+    getAddresses: (paths, progress) => Keystone.getAddresses(paths, progress),
     async getAddress(options) {
       const { address, path, mfp } = await Keystone.getAddress(options);
       return { address, path, mfp };

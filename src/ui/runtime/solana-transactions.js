@@ -1,19 +1,7 @@
 import { createSolanaTransactionValidator } from "../../shared/solana-transaction-validation.js";
-import { Encoding, SolanaError, SOLANA_ERROR__TRANSACTION_ERROR__UNSUPPORTED_VERSION } from "./codecs.js";
+import { Encoding } from "./codecs.js";
 
-const versionOneAccounts = new Set(["standalone", "mnemonic", "privy"]);
-
-export function maxTransactionVersion(accountType) {
-  return versionOneAccounts.has(accountType) ? 1 : 0;
-}
-
-export function checkTransactionVersions(transactions, accountType) {
-  if (maxTransactionVersion(accountType) === 1 || !transactions.some(transaction => transaction.version === 1)) return;
-  const error = new SolanaError(SOLANA_ERROR__TRANSACTION_ERROR__UNSUPPORTED_VERSION);
-  error.code = "SOLANA_TRANSACTION_VERSION_UNSUPPORTED";
-  error.message = "Solana transaction version 1 is not supported";
-  throw error;
-}
+export { maxTransactionVersion, assertSupportedTransactionVersions as checkTransactionVersions } from "../../shared/hardware-transaction-version.js";
 
 export function getTransactionSizeLimit({ messageBytes }) {
   return messageBytes[0] === 0x81 ? 4096 : 1232;

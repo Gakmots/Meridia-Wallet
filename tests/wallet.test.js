@@ -59,7 +59,7 @@ function storageArea(initial, onChanged) {
   };
 }
 
-async function loadWallet({ local, session } = {}) {
+async function loadWallet({ local, session, routeReplies = {} } = {}) {
   const noOperation = async () => {};
   const approvals = [];
   const requests = [];
@@ -138,6 +138,10 @@ async function loadWallet({ local, session } = {}) {
       const url = new URL(typeof request === "string" ? request : request.url);
       const body = init?.body ?? (request.body === null || typeof request === "string" ? undefined : await request.clone().text());
       requests.push({ url, body: typeof body === "string" && body ? JSON.parse(body) : body });
+      if (url.pathname in routeReplies) {
+        const reply = routeReplies[url.pathname];
+        return Response.json(typeof reply === "function" ? reply() : reply);
+      }
       if (url.pathname.includes("/chainalysis/")) return Response.json({ risk: "Low" });
       if (url.pathname === "/v1/broadcast") return Response.json({ signature: "stub-signature" });
       if (url.pathname === "/v1/collect") return Response.json({ ok: true });
@@ -180,9 +184,11 @@ async function loadWallet({ local, session } = {}) {
   async function approve(path, isApproved = true) {
     const request = await nextPopup();
     assert.ok(request.hash.startsWith(path + "?"), request.hash);
-    const id = new URLSearchParams(request.hash.split("?")[1]).get("id");
+    const params = new URLSearchParams(request.hash.split("?")[1]);
+    const id = params.get("id");
     assert.ok(id);
-    await dispatch("approve", { id, isApproved });
+    const address = params.get("account");
+    await dispatch("approve", { id, isApproved, ...(address && { address }) });
   }
 
   return {
@@ -230,6 +236,8 @@ test("auto-approve starts disabled with a $100 limit and preserves saved prefere
     orbAutoApprove: false,
     autoApproveNotifications: true,
     perTxUsd: 100,
+    dailyUsd: 100,
+    sessionMinutes: 30,
   };
   assert.deepEqual(await wallet.dispatch("getAutoApproveConfig"), defaults);
   await wallet.dispatch("setAutoApproveConfig", { orbAutoApprove: true, perTxUsd: 275 });
@@ -262,7 +270,12 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
   );
   assert.deepEqual(await dispatch("connect", { origin: dappOrigin, silent: true }, dappSender), { accounts: [] });
   const connect = dispatch("connect", { origin: dappOrigin }, dappSender);
-  await approve("#/approve/connect");
+  const popup = await wallet.nextPopup();
+  const params = new URLSearchParams(popup.hash.split("?")[1]);
+  const id = params.get("id");
+  assert.equal(params.get("account"), account.address);
+  await assert.rejects(dispatch("approve", { id, isApproved: true, address: fixture(18).address }), /selected wallet changed/);
+  await dispatch("approve", { id, isApproved: true, address: account.address });
   assert.equal((await connect).accounts[0].address, account.address);
 
   const plain = Buffer.from("Offline Meridia wallet regression test");
@@ -548,4 +561,107 @@ test("optional telemetry is off by default and follows the setting without disab
   await nextTick(20);
   assert.equal(collected().length, beforeOptOut);
   assert.equal((await dispatch("getAccounts")).accounts.length, 3);
+});
+
+test("Orb starts a reviewed session and keeps malicious or over-budget transactions manual", async t => {
+  const account = fixture(69);
+  let verdict = "NOT_MALICIOUS";
+  const wallet = await loadWallet({ routeReplies: {
+    "/v1/simulate": { status: "success", networkFee: { payer: "sponsored" }, balanceChanges: {
+      [account.address]: [{ id: "fixture-mint", amount: -1, value: 40 }],
+    } },
+    "/v2/scan": () => ({ result: verdict }),
+  } });
+  t.after(wallet.close);
+  const { dispatch, nextPopup, approve } = wallet;
+  await dispatch("import", { type: "standalone", privateKey: account.seed, password: testPassword, label: "Orb wallet" });
+  await dispatch("setAutoApproveConfig", { orbAutoApprove: true });
+  const origin = "https://orbmarkets.io";
+  const sender = { id: extensionId, url: origin + "/trade", tab: { id: 2 }, frameId: 0 };
+  await dispatch("connect", { origin }, sender);
+  const message = Buffer.concat([Buffer.from([1, 0, 0, 1]), account.publicBytes, Buffer.alloc(32, 3), Buffer.from([0])]);
+  const transaction = Buffer.concat([Buffer.from([1]), Buffer.alloc(64), message]).toString("base64");
+  const request = { origin, signerAddress: account.address, transactions: [transaction] };
+
+  const first = dispatch("signTransactions", request, sender);
+  const popup = await nextPopup();
+  const id = new URLSearchParams(popup.hash.split("?")[1]).get("id");
+  assert.equal((await dispatch("getPendingTransaction", { id })).autoApproveSessionMinutes, 30);
+  await dispatch("approve", { id, isApproved: true });
+  await first;
+  verdict = "MALICIOUS";
+  const malicious = assert.rejects(dispatch("signTransactions", request, sender), /reject/i);
+  await approve("#/approve/transaction", false);
+  await malicious;
+  assert.equal((await dispatch("getAutoApproveConfig")).orbAutoApprove, true);
+  verdict = "NOT_MALICIOUS";
+  const second = await dispatch("signTransactions", request, sender);
+  assert.equal(second.signedTransactions.length, 1);
+  assert.equal(wallet.approvals.length, 0);
+
+  const overLimit = assert.rejects(dispatch("signTransactions", request, sender), /reject/i);
+  await approve("#/approve/transaction", false);
+  await overLimit;
+
+});
+
+test("Verify Every Signature checks the PRF before software signing and requires the password to disable", async t => {
+  const wallet = await loadWallet();
+  t.after(wallet.close);
+  const { dispatch, nextPopup } = wallet;
+  const account = fixture(74);
+  await dispatch("import", { type: "standalone", privateKey: account.seed, password: testPassword, label: "PRF wallet" });
+  const prfOutput = Buffer.alloc(32, 8).toString("base64");
+  await dispatch("registerPasskey", {
+    password: testPassword, prfOutput,
+    credentialId: Buffer.from("fixture-prf").toString("base64url"),
+    kdfSalt: Buffer.alloc(32, 9).toString("base64"),
+  });
+
+  async function answerBiometrics(reply) {
+    const popup = await nextPopup();
+    assert.equal(popup.pathname, "/passkey.html");
+    assert.equal(popup.searchParams.get("mode"), "verify");
+    const requestId = popup.searchParams.get("requestId");
+    await dispatch("passkeyPopupResult", { requestId, ...reply }, { id: extensionId, url: popup.href });
+  }
+
+  const enable = dispatch("setBiometricSigning", { enabled: true });
+  await answerBiometrics({ success: true, prfOutput });
+  await enable;
+  assert.equal((await dispatch("getUserSettings")).biometricSigning, true);
+  const message = Buffer.from("Check each signing request");
+  const request = {
+    origin: extensionOrigin, signerAddress: account.address, skipApproval: true,
+    messages: [message.toString("base64")],
+  };
+
+  const cancelled = assert.rejects(dispatch("signMessages", request), /cancelled/i);
+  await answerBiometrics({ success: false });
+  await cancelled;
+  const signed = dispatch("signMessages", request);
+  await answerBiometrics({ success: true, prfOutput });
+  assert.ok(verify(null, message, account.publicKey, Buffer.from((await signed).signatures[0], "base64")));
+  await assert.rejects(dispatch("setBiometricSigning", { enabled: false, password: "wrong" }), /unauthorized/);
+  await dispatch("setBiometricSigning", { enabled: false, password: testPassword });
+  assert.equal((await dispatch("getUserSettings")).biometricSigning, false);
+});
+
+test("Settings reset only clears an unlocked wallet after the exact phrase and password", async t => {
+  const wallet = await loadWallet();
+  t.after(wallet.close);
+  const { dispatch } = wallet;
+  await dispatch("import", { type: "standalone", privateKey: fixture(78).seed, password: testPassword, label: "Original name" });
+  await assert.rejects(dispatch("import", {
+    type: "standalone", privateKey: fixture(79).seed, label: " original NAME ",
+  }), /name already in use/i);
+  await assert.rejects(dispatch("factoryReset", { password: testPassword, confirmation: "delete" }), /confirmation phrase/);
+  await assert.rejects(dispatch("factoryReset", { password: "wrong", confirmation: "delete all my wallets" }), /unauthorized/);
+  assert.equal((await dispatch("getAccounts")).accounts.length, 1);
+  await dispatch("import", {
+    type: "standalone", source: "jupiter_sync", privateKey: fixture(79).seed, label: "Original name",
+  });
+  assert.deepEqual((await dispatch("getAccounts")).accounts.map(account => account.label), ["Original name", "Original name (1)"]);
+  await dispatch("factoryReset", { password: testPassword, confirmation: "delete all my wallets" });
+  assert.deepEqual(await dispatch("getWalletState"), { state: "CLEAN" });
 });

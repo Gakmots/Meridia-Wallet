@@ -5,6 +5,7 @@ const warningTitles = new Map([
   ["MALICIOUS_TOKEN_ACQUISITION", "You'd receive a token flagged as malicious"],
   ["SPAM_TOKEN_ACQUISITION", "You'd receive a token flagged as spam"],
   ["KNOWN_ATTACKER", "This transaction involves a known attacker"],
+  ["TRANSFER_FARMING", "This transaction may send tokens to a malicious address"],
   ["UNFAIR_TRADE", "You may get far less than you give"],
 ]);
 
@@ -41,7 +42,7 @@ export function ApprovalButtons(props) {
 }
 
 function warningList(warnings) {
-  return html`<div class="space-y-1">${warnings?.map(warning => html`<p>${warning}</p>`)}</div>`;
+  return html`<div class="space-y-1">${[...new Set(warnings)].map(warning => html`<p>${warning}</p>`)}</div>`;
 }
 
 export function RiskWarning(props) {

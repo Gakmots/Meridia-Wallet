@@ -1,5 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createSignal } from "../runtime/solid-reactivity.js";
+import { WalletRoute } from "../wallet-routes.js";
 import { checkmark, renderSettingsPage } from "./settings-layout.js";
 
 const passwordField = "password-input";
@@ -33,6 +34,62 @@ function passwordPrompt({ disable, submitting, progress, error, cancel, clearErr
         type="submit" ?disabled=${submitting}>${submitting ? (disable ? "Disabling..." : progress) : action}</button>
     </div>
   </form>`;
+}
+
+export function createBiometricSigningScreen({ PageHeader, WalletClient, useSettings, useNavigate }) {
+  return function BiometricSigningScreen() {
+    const { settings, refresh, isBiometricEnabled } = useSettings();
+    const navigate = useNavigate();
+    const [busy, setBusy] = createSignal(false);
+    const [showPassword, setShowPassword] = createSignal(false);
+    const [error, setError] = createSignal("");
+
+    async function change(enabled, password) {
+      if (busy()) return;
+      setBusy(true);
+      setError("");
+      try {
+        await WalletClient.setBiometricSigning({ enabled, password });
+        await refresh();
+        setShowPassword(false);
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : "Could not update signature verification.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    return renderSettingsPage(PageHeader, "Verify Every Signature", header => {
+      const enabled = settings.biometricSigning === true;
+      return html`${header}
+        <p class="leading-tight text-zinc-400">Use your enrolled passkey to verify each software-wallet signing request. Auto Approve and Auto Earn are paused while this is enabled.</p>
+        <div class="space-y-2">
+          ${biometricOption({
+            enable: true, selected: enabled, disabled: busy(), interactive: !busy() && !enabled,
+            choose: () => {
+              if (enabled) return;
+              if (isBiometricEnabled()) void change(true);
+              else navigate(WalletRoute.SETTINGS_PASSKEY);
+            },
+            progress: busy() && !enabled ? waitingForBiometrics : null,
+          })}
+          ${biometricOption({
+            enable: false, selected: !enabled, disabled: busy(), interactive: !busy() && enabled,
+            choose: () => { if (enabled) setShowPassword(true); },
+          })}
+        </div>
+        ${showPassword() ? passwordPrompt({
+          disable: true, submitting: busy(), error: error(), clearError: () => setError(""),
+          cancel: () => { setShowPassword(false); setError(""); },
+          submit: event => {
+            event.preventDefault();
+            const password = new FormData(event.currentTarget).get(passwordField);
+            if (password) void change(false, password);
+          },
+        }) : error() ? html`<div class="text-sm text-red-400" role="alert">${error()}</div>` : nothing}
+        ${!isBiometricEnabled() ? html`<p class="leading-tight text-zinc-400">Set up Biometric Unlock to enroll a passkey first.</p>` : nothing}`;
+    });
+  };
 }
 
 export function createBiometricSettings({ PageHeader, WalletClient, registerBiometrics, useModal, useSettings }) {

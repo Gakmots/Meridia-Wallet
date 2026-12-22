@@ -13,14 +13,16 @@ import { AutoLockAlarm, WalletSettings } from "./setup.js";
 import { bytesToHex, ed25519 } from "../vendor/key-derivation.js";
 import { AddressFlaggedError } from "./address-flagged-error.js";
 import { encodeSignInMessage } from "./sign-in-message.js";
-import { maxAddressLabelGraphemes, validateLabel } from "../../shared/wallet-labels.js";
+import { indexedWalletLabel, maxAddressLabelGraphemes, validateLabel, walletNameError, walletNameKey } from "../../shared/wallet-labels.js";
 import { walletEvents } from "../../shared/wallet-metrics.js";
 import { WalletRoute } from "../../shared/wallet-routes.js";
+import { WALLET_RESET_CONFIRMATION } from "../../shared/wallet-reset.js";
 import {
   LEDGER_OFFCHAIN_ENVELOPE_LIMIT, LEDGER_OFFCHAIN_UNSUPPORTED, decodeLedgerSignature,
   ledgerMessageMatches, ledgerSignersMatch,
 } from "../approval/ledger-message.js";
 import { MessageValidation } from "../approval/message-validation.js";
+import { UnsupportedTransactionVersionError } from "../../shared/hardware-transaction-version.js";
 import { assertSupportedTransactionVersions, isDurableNonce } from "../approval/transaction-policy.js";
 import { JupiterSwapApi } from "../services/jupiter-api.js";
 import {
@@ -42,7 +44,7 @@ import {
 import { broadcastAccountChanged } from "../messaging/account-changes.js";
 import {
   AUTO_EARN_CONCURRENT_DEPOSITS, AUTO_EARN_MAX_RETRIES, AUTO_EARN_RETRY_DELAY_MS,
-  AutoApproveSettings, AutoEarnSettings, ConnectedSites, SearchHistory, JUPITER_ORIGIN,
+  AutoApproveSessions, AutoApproveSettings, AutoEarnSettings, ConnectedSites, SearchHistory, JUPITER_ORIGIN,
   MAX_OFFCHAIN_MESSAGE_BYTES, RecentContacts, SavedContacts, TransactionRequest,
 } from "./settings-and-request-policy.js";
 import { Mutex } from "../vendor/concurrency.js";
@@ -55,6 +57,7 @@ import { assertImportableAccount } from "../wallet-policy.js";
 // Recovered subsystem: WalletService. 
 class WalletService {
   static #walletMutationMutex = new Mutex();
+  static #signingPolicyMutex = new Mutex();
   static #accountSelectionRevision = 0;
   static #passphrases = new PassphraseSession();
   static #passphrasePopup = new PassphrasePopup();
@@ -138,7 +141,7 @@ class WalletService {
       }
       await ApprovalWindowManager.updateIcon(false);
       WalletMetrics.recordWalletAdded({ type: "mnemonic", address });
-      return {};
+      return { address };
     } finally {
       privateKey.fill(0);
     }
@@ -155,6 +158,50 @@ class WalletService {
         browser: extensionBrowser, messenger: RuntimeMessenger, isExtensionPage, address, signal,
       }),
     }, account, operation, options);
+  }
+
+  static async verifyBiometricSigning(enable = false) {
+    const result = await ApprovalWindowManager.runPasskeyPopup({ verify: true });
+    if (!result.success || typeof result.prfOutput !== "string") {
+      throw new Error(result.error ?? "Biometric confirmation was cancelled.");
+    }
+    const secret = Encoding.unmarshalBase64(result.prfOutput);
+    try {
+      await WalletEncryption.verifyPasskeyAssertion(secret, enable);
+    } finally {
+      secret.fill(0);
+    }
+  }
+
+  static async signWithSoftwareSigner(account, operation, options, autoApproval) {
+    return this.#signingPolicyMutex.runExclusive(async () => {
+      if (autoApproval && !await this.isAutoApproveSessionCurrent(autoApproval)) {
+        throw new Error("The Auto Approve session ended. Review the request again.");
+      }
+      if ((await WalletEncryption.getPasskeySettings()).biometricSigning) {
+        await this.verifyBiometricSigning();
+      }
+      return this.withSoftwareSigner(account, operation, options);
+    });
+  }
+
+  static async setBiometricSigning({ enabled, password }) {
+    return this.#signingPolicyMutex.runExclusive(async () => {
+      await this.assertIsUnlocked();
+      if (enabled === true) {
+        if (!(await WalletEncryption.getPasskeySettings()).passkeyCredentialId) {
+          throw new Error("Set up Biometric Unlock first.");
+        }
+        await this.verifyBiometricSigning(true);
+      } else if (enabled === false && typeof password === "string") {
+        await WalletEncryption.verifyPassword(password);
+        await WalletEncryption.disableBiometricSigning();
+      } else {
+        throw new Error("Invalid Biometric Signing preference.");
+      }
+      await AutoApproveSessions.clear();
+      return {};
+    });
   }
 
   static signingPassphraseApproval(account) {
@@ -228,60 +275,44 @@ class WalletService {
       "orbmarkets.io": "orbAutoApprove"
     }[parseHostname(origin)];
   }
-  static async getAutoApproveSettings(origin, sender) {
-    if (sender.frameId !== 0) return {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
-    if (!origin.startsWith("https://")) return {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
-    const settings = await AutoApproveSettings.get(),
-      configKey = this.getAutoApproveConfigKey(origin);
-    if (!configKey) return {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
-    const enabled = settings[configKey];
+  static async getAutoApproveContext(origin, sender, address) {
+    if (sender.frameId !== 0 || !origin.startsWith("https://")) return;
+    const key = this.getAutoApproveConfigKey(origin);
+    if (!key) return;
+    const [settings, passkey, { state }] = await Promise.all([
+      AutoApproveSettings.get(), WalletEncryption.getPasskeySettings(), this.getWalletState({}),
+    ]);
+    if (!settings[key] || passkey.biometricSigning || state !== WalletState.UNLOCKED ||
+        !await this.isSelectedSigner(address)) return;
+    const minutes = settings.sessionMinutes;
+    const { revision, active } = await AutoApproveSessions.status(origin, address, minutes);
     return {
-      shouldAutoApprove: enabled,
-      shouldNotify: enabled && settings.autoApproveNotifications
+      origin, address, minutes, revision, active, perTxUsd: settings.perTxUsd, dailyUsd: settings.dailyUsd,
+      shouldNotify: settings.autoApproveNotifications,
     };
   }
-  static async getAutoApproveSettingsForTransactions(origin, sender, transactions, signerAddress) {
-    const decision = await this.getAutoApproveSettings(origin, sender);
-    if (!decision.shouldAutoApprove) return decision;
-    if (transactions.some(u => isDurableNonce(u))) return {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
-    if (!(await this.isSelectedSigner(signerAddress))) return {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
-    const {
-        perTxUsd: spendingLimit
-      } = await AutoApproveSettings.get(),
-      [withinLimit, malicious] = await Promise.all([spendingLimit === null || TransactionSpendingLimit.isWithinLimit(transactions, signerAddress, spendingLimit), AutomaticApprovalRisk.isMalicious(origin, transactions, signerAddress)]);
-    return malicious && (await this.turnOffAutoApproveAfterMalicious(origin)), withinLimit && !malicious ? decision : {
-      shouldAutoApprove: !1,
-      shouldNotify: !1
-    };
+
+  static async isAutoApproveSessionCurrent(approval, requireActive = true) {
+    const current = await this.getAutoApproveContext(approval.origin, { frameId: 0 }, approval.address);
+    return !!current && (!requireActive || current.active) && current.revision === approval.revision &&
+      current.minutes === approval.minutes && current.perTxUsd === approval.perTxUsd && current.dailyUsd === approval.dailyUsd;
   }
-  static async turnOffAutoApproveAfterMalicious(origin) {
-    const configKey = this.getAutoApproveConfigKey(origin);
-    if (configKey) try {
-      await this.setAutoApproveConfig({
-        [configKey]: !1
-      }), await this.sendNotification({
-        title: "Auto Approve turned off",
-        description: `A request from ${parseHostname(origin)} was flagged as malicious. Review it before approving.`
-      });
-    } catch (r) {
-      console.error("Failed to turn off auto-approve or notify after a flagged request from", origin, r);
+
+  static async getAutoApproveSettingsForTransactions(origin, sender, transactions, address) {
+    if (transactions.some(isDurableNonce)) return { mode: "manual" };
+    const context = await this.getAutoApproveContext(origin, sender, address);
+    if (!context) return { mode: "manual" };
+    const [amount, verdict] = await Promise.all([
+      TransactionSpendingLimit.estimateOutflow(transactions, address),
+      AutomaticApprovalRisk.verdict(origin, transactions, address),
+    ]);
+    if (amount === null || verdict !== "clear" || !await this.isAutoApproveSessionCurrent(context, false)) {
+      return { mode: "manual" };
     }
+    const assessment = await AutoApproveSessions.assess({ ...context, amount });
+    return { ...context, ...assessment, amount };
   }
+
   static shouldAutoConnect(origin, sender) {
     return isAutoApproveOrigin(origin) && sender.frameId === 0;
   }
@@ -330,6 +361,10 @@ class WalletService {
     };
   }
   static async import(request) {
+    return this.#walletMutationMutex.runExclusive(() => this.importAccount(request));
+  }
+
+  static async importAccount(request) {
     assertImportableAccount(request?.type);
     if ("address" in request && !isAddress(request.address)) throw new Error("Invalid account address");
     if (request.type === "mnemonic" && (request.derivationType !== undefined || request.passphrase !== undefined)) {
@@ -354,7 +389,8 @@ class WalletService {
     else await this.assertIsUnlocked();
     await ApprovalWindowManager.updateIcon(false);
 
-    const { type, label, source } = request;
+    const { type, source } = request;
+    const label = source === "jupiter_sync" ? await this.#uniqueSyncLabel(request.label) : request.label;
     let record;
     switch (type) {
       case "ledger":
@@ -391,7 +427,16 @@ class WalletService {
     }
     await EncryptedAccountStore.append(record);
     WalletMetrics.recordWalletAdded({ type, address: record.address, source });
-    return {};
+    return { address: record.address };
+  }
+
+  static async #uniqueSyncLabel(label) {
+    const proposed = walletNameError(label) ? "Synced Wallet" : label.trim();
+    const names = new Set((await EncryptedAccountStore.list()).map(account => walletNameKey(account.label)));
+    let index = 0;
+    let candidate = proposed;
+    while (names.has(walletNameKey(candidate))) candidate = indexedWalletLabel(proposed, ++index);
+    return candidate;
   }
 
   static async #deriveExistingMnemonicAccount({ mfp, label, customDerivationPath }) {
@@ -482,6 +527,7 @@ class WalletService {
     await WalletEncryption.verifyPassword(request.password);
     const result = await ApprovalWindowManager.runPasskeyPopup();
     if (!result.success) return result;
+    await WalletEncryption.verifyPassword(request.password);
     const prfOutput = Encoding.unmarshalBase64(result.prfOutput);
     try {
       await WalletEncryption.enablePasskey({
@@ -527,11 +573,13 @@ class WalletService {
     return {};
   }
   static async lock(_request) {
+    ApprovalWindowManager.cancelPendingPasskeyPopup();
     this.#passphrases.clear();
     await Promise.all([
       WalletEncryption.lock(),
       TriggerAuthTokenStore.clearAll(),
-      TriggerVaultRegistrationStore.clearAll()
+      TriggerVaultRegistrationStore.clearAll(),
+      AutoApproveSessions.clear(),
     ]);
     await ApprovalWindowManager.updateIcon(true);
     ApprovalWindowManager.notifyWalletLockStateChanged();
@@ -549,17 +597,25 @@ class WalletService {
     }
     const alreadyConnected = await ConnectedSites.validate(hostname ?? "") && sender.frameId === 0;
     if (!alreadyConnected && request.silent) return { accounts: [] };
+    let approvedAddress;
     if (!alreadyConnected && !this.shouldAutoConnect(request.origin, sender)) {
-      const { isApproved } = await ApprovalWindowManager.promptForUserApproval({
+      const { selectedAddress } = await this.getAccounts({});
+      if (!selectedAddress) throw new Error("No wallet selected");
+      const { isApproved, address } = await ApprovalWindowManager.promptForUserApproval({
         requestId: crypto.randomUUID(),
         origin: request.origin,
-        path: WalletRoute.APPROVE_CONNECT
+        path: WalletRoute.APPROVE_CONNECT,
+        account: selectedAddress,
       });
-      if (!isApproved) throw new Error("User rejected the connection");
+      if (!isApproved || !address) throw new Error("User rejected the connection");
+      approvedAddress = address;
     }
     const [{ accounts }, { selectedAccountIdx }] = await Promise.all([this.listAccounts(), WalletSettings.get()]);
     const standardAccounts = accounts.map(account => this.toWalletStandardAccount(account, disableHardwareSignMessage));
     const selectedAccount = standardAccounts[selectedAccountIdx];
+    if (!selectedAccount || approvedAddress && approvedAddress !== selectedAccount.address) {
+      throw new Error("The selected wallet changed. Review the connection again.");
+    }
     const screening = AddressScreening.screen([selectedAccount.address]);
     if (!request.silent) {
       await this.assertSignerNotFlagged(request.origin, screening);
@@ -649,10 +705,13 @@ class WalletService {
         ...(type === "keystone" && { mfp: account.mfp }),
         ...(type === "trezor" && { devicePrepared: request.devicePrepared }),
       });
-      const { isApproved, signatures, viewMode, lastValidBlockHeight } = await ApprovalWindowManager.promptForUserApproval({
+      const { isApproved, signatures, viewMode, lastValidBlockHeight, v1Unsupported } = await ApprovalWindowManager.promptForUserApproval({
         ...approval,
         forcePopup: request.forcePopup ?? false,
       });
+      if (v1Unsupported && sanitizedRequest.some(({ version }) => version === 1)) {
+        throw new UnsupportedTransactionVersionError();
+      }
       if (!isApproved || !signatures) throw new Error(SIGNING_REJECTED);
       await this.assertSignerNotFlagged(request.origin, screening);
       await recordSignatures(signatures, viewMode, request.refreshBlockhash);
@@ -661,40 +720,55 @@ class WalletService {
 
     if (account.type !== "standalone" && account.type !== "mnemonic") return;
 
-    await PendingTransactions.register(requestId, pending);
-    const requiresPassphrase = account.requiresPassphrase && !this.#passphrases.has(account.address);
-    const { shouldAutoApprove, shouldNotify } = request.skipApproval || requiresPassphrase
-      ? { shouldAutoApprove: false, shouldNotify: false }
-      : await this.getAutoApproveSettingsForTransactions(request.origin, sender, request.transactions, request.signerAddress);
-
+    const needsPassphrase = account.requiresPassphrase && !this.#passphrases.has(account.address);
+    const decision = request.skipApproval || needsPassphrase ? { mode: "manual" }
+      : await this.getAutoApproveSettingsForTransactions(request.origin, sender, request.transactions, account.address);
+    const automatic = decision.mode === "session";
     let viewMode;
-    if (request.skipApproval || shouldAutoApprove) {
-      const { state } = await this.getWalletState({});
-      if (state === WalletState.LOCKED) {
-        const { isApproved } = await ApprovalWindowManager.promptForUserApproval({ ...approval, path: WalletRoute.UNLOCK });
-        if (!isApproved) throw new Error("Wallet is locked");
+    let signedTransactions;
+    try {
+      if (request.skipApproval) {
+        const { state } = await this.getWalletState({});
+        if (state === WalletState.LOCKED) {
+          const { isApproved } = await ApprovalWindowManager.promptForUserApproval({ ...approval, path: WalletRoute.UNLOCK });
+          if (!isApproved) throw new Error("Wallet is locked");
+        }
+      } else if (!automatic) {
+        await PendingTransactions.register(requestId, {
+          ...pending, ...(decision.mode === "offer" && { autoApproveSessionMinutes: decision.minutes }),
+        });
+        const confirmation = await ApprovalWindowManager.promptForUserApproval({
+          ...approval, validate: this.signingPassphraseApproval(account),
+        });
+        if (!confirmation.isApproved) throw new Error(SIGNING_REJECTED);
+        viewMode = confirmation.viewMode;
       }
-    } else {
-      const decision = await ApprovalWindowManager.promptForUserApproval({
-        ...approval,
-        validate: this.signingPassphraseApproval(account),
-      });
-      if (!decision.isApproved) throw new Error(SIGNING_REJECTED);
-      viewMode = decision.viewMode;
+      await this.assertSignerNotFlagged(request.origin, screening);
+      signedTransactions = await this.signWithSoftwareSigner(
+        account, signer => Promise.all(request.transactions.map(transaction => signer.signTransaction(transaction))),
+        { passphrase: request.signingPassphrase }, automatic ? decision : undefined,
+      );
+    } catch (error) {
+      if (decision.reservation) {
+        await AutoApproveSessions.release(decision.reservation).catch(releaseError => {
+          console.error("Could not release Auto Approve spending reservation", releaseError);
+        });
+      }
+      throw error;
     }
 
-    await this.assertSignerNotFlagged(request.origin, screening);
-    const signedTransactions = await this.withSoftwareSigner(
-      account,
-      signer => Promise.all(request.transactions.map(transaction => signer.signTransaction(transaction))),
-      { passphrase: request.signingPassphrase },
-    );
+    if (decision.mode === "offer") {
+      try {
+        if (await this.isAutoApproveSessionCurrent(decision, false)) {
+          await AutoApproveSessions.assess({ ...decision, start: true });
+        }
+      } catch (error) {
+        console.error("Could not start Auto Approve session", error);
+      }
+    }
     await recordSignatures(signedTransactions, viewMode);
-    if (shouldAutoApprove && shouldNotify) {
-      this.sendNotification({
-        title: "Transaction Signed",
-        description: `Transaction signed successfully on ${request.origin}.`,
-      });
+    if (automatic && decision.shouldNotify) {
+      this.sendNotification({ title: "Transaction Signed", description: "Transaction signed successfully on " + request.origin + "." });
     }
     return { signedTransactions };
   }
@@ -757,19 +831,18 @@ class WalletService {
       case "mnemonic": {
         await PendingMessages.register(requestId, { ...pending, siwsMismatch });
         const needsPassphrase = account.requiresPassphrase && !this.#passphrases.has(account.address);
-        const { shouldAutoApprove, shouldNotify } = request.skipApproval || needsPassphrase
-          ? { shouldAutoApprove: false, shouldNotify: false }
-          : await this.getAutoApproveSettings(origin, sender);
-        const selectedSigner = await this.isSelectedSigner(signerAddress);
+        const session = request.skipApproval || needsPassphrase || siwsMismatch
+          ? undefined : await this.getAutoApproveContext(origin, sender, signerAddress);
+        const autoApprove = session?.active === true;
 
         let viewMode;
-        if (request.skipApproval || (shouldAutoApprove && !siwsMismatch && selectedSigner)) {
+        if (request.skipApproval) {
           const { state } = await this.getWalletState({});
           if (state === WalletState.LOCKED) {
             const { isApproved } = await ApprovalWindowManager.promptForUserApproval({ ...approval, path: WalletRoute.UNLOCK });
             if (!isApproved) throw new Error("Wallet is locked");
           }
-        } else {
+        } else if (!autoApprove) {
           const decision = await ApprovalWindowManager.promptForUserApproval({
             ...approval, validate: this.signingPassphraseApproval(account),
           });
@@ -778,13 +851,13 @@ class WalletService {
         }
 
         await this.assertSignerNotFlagged(origin, screening);
-        const signatures = await this.withSoftwareSigner(
+        const signatures = await this.signWithSoftwareSigner(
           account,
           signer => Promise.all(messages.map(message => signer.signMessage(message))),
-          { passphrase: request.signingPassphrase },
+          { passphrase: request.signingPassphrase }, autoApprove ? session : undefined,
         );
         recordMessages(signatures, viewMode);
-        if (shouldNotify) {
+        if (autoApprove && session.shouldNotify) {
           this.sendNotification({
             title: "Message Signed",
             description: `Message signed successfully on ${origin}.`,
@@ -909,21 +982,13 @@ class WalletService {
           additionalRequiredSigners, siwsMismatch,
         });
         const needsPassphrase = account.requiresPassphrase && !this.#passphrases.has(account.address);
-        const { shouldAutoApprove, shouldNotify } = needsPassphrase
-          ? { shouldAutoApprove: false, shouldNotify: false }
-          : await this.getAutoApproveSettings(request.origin, sender);
-        const autoApprove = additionalRequiredSigners.length === 0 && shouldAutoApprove && !siwsMismatch
-          && await this.isSelectedSigner(request.signerAddress);
+        const session = needsPassphrase || siwsMismatch || additionalRequiredSigners.length
+          ? undefined : await this.getAutoApproveContext(request.origin, sender, account.address);
+        const autoApprove = session?.active === true;
 
         const approval = { requestId, origin: request.origin };
         let viewMode;
-        if (autoApprove) {
-          const { state } = await this.getWalletState({});
-          if (state === WalletState.LOCKED) {
-            const { isApproved } = await ApprovalWindowManager.promptForUserApproval({ ...approval, path: WalletRoute.UNLOCK });
-            if (!isApproved) throw new Error("Wallet is locked");
-          }
-        } else {
+        if (!autoApprove) {
           const decision = await ApprovalWindowManager.promptForUserApproval({
             ...approval, path: WalletRoute.APPROVE_MESSAGE, validate: this.signingPassphraseApproval(account),
           });
@@ -932,7 +997,9 @@ class WalletService {
         }
 
         await this.assertSignerNotFlagged(request.origin, screening);
-        const signature = await this.withSoftwareSigner(account, signer => signer.signMessage(signedOffchainMessage));
+        const signature = await this.signWithSoftwareSigner(
+          account, signer => signer.signMessage(signedOffchainMessage), undefined, autoApprove ? session : undefined,
+        );
         this.assertValidOffchainSignature(
           Encoding.unmarshalBase64(signature), content, signerKey, "The signing account produced an invalid off-chain message signature",
         );
@@ -940,7 +1007,7 @@ class WalletService {
           origin: request.origin, walletType: account.type, signerAddress: account.address,
           message: request.message, viewMode,
         });
-        if (autoApprove && shouldNotify) {
+        if (autoApprove && session.shouldNotify) {
           this.sendNotification({
             title: "Message Signed",
             description: `Message signed successfully on ${request.origin}.`,
@@ -1026,6 +1093,8 @@ class WalletService {
           if (selectedIndex === -1) throw new Error("Failed to find account");
 
           const { previous } = await WalletSettings.update({ selectedAccountIdx: selectedIndex });
+          ApprovalWindowManager.selectionChanged(request.address, request.approvalId);
+          if (request.followSelected === true) void ApprovalWindowManager.notifyAccountListChanged(request.address);
           const previousAccount = accounts.at(previous.selectedAccountIdx);
           const selected = this.toWalletStandardAccount(accounts[selectedIndex], false);
           const jupiterAccounts = accounts.map(account => this.toWalletStandardAccount(account, true));
@@ -1200,6 +1269,7 @@ class WalletService {
         previous: previous,
         current: current
       } = await AutoApproveSettings.update(changes);
+    if (Object.keys(changes).some(key => previous[key] !== current[key])) await AutoApproveSessions.clear();
     return Object.keys(changes).some(a => previous[a] !== current[a]) && WalletMetrics.sendEvent(walletEvents.AUTO_APPROVE_CHANGED, {
       previous: {
         jupiter_auto_approve: previous.jupiterAutoApprove,
@@ -1235,6 +1305,7 @@ class WalletService {
   static async removeConnectedApps(request) {
     if (request.domains === "__ALL__") await ConnectedSites.reset();
     else await ConnectedSites.delete(request.domains);
+    await AutoApproveSessions.clear();
     return {};
   }
   static async trezorGetAddresses(request) {
@@ -1250,54 +1321,41 @@ class WalletService {
     return AutoLockAlarm.reset();
   }
   static async updatePassword({ oldPassword, newPassword }) {
-    await this.assertIsUnlocked();
-    await WalletEncryption.verifyPassword(oldPassword);
-
-    const decrypted = [];
-    const accounts = await EncryptedAccountStore.list();
-    for (const account of accounts) {
-      if (account.type === "standalone") {
-        const privateKey = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.privateKey));
-        decrypted.push({ type: "standalone", address: account.address, privateKey });
-      } else if (account.type === "mnemonic") {
-        const privateKey = account.requiresPassphrase ? undefined
-          : await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.privateKey));
-        const mnemonic = getUtf8Decoder().decode(await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.mnemonic)));
-        decrypted.push({ type: "mnemonic", address: account.address, privateKey, mnemonic });
-      }
-    }
-
-    await WalletEncryption.reset(newPassword);
-    for (const account of decrypted) {
-      if (account.type === "standalone") {
-        const privateKey = Encoding.marshalBase64(await WalletEncryption.encrypt(account.privateKey));
-        await EncryptedAccountStore.update(account.address, { privateKey });
-      } else if (account.type === "mnemonic") {
-        await EncryptedAccountStore.update(account.address, {
-          ...(account.privateKey && { privateKey: Encoding.marshalBase64(await WalletEncryption.encrypt(account.privateKey)) }),
-          mnemonic: Encoding.marshalBase64(await WalletEncryption.encrypt(getUtf8Encoder().encode(account.mnemonic))),
-        });
-      }
-    }
-    const { wasEnabled } = await WalletEncryption.disablePasskey();
-    WalletMetrics.sendEvent(walletEvents.PASSWORD_CHANGED, {});
-    if (wasEnabled) WalletMetrics.sendEvent(walletEvents.BIOMETRIC_CHANGED, { enabled: false, source: "password_change" });
+    return this.#walletMutationMutex.runExclusive(async () => {
+      const { wasEnabled } = await WalletEncryption.rotatePassword(oldPassword, newPassword);
+      this.#passphrases.clear();
+      await AutoApproveSessions.clear();
+      WalletMetrics.sendEvent(walletEvents.PASSWORD_CHANGED, {});
+      if (wasEnabled) WalletMetrics.sendEvent(walletEvents.BIOMETRIC_CHANGED, { enabled: false, source: "password_change" });
+      return {};
+    });
   }
 
-  static async factoryReset(_request) {
-    this.#passphrases.clear();
-    await EncryptedAccountStore.reset();
-    await Promise.all([
-      this.lock({}),
-      WalletEncryption.resetHash(), WalletEncryption.clearWrappedKey(),
-      ConnectedSites.reset(), WalletSettings.reset(),
-      SavedContacts.reset(), RecentContacts.reset(), SearchHistory.reset(),
-      AutoEarnSettings.reset(), AutoApproveSettings.reset(), AccountBalanceCache.reset(),
-      AutoEarnAlarm.reset(), ApprovalWindowManager.updateIcon(false),
-    ]);
-    return {};
+  static async factoryReset({ password, confirmation } = {}) {
+    return this.#walletMutationMutex.runExclusive(async () => {
+      const { state } = await this.getWalletState({});
+      if (state === WalletState.UNLOCKED || password !== undefined || confirmation !== undefined) {
+        if (confirmation !== WALLET_RESET_CONFIRMATION || typeof password !== "string") {
+          throw new Error("Type the confirmation phrase and enter your password.");
+        }
+        await WalletEncryption.verifyPassword(password);
+      } else if (state !== WalletState.LOCKED) {
+        throw new Error("No wallet to reset");
+      }
+      this.#passphrases.clear();
+      await this.lock({});
+      await EncryptedAccountStore.reset();
+      await Promise.all([
+        WalletEncryption.resetHash(), WalletEncryption.clearWrappedKey(),
+        ConnectedSites.reset(), WalletSettings.reset(),
+        SavedContacts.reset(), RecentContacts.reset(), SearchHistory.reset(),
+        AutoEarnSettings.reset(), AutoApproveSettings.reset(), AutoApproveSessions.clear({ resetSpending: true }),
+        AccountBalanceCache.reset(), AutoEarnAlarm.reset(), ApprovalWindowManager.updateIcon(false),
+      ]);
+      void ApprovalWindowManager.notifyAccountListChanged();
+      return {};
+    });
   }
-
   static async listSavedContacts() {
     await this.assertIsInitialised();
     return { contacts: await SavedContacts.list() };
@@ -1490,11 +1548,14 @@ class WalletService {
       console.error("Auto earn order failed", token.id, order.error);
       return;
     }
-    const signedTransaction = await signer.signTransaction(order.transaction),
-      execution = await JupiterSwapApi.postExecute({
-        requestId: order.requestId,
-        signedTransaction: signedTransaction
-      }, JupiterSwapApi.autoEarnHeader);
+    const signedTransaction = await this.#signingPolicyMutex.runExclusive(async () => {
+      const [{ state }, { biometricSigning }] = await Promise.all([
+        this.getWalletState({}), WalletEncryption.getPasskeySettings(),
+      ]);
+      if (biometricSigning || state !== WalletState.UNLOCKED) throw new Error("Automatic signing is unavailable");
+      return signer.signTransaction(order.transaction);
+    });
+    const execution = await JupiterSwapApi.postExecute({ requestId: order.requestId, signedTransaction }, JupiterSwapApi.autoEarnHeader);
     if (execution.code !== 0) {
       console.error("Auto earn execute failed", token.id, execution);
       return;
@@ -1507,7 +1568,8 @@ class WalletService {
   static async runAutoEarnDeposits() {
     try {
       const { state } = await this.getWalletState({});
-      if (state !== WalletState.UNLOCKED || (await AutoEarnSettings.list()).length === 0) return;
+      if (state !== WalletState.UNLOCKED || (await WalletEncryption.getPasskeySettings()).biometricSigning ||
+          (await AutoEarnSettings.list()).length === 0) return;
       const markets = new Map((await WalletApi.getLendMarkets()).map(market => [market.mint, market]));
       const accounts = (await EncryptedAccountStore.list()).filter(account =>
         !account.requiresPassphrase && (account.type === "mnemonic" || account.type === "standalone"));
@@ -1535,7 +1597,12 @@ class WalletService {
           }
 
           const privateKey = await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.privateKey));
-          const signer = await SoftwareSigner.fromPrivateKey(privateKey);
+          let signer;
+          try {
+            signer = await SoftwareSigner.fromPrivateKey(privateKey);
+          } finally {
+            privateKey.fill(0);
+          }
           for (const deposit of deposits) {
             try {
               await this.depositToken(signer, account.address, account.label, deposit, markets.get(deposit.id).receiptMint);

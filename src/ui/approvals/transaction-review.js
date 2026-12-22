@@ -24,7 +24,8 @@ export function createTransactionReview({
   isAutoApproveHost, isDurableNonce, isExtensionUrl,
   summarizeSimulation, summarizeTransactionChanges, useModal, useQuery, useSearchParams, useSiteScan,
 }) {
-  function balanceChangeRow(change) {
+  function balanceChangeRow(change, tokenFindings) {
+    const risk = () => tokenFindings().get(change.id);
     const icon = createComponent(TokenIcon, { src: change.icon });
     const address = change.name ? createComponent(AddressLabel, {
       address: change.id, class: "text-sm leading-none text-zinc-400",
@@ -44,6 +45,8 @@ export function createTransactionReview({
             <div class="truncate leading-none font-semibold">${change.name}</div>
             ${legacyView(address)}
           </div>` : html`<div class="min-w-0 truncate font-semibold">${change.symbol}</div>`}
+        ${risk() ? html`<span class="shrink-0 rounded bg-yellow-900/15 px-1 py-0.5 text-xs leading-none ${risk() === "MALICIOUS"
+          ? "text-red-400" : "text-yellow-400"}" title=${risk() === "MALICIOUS" ? "Flagged as malicious" : "Token risk warning"}>Flagged</span>` : nothing}
         <div class="flex-1"></div>
         <div class="flex flex-col items-end gap-0.5">
           <div class="leading-none font-medium ${amountColor}">${legacyView(amount)}</div>
@@ -53,14 +56,14 @@ export function createTransactionReview({
     `;
   }
 
-  function balanceRows(changes) {
+  function balanceRows(changes, tokenFindings) {
     return createComponent(For, {
       get each() { return changes(); },
-      children: balanceChangeRow,
+      children: change => balanceChangeRow(change, tokenFindings),
     });
   }
 
-  function perTransactionChanges(transactions, defaultOpen) {
+  function perTransactionChanges(transactions, defaultOpen, tokenFindings) {
     return createComponent(Collapsible, {
       defaultOpen,
       class: "rounded-xl bg-zinc-900 px-4 py-3",
@@ -90,7 +93,7 @@ export function createTransactionReview({
                   const net = transaction.net === undefined ? "—" : createComponent(FlexibleAmount, {
                     class: "font-normal", value: transaction.net, prefix: "$",
                   });
-                  const changes = balanceRows(() => transaction.changes);
+                  const changes = balanceRows(() => transaction.changes, tokenFindings);
                   return () => html`
                     <div>
                       <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
@@ -116,10 +119,21 @@ export function createTransactionReview({
     const { scan } = useSiteScan(() => ({
       site: origin(), tx: props.pendingTx.transactions, account: props.pendingTx.signerAddress, scanTrustedSites: true,
     }));
-    const malicious = createMemo(() => (scan.data?.verdict ?? scan.data?.result) === "MALICIOUS");
-    const warnings = createMemo(() => !malicious() && !isAutoApproveHost(origin()) && scan.data?.warnings?.length
-      ? scan.data.warnings
-      : undefined);
+    const malicious = createMemo(() => scan.data?.verdict === "MALICIOUS" || scan.data?.result === "MALICIOUS");
+    const findings = createMemo(() => Array.isArray(scan.data?.findings) ? scan.data.findings.filter(Boolean) : []);
+    const warningLines = createMemo(() => {
+      const messages = Array.isArray(scan.data?.warnings) ? scan.data.warnings : [];
+      const descriptions = findings().map(finding => finding.description);
+      return [...new Set([...messages, ...descriptions].filter(line => typeof line === "string" && line.trim()))];
+    });
+    const tokenFindings = createMemo(() => {
+      const byAddress = new Map();
+      for (const { address, severity } of findings()) {
+        if (typeof address !== "string" || !["MALICIOUS", "WARNING"].includes(severity)) continue;
+        if (byAddress.get(address) !== "MALICIOUS") byAddress.set(address, severity);
+      }
+      return byAddress;
+    });
     const usesDurableNonce = createMemo(() => props.pendingTx.transactions.some(transaction => isDurableNonce(transaction)));
     const simulation = useQuery(() => ({
       queryKey: ["simulate-txs", props.pendingTx.id],
@@ -162,19 +176,19 @@ export function createTransactionReview({
     });
     const threat = createMemo(() => malicious() ? RiskWarning({
       subject: "transaction", action: "approve this transaction",
-      get warnings() { return scan.data?.warnings; },
+      get warnings() { return warningLines(); },
       get reason() { return scan.data?.reason; },
     }) : nothing);
-    const hasWarnings = createMemo(() => Boolean(warnings()));
+    const hasWarnings = createMemo(() => !malicious() && (warningLines().length > 0 || scan.data?.verdict === "WARNING"));
     const advisory = createMemo(() => hasWarnings() ? RiskAdvisory({
-      get warnings() { return warnings(); },
+      get warnings() { return warningLines(); },
       get reason() { return scan.data?.reason; },
     }) : nothing);
 
-    const totalRows = balanceRows(balanceChanges);
+    const totalRows = balanceRows(balanceChanges, tokenFindings);
     const hasTransactionChanges = createMemo(() => Boolean(transactionChanges()));
     const individualChanges = createMemo(() => hasTransactionChanges()
-      ? perTransactionChanges(transactionChanges, !untrack(balanceChanges)) : nothing);
+      ? perTransactionChanges(transactionChanges, !untrack(balanceChanges), tokenFindings) : nothing);
 
     const fee = createMemo(() => summary()?.networkFee);
     const hasNetworkFee = createMemo(() => !summary()?.isGasless && Boolean(fee()));
@@ -243,6 +257,8 @@ export function createTransactionReview({
           </div>
         </div>
         <div class="flex flex-1 flex-col justify-end gap-3">
+          ${props.pendingTx.autoApproveSessionMinutes ? html`
+            <div class=${WARNING_CLASS}>Confirming starts a ${props.pendingTx.autoApproveSessionMinutes}-minute Auto Approve session for ${host()} and this wallet. Your spending limits apply.</div>` : nothing}
           ${usesDurableNonce() ? html`
             <div class=${WARNING_CLASS}>This transaction uses a durable nonce. Ensure you trust the dApp and understand the transaction details, as it may be a potential vector for threats.</div>`
             : nothing}

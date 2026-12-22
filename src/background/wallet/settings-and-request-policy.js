@@ -6,11 +6,13 @@ import { WalletSettings } from "./setup.js";
 import { SolanaTransaction } from "../approval/solana-transaction.js";
 import { parseHostname } from "../services/site-policy.js";
 import { createAutoApproveSettings } from "../storage/auto-approve-settings.js";
+import { createAutoApproveSessions } from "../storage/auto-approve-sessions.js";
 import { Mutex } from "../vendor/concurrency.js";
 import { createConnectedSites } from "../storage/connected-sites.js";
 import { createTransactionRequestPolicy } from "../approval/transaction-request.js";
 
 const AutoApproveSettings = createAutoApproveSettings(ExtensionStorage, Mutex, WalletSettings);
+const AutoApproveSessions = createAutoApproveSessions(ExtensionStorage, Mutex);
 const AutoEarnSettings = createAutoEarnSettings(ExtensionStorage, Mutex);
 const ConnectedSites = createConnectedSites(ExtensionStorage, Mutex, parseHostname);
 const { RecentContacts, SavedContacts } = createContactStores(ExtensionStorage, Mutex);
@@ -27,6 +29,6 @@ const JUPITER_ORIGIN = "https://jup.ag",
 
 export {
   AUTO_EARN_CONCURRENT_DEPOSITS, AUTO_EARN_MAX_RETRIES, AUTO_EARN_RETRY_DELAY_MS,
-  AutoApproveSettings, AutoEarnSettings, ConnectedSites, SearchHistory, JUPITER_ORIGIN,
+  AutoApproveSessions, AutoApproveSettings, AutoEarnSettings, ConnectedSites, SearchHistory, JUPITER_ORIGIN,
   MAX_OFFCHAIN_MESSAGE_BYTES, RecentContacts, SavedContacts, TransactionRequest,
 };

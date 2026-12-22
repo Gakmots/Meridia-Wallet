@@ -1,5 +1,6 @@
 import { Encoding } from "../../shared/solana-encoding.js";
 import { LEDGER_OFFCHAIN_UNSUPPORTED, decodeLedgerSignature, ledgerMessageMatches } from "../../shared/ledger-message.js";
+import { UnsupportedTransactionVersionError } from "../../shared/hardware-transaction-version.js";
 import { hardwareSolanaPath } from "./solana-path.js";
 
 const ADDRESS_MISMATCH_STATUS = "6a81";
@@ -32,7 +33,7 @@ class LedgerSignerMismatchError extends Error {
   }
 }
 
-export function createLedgerWallet({ manager, createSigner, action, messageVersion, isDeviceError, validator, transactions, checkVersions }) {
+export function createLedgerWallet({ manager, createSigner, action, messageVersion, isDeviceError, validator, transactions, checkVersions, verifySignature }) {
   return class LedgerWallet {
     static getDerivationPath(options) {
       return hardwareSolanaPath(options);
@@ -55,6 +56,10 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
     }
 
     static async getConnectedDevice() {
+      if (globalThis.navigator?.hid) {
+        const devices = await navigator.hid.getDevices();
+        if (!devices.some(device => device.vendorId === 0x2c97)) throw new LedgerDeviceNotConnectedError();
+      }
       const existing = manager.listConnectedDevices().at(0);
       if (existing) return existing;
 
@@ -109,7 +114,7 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
       });
     }
 
-    static async signTransaction(path, signerAddress, transaction) {
+    static async signTransaction(path, signerAddress, transaction, onProgress) {
       const validated = validator.validate(transaction, signerAddress);
       checkVersions([validated], "ledger");
       const { messageBytes, signatures } = validated;
@@ -118,15 +123,29 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
       return new Promise((resolve, reject) => {
         const request = observable.subscribe({
           next: state => {
+            if (state.status === "pending") {
+              onProgress?.(state.intermediateValue.requiredUserInteraction);
+              return;
+            }
+            this.unsubscribe(request);
             if (state.status === "error") {
-              this.unsubscribe(request);
               const error = state.error;
-              reject(isDeviceError(error) && error.errorCode === ADDRESS_MISMATCH_STATUS ? new LedgerSignerMismatchError(error) : error);
+              const status = isDeviceError(error) ? error.errorCode : this.describeError(error).code;
+              if (status === ADDRESS_MISMATCH_STATUS) reject(new LedgerSignerMismatchError(error));
+              else if (status === "6a80" && validated.version === 1) reject(new UnsupportedTransactionVersionError({ cause: error }));
+              else reject(error);
             } else if (state.status === "completed") {
-              this.unsubscribe(request);
-              resolve(transactions.marshalTransaction(messageBytes, { ...signatures, [signerAddress]: state.output }));
+              try {
+                verifySignature?.(state.output, messageBytes, signerAddress);
+                resolve(transactions.marshalTransaction(messageBytes, { ...signatures, [signerAddress]: state.output }));
+              } catch (error) {
+                reject(error);
+              }
+            } else {
+              reject(new Error("Ledger signing cancelled"));
             }
           },
+          error: reject,
         });
       });
     }
@@ -167,15 +186,11 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
       return this.supportsCanonicalOffchainMessage(version);
     }
 
-    static async assertAppConfig(onProgress, { offchainMessage } = {}) {
+    static async assertAppConfig(onProgress, { offchainMessage }) {
       const { blindSigningEnabled, version } = await this.getAppConfiguration(onProgress);
-      if (offchainMessage) {
-        if (!this.supportsCanonicalOffchainMessage(version)) throw new LedgerCanonicalOffchainMessageUnsupportedError();
-        const readable = offchainMessage.every(byte => byte === 10 || (byte >= 32 && byte <= 126));
-        if (!readable && !blindSigningEnabled) throw new LedgerBlindSigningRequiredError();
-      } else if (!blindSigningEnabled) {
-        throw new Error("Please enable blind signing on your Ledger device and try again.");
-      }
+      if (!this.supportsCanonicalOffchainMessage(version)) throw new LedgerCanonicalOffchainMessageUnsupportedError();
+      const readable = offchainMessage.every(byte => byte === 10 || (byte >= 32 && byte <= 126));
+      if (!readable && !blindSigningEnabled) throw new LedgerBlindSigningRequiredError();
     }
 
     static async getAppConfiguration(onProgress) {

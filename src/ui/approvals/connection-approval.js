@@ -81,7 +81,10 @@ export function createConnectionApproval({
     const { selectedAccount } = useWallet();
 
     function answer(isApproved) {
-      return WalletClient.approve({ id: requestId() || "", isApproved });
+      return WalletClient.approve({
+        id: requestId() || "", isApproved,
+        ...(isApproved && { address: selectedAccount()?.address }),
+      });
     }
 
     function Content() {

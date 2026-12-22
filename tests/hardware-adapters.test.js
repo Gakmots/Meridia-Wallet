@@ -5,6 +5,9 @@ import { ed25519 } from "../src/background/vendor/key-derivation.js";
 import { compileOffchainMessageV1Envelope } from "../src/shared/solana-kit.js";
 import { Encoding } from "../src/shared/solana-encoding.js";
 import { TrezorOcmsUnsupportedError } from "../src/shared/trezor-error.js";
+import { UnsupportedTransactionVersionError } from "../src/shared/hardware-transaction-version.js";
+import { deriveKeystoneAddresses } from "../src/ui/hardware/keystone-derivation.js";
+import { Actions, CryptoHDKey, CryptoMultiAccounts, KeystoneBuffer, QRHardwareCall, URDecoder } from "../src/ui/vendor/keystone.js";
 import { createKeystoneWallet } from "../src/ui/hardware/keystone-wallet.js";
 import {
   createLedgerWallet, LedgerCanonicalOffchainMessageUnsupportedError,
@@ -155,4 +158,72 @@ test("Keystone signs the refreshed transaction, preserves other signatures and r
     ["validate", 4, "account"], ["version", 0, "keystone"], ["connect", 120000], ["refresh"],
     ["validate", 9, "account"], ["version", 0, "keystone"], ["sign", "m/44'/501'/1'/0'", [9]],
   ]);
+});
+
+test("Keystone batches three paths, verifies returned origin paths and keeps order across chunks", async () => {
+  const paths = Array.from({ length: 5 }, (_, index) => "m/44'/501'/" + index + "'");
+  const fingerprint = KeystoneBuffer.from("01234567", "hex");
+  const calls = [];
+  let closed = false;
+  const transport = {
+    async connect() {
+      return {
+        async send(action, request) {
+          assert.equal(action, Actions.CMD_RESOLVE_UR);
+          const ur = URDecoder.decode(request);
+          const schemas = QRHardwareCall.fromCBOR(ur.cbor).getParams().getSchemas();
+          calls.push(schemas.length);
+          const keys = schemas.map(schema => {
+            const origin = schema.getKeypath();
+            const index = origin.getComponents().at(-1).getIndex();
+            return new CryptoHDKey({ isMaster: false, origin, key: KeystoneBuffer.alloc(32, index + 1) });
+          }).reverse();
+          const accounts = new CryptoMultiAccounts(fingerprint, keys);
+          return { payload: accounts.toUREncoder(Infinity).nextPart().toUpperCase() };
+        },
+        async close() { closed = true; },
+      };
+    },
+  };
+  const progress = [];
+  const accounts = await deriveKeystoneAddresses({ transport, SolanaApp: class {} }, paths, value => progress.push(value));
+  assert.deepEqual(calls, [3, 2]);
+  assert.deepEqual(progress, [60, 100]);
+  assert.ok(closed);
+  assert.deepEqual(accounts, paths.map((path, index) => ({
+    path, mfp: "01234567", address: Encoding.marshalBase58(new Uint8Array(32).fill(index + 1)),
+  })));
+});
+
+test("Ledger delegates transaction mode to the SDK and maps v1 format rejection without mapping v0 failures", async () => {
+  const interaction = "approve";
+  let version = 1;
+  let result = { status: "completed", output: new Uint8Array(64).fill(4) };
+  const progress = [];
+  const wallet = createLedgerWallet({
+    manager: { listConnectedDevices: () => [{ sessionId: "ledger" }] },
+    createSigner: () => ({
+      signTransaction(_path, message) {
+        assert.deepEqual(message, Uint8Array.of(1, 2, 3));
+        return { observable: observable(
+          { status: "pending", intermediateValue: { requiredUserInteraction: interaction } }, result,
+        ) };
+      },
+    }),
+    isDeviceError: error => error.errorCode !== undefined,
+    validator: { validate: () => ({ version, messageBytes: Uint8Array.of(1, 2, 3), signatures: {} }) },
+    checkVersions() {},
+    verifySignature: (signature, _message, signerAddress) => {
+      assert.equal(signature.length, 64);
+      assert.equal(signerAddress, "wallet");
+    },
+    transactions: { marshalTransaction: (_message, signatures) => signatures.wallet },
+  });
+  const sign = () => wallet.signTransaction("44'/501'", "wallet", "wire", value => progress.push(value));
+  assert.deepEqual(await sign(), result.output);
+  assert.deepEqual(progress, [interaction]);
+  result = { status: "error", error: { errorCode: "6a80" } };
+  await assert.rejects(sign(), UnsupportedTransactionVersionError);
+  version = 0;
+  await assert.rejects(sign(), error => error.errorCode === "6a80");
 });

@@ -1517,12 +1517,14 @@ test("Swap opens both token pickers and keeps tokens with missing or zero balanc
   assert.equal(main.querySelector("#asset-input"), null);
 });
 
-test("What's New shows the CSS rebuild and retains the previous release notes", async t => {
+test("What's New shows the security upgrade and retains earlier release notes", async t => {
   const { main } = await openWalletPage(t, "/settings/changelog", transport(settingsFixture));
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Both wallet stylesheets now build from maintained style modules/);
+  assert.match(latestChanges, /Verify Every Signature/);
+  const cssRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.24.0");
+  assert.match(cssRelease.parentElement.nextElementSibling.textContent, /Both wallet stylesheets now build from maintained style modules/);
   const previous = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.23.0");
   assert.ok(previous);
   const previousChanges = previous.parentElement.nextElementSibling.textContent;

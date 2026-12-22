@@ -1,4 +1,4 @@
-import { DEFAULT_AUTO_APPROVE_SETTINGS } from "../../shared/auto-approve-defaults.js";
+import { AUTO_APPROVE_SESSION_MINUTES, DEFAULT_AUTO_APPROVE_SETTINGS, isAutoApproveLimit } from "../../shared/auto-approve-defaults.js";
 
 export function createAutoApproveSettings(storage, Mutex, walletSettings) {
   const defaults = DEFAULT_AUTO_APPROVE_SETTINGS;
@@ -25,20 +25,34 @@ export function createAutoApproveSettings(storage, Mutex, walletSettings) {
       },
     });
 
+    static async #read() {
+      const stored = { ...defaults, ...(await this.#settings.getValue()) };
+      return {
+        ...stored,
+        perTxUsd: isAutoApproveLimit(stored.perTxUsd) ? stored.perTxUsd : defaults.perTxUsd,
+        dailyUsd: isAutoApproveLimit(stored.dailyUsd) ? stored.dailyUsd : defaults.dailyUsd,
+        sessionMinutes: AUTO_APPROVE_SESSION_MINUTES.includes(stored.sessionMinutes) ? stored.sessionMinutes : defaults.sessionMinutes,
+      };
+    }
+
     static async get() {
-      return this.#mutex.runExclusive(async () => ({
-        ...defaults,
-        ...(await this.#settings.getValue()),
-      }));
+      return this.#mutex.runExclusive(() => this.#read());
     }
 
     static async update(changes) {
       return this.#mutex.runExclusive(async () => {
-        const previous = { ...defaults, ...(await this.#settings.getValue()) };
-        const current = { ...previous, ...changes };
-        if (current.perTxUsd !== null && !(Number.isFinite(current.perTxUsd) && current.perTxUsd > 0)) {
-          throw new Error("Invalid auto-approve limit");
+        const previous = await this.#read();
+        for (const key of Object.keys(changes)) {
+          if (!Object.hasOwn(defaults, key)) throw new Error("Unknown Auto Approve setting");
+          if (typeof defaults[key] === "boolean" && typeof changes[key] !== "boolean") {
+            throw new Error("Invalid Auto Approve preference");
+          }
         }
+        const current = { ...previous, ...changes };
+        if (!isAutoApproveLimit(current.perTxUsd) || !isAutoApproveLimit(current.dailyUsd)) {
+          throw new Error("Invalid Auto Approve limit");
+        }
+        if (!AUTO_APPROVE_SESSION_MINUTES.includes(current.sessionMinutes)) throw new Error("Invalid Auto Approve session duration");
         await this.#settings.setValue(current);
         return { previous, current };
       });

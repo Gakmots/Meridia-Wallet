@@ -127,7 +127,7 @@ export function createWalletApi({ http, HttpError, isBlockhash }) {
 
     static async postExecuteTransfer(request) {
       return http.post(`${this.#endpoint}/v3/transfer`, {
-        json: request
+        json: request, retry: 0
       }).json();
     }
 

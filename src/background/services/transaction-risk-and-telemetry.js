@@ -104,7 +104,7 @@ const SCAN_TIMEOUT = 2000;
 const riskResults = { MALICIOUS: "malicious", NOT_MALICIOUS: "not_malicious", UNKNOWN: "unknown" };
 
 export class AutomaticApprovalRisk {
-  static async isMalicious(origin, transaction, account) {
+  static async verdict(origin, transaction, account) {
     const started = performance.now();
     try {
       const response = await WalletApi.scan({
@@ -113,11 +113,15 @@ export class AutomaticApprovalRisk {
       const { result, reason, warnings } = response;
       const outcome = result === "UNKNOWN" && warnings?.length ? "warning" : riskResults[result];
       this.recordOutcome(origin, outcome, started, reason);
-      return result === "MALICIOUS";
+      if (result === "MALICIOUS" || response.verdict === "MALICIOUS") return "malicious";
+      const hasFindings = Array.isArray(response.findings) && response.findings.some(finding =>
+        finding?.severity === "MALICIOUS" || finding?.severity === "WARNING");
+      return result === "NOT_MALICIOUS" && response.verdict !== "WARNING" && !warnings?.length && !hasFindings
+        ? "clear" : "unavailable";
     } catch (error) {
       console.error("Auto-approve scan guard: scan failed", error);
       this.recordOutcome(origin, error instanceof TimeoutError ? "timed_out" : "failed", started);
-      return false;
+      return "unavailable";
     }
   }
 

@@ -6,12 +6,12 @@ import { wellKnownTokens } from "../portfolio/token-constants.js";
 import { createComponent, createContext, createMemo, createSignal, useContext } from "../runtime/solid-reactivity.js";
 import { useQuery } from "../vendor/query.js";
 import { useSearchParams } from "../vendor/router.js";
+import { executeSignedTransaction, UncertainTransactionError } from "./execute-signed-transaction.js";
 import { isTransactionSigningCancelled } from "./trade-errors.js";
 
 const transferErrors = {
   [-7000]: "This transaction expired before it was sent. Please try again.",
   [-7005]: "This transaction expired before it was sent. Please try again.",
-  [-7006]: "This transaction may still go through. Check your activity before trying again.",
 };
 const generalSendError = "Send failed. Please try again.";
 const nativeToken = wellKnownTokens.SOL;
@@ -89,7 +89,9 @@ export function createSendProviders({
         const { transaction, requestId } = preview;
         const signedTransaction = await signWalletTransaction(account, transaction);
         signed = true;
-        const { code, signature } = await WalletApi.postExecuteTransfer({ requestId, signedTransaction });
+        const { code, signature } = await executeSignedTransaction(
+          body => WalletApi.postExecuteTransfer(body), { requestId, signedTransaction }, { uncertainCodes: [-7006] },
+        );
         if (code !== 0) {
           recordError(new Error(`Transfer execute failed with code ${code}`), { error: { type: "nft-send:execute", code: String(code) } });
           setExecuteError(transferErrors[code] ?? generalSendError);
@@ -110,7 +112,7 @@ export function createSendProviders({
         console.error("Failed to send NFT", error);
         if (isTransactionSigningCancelled(error)) return;
         recordError(error, { error: { type: "nft-send" } });
-        setExecuteError(generalSendError);
+        setExecuteError(error instanceof UncertainTransactionError ? error.message : generalSendError);
       } finally {
         setExecuting(false);
         if (signed) refreshPortfolio(sender, { affectsPositions: true, mints: [nativeToken.id] });
@@ -195,7 +197,9 @@ export function createSendProviders({
         const { transaction, requestId } = preview;
         const signedTransaction = await signWalletTransaction(account, transaction);
         signed = true;
-        const { code, signature } = await WalletApi.postExecuteTransfer({ requestId, signedTransaction });
+        const { code, signature } = await executeSignedTransaction(
+          body => WalletApi.postExecuteTransfer(body), { requestId, signedTransaction }, { uncertainCodes: [-7006] },
+        );
         if (code !== 0) {
           failedExecution = true;
           recordError(new Error(`Transfer execute failed with code ${code}`), { error: { type: "send:execute", code: String(code) } });
@@ -220,7 +224,7 @@ export function createSendProviders({
         console.error(error);
         if (isTransactionSigningCancelled(error)) return;
         recordError(error, { error: { type: "send" } });
-        setExecuteError(generalSendError);
+        setExecuteError(error instanceof UncertainTransactionError ? error.message : generalSendError);
       } finally {
         setExecuting(false);
         if (signed) refreshPortfolio(sender, { mints: [failedExecution ? nativeToken.id : mintId] });

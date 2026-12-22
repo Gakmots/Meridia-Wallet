@@ -107,6 +107,9 @@ export function createExtensionStorage(browser, Mutex) {
 
   return {
     defineItem,
+    async setLocalItems(values) {
+      await browser.storage.local.set(values);
+    },
     async getItem(key, options) {
       const [area, name] = locate(key);
       return (await read(area, name)) ?? options?.fallback ?? options?.defaultValue ?? null;

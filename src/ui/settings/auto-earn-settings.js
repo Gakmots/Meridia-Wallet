@@ -6,7 +6,7 @@ import { createAutoEarnTokenCard } from "./auto-earn-token.js";
 
 export function createAutoEarnSettings({
   PageHeader, NumberInput, TokenIcon, WalletClient, nativeToken, defaultReserveAmount, minimumReserve,
-  faqUrl, manageDepositsUrl, useAmounts, useBack, useQuery, useTokenPortfolio, useWallet, fetchLendMarkets,
+  faqUrl, manageDepositsUrl, useAmounts, useBack, useQuery, useSettings, useTokenPortfolio, useWallet, fetchLendMarkets,
 }) {
   const TokenCard = createAutoEarnTokenCard({ NumberInput, TokenIcon });
 
@@ -30,6 +30,8 @@ export function createAutoEarnSettings({
 
   function AutoEarnSettingsScreen() {
     const { selectedAccount } = useWallet();
+    const { settings } = useSettings();
+    const paused = () => settings.biometricSigning === true;
     const address = createMemo(() => selectedAccount()?.address);
     const config = useAutoEarnConfig(address);
     const portfolio = useTokenPortfolio();
@@ -100,7 +102,7 @@ export function createAutoEarnSettings({
       const { threshold, reserve } = errors(token);
       return Boolean(threshold || reserve);
     });
-    const saveDisabled = () => !riskAccepted() || !changed() || invalid();
+    const saveDisabled = () => paused() || !riskAccepted() || !changed() || invalid();
     async function save(event) {
       event.preventDefault();
       const walletAddress = address();
@@ -128,7 +130,7 @@ export function createAutoEarnSettings({
       await config.refetch();
     }
 
-    const rowTokens = createMemo(() => loading() || !eligible() ? [] : tokens());
+    const rowTokens = createMemo(() => paused() || loading() || !eligible() ? [] : tokens());
     const cards = createComponent(For, {
       get each() { return rowTokens(); },
       children: token => TokenCard({
@@ -156,6 +158,7 @@ export function createAutoEarnSettings({
       </div>`;
     }
     function marketChoices() {
+      if (paused()) return stateMessage("i-tabler:lock", "Auto Earn is paused while Verify Every Signature is enabled.");
       if (loading()) return html`<div class="space-y-2">${[1, 2, 3].map(() => html`<div class="h-16 animate-pulse rounded-xl bg-zinc-900"></div>`)}</div>`;
       if (!eligible()) return stateMessage("i-tabler:lock", "Auto Earn requires a software wallet without a BIP-39 passphrase.");
       if (!tokens().length) return stateMessage("i-tabler:arrows-down", "No tokens are currently supported for Auto Earn.");

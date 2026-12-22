@@ -65,7 +65,9 @@ export const MessageValidation = {
   },
 
   getSiwsMismatch(bytes, origin) {
-    const message = parseSignInMessage(new TextDecoder().decode(bytes).replace(/\r\n/g, "\n"));
+    const text = new TextDecoder().decode(bytes).replace(/\r\n/g, "\n");
+    // Normalize excess blank separators for claims checking while preserving the signed bytes.
+    const message = parseSignInMessage(text.replace(/\n{3,}(?=URI: )/g, "\n\n"));
     if (!message) return;
 
     const sender = parseUrl(origin);

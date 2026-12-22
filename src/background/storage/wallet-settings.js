@@ -9,7 +9,7 @@ export function createWalletSettings({
     selectedAccountIdx: 0,
     passwordSalt: createPasswordSalt(),
     showBalances: true,
-    lockDelayMinutes: 30,
+    lockDelayMinutes: 10,
     explorer: "solscan",
     phantomCompat: false,
     holdingsValueFilter: 0,
@@ -66,6 +66,17 @@ export function createWalletSettings({
     },
     async reset() {
       return mutex.runExclusive(async () => settings.setValue({ ...defaults, passwordSalt: createPasswordSalt() }));
+    },
+    async commitPasswordChange(passwordSalt, encryptedAccounts, passwordHash) {
+      return mutex.runExclusive(async () => {
+        const current = { ...defaults, ...await settings.getValue(), passwordSalt };
+        await storage.setLocalItems({
+          user_settings: current,
+          encrypted_keys: encryptedAccounts,
+          password_hash: passwordHash,
+          prf_wrapped_encryption_key: null,
+        });
+      });
     },
   };
 }

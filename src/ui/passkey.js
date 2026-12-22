@@ -14,19 +14,32 @@ status.textContent = "Waiting for biometrics...";
 panel.append(icon, status);
 root.append(panel);
 
-const requestId = new URLSearchParams(window.location.search).get("requestId") ?? "";
+const query = new URLSearchParams(window.location.search);
+const requestId = query.get("requestId") ?? "";
 
 function sendResult(result) {
   return extensionMessenger.sendMessage("passkeyPopupResult", { requestId, ...result });
 }
 
-async function registerPasskey() {
+async function runPasskeyPrompt() {
   if (!requestId) {
     await sendResult({ success: false, error: "Missing passkey parameters" });
     return;
   }
 
   try {
+    if (query.get("mode") === "verify") {
+      const { passkeyCredentialId, passkeyKdfSalt } = await extensionMessenger.sendMessage("getUserSettings", {});
+      if (!passkeyCredentialId || !passkeyKdfSalt) throw new Error("Set up Biometric Unlock first.");
+      status.textContent = "Confirm with biometrics...";
+      const secret = await WebAuthnPrf.evaluate(passkeyCredentialId, passkeyKdfSalt);
+      try {
+        await sendResult({ success: true, prfOutput: encodeBase64(secret) });
+      } finally {
+        secret.fill(0);
+      }
+      return;
+    }
     const credential = await WebAuthnPrf.register(step => {
       status.textContent = step === "registering" ? "Registering..." : "Verifying...";
     });
@@ -49,4 +62,4 @@ async function registerPasskey() {
   }
 }
 
-void registerPasskey();
+void runPasskeyPrompt();

@@ -13,6 +13,7 @@ export function createWalletSettingsState({ walletClient, defaults, supportsPass
     tickerDisabledSites: defaults.tickerDisabledSites,
     passkeyCredentialId: defaults.passkeyCredentialId,
     passkeyKdfSalt: defaults.passkeyKdfSalt,
+    biometricSigning: false,
     jupiterTelemetry: false,
   };
 

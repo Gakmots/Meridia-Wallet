@@ -82,6 +82,10 @@ export function createSettingsHome({
             status: preferenceStatus(biometricEnabled, biometricEnabled ? "Enabled" : biometricSupported ? "Disabled" : "Unsupported"),
             disabled: !biometricSupported && !biometricEnabled,
           },
+          {
+            title: "Verify Every Signature", icon: "i-tabler:fingerprint", activate: go(WalletRoute.SETTINGS_BIOMETRIC_SIGNING),
+            status: preferenceStatus(settings.biometricSigning === true),
+          },
           { title: "Change Password", icon: "i-tabler:password-user", activate: go(WalletRoute.SETTINGS_CHANGE_PASSWORD) },
           {
             title: "Auto Lock Time", icon: "i-tabler:lock-cog", activate: go(WalletRoute.SETTINGS_AUTO_LOCK),
@@ -91,6 +95,7 @@ export function createSettingsHome({
             title: "Connected Apps", icon: "i-tabler:layers-linked", activate: go(WalletRoute.SETTINGS_CONNECTED_APPS),
             status: connectedCount,
           },
+          { title: "Reset Wallet", icon: "i-tabler:trash", activate: go(WalletRoute.SETTINGS_RESET_WALLET) },
           { title: "Address Book", icon: "i-tabler:address-book", activate: go(WalletRoute.ADDRESS_BOOK) },
         ])}
         ${settingsSection("Support", [

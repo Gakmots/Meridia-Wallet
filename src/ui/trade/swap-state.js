@@ -188,8 +188,13 @@ export function createSwapState({
           onConfirm: () => resolve(true), onClose: () => resolve(false),
         });
       }),
+      getFallbackQuote: (account, original, details, headers) => api.getOrder({
+        inputMint: details.inputMint, outputMint: details.outputMint, amount: original.inAmount,
+        taker: account.address, maxSupportedTransactionVersion: 0,
+      }, undefined, headers),
       sign, execute: api.postExecute, report: payload => sendEvent(events.submitted, payload),
       showFailure: () => toast.show({ tone: "error", icon: node("i-tabler:alert-circle size-5 flex-none text-red-400"), message: "Swap failed. Please try again." }),
+      showUncertain: content => modal.alert({ title: "Swap Status Unknown", content }),
       handleError: () => false, invalidate, solMint: nativeMint,
       formatAmount: fromChainAmount, setReceipt, clearAmount: () => updateSearch({ amount: "" }),
     });

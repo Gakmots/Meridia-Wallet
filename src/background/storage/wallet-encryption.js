@@ -63,14 +63,47 @@ export function createWalletEncryption({ storage, Mutex, encoding, accountStore,
       });
     }
 
-    static async reset(password) {
+    static async rotatePassword(oldPassword, newPassword) {
       return this.#mutex.runExclusive(async () => {
+        if (typeof newPassword !== "string" || !newPassword) throw new Error("New password must not be empty.");
+        const cached = await this.#sessionKey.getValue();
+        if (!cached) throw new Error("Wallet locked during password change");
+        const settings = await walletSettings.get();
+        const previous = await PasswordCipher.fromPassword(oldPassword, encoding.unmarshalBase64(settings.passwordSalt));
+        await this.assertHashMatchesCachedKey(encoding.marshalBase64(await previous.hash()), cached);
         const salt = PasswordCipher.generateSalt();
-        await walletSettings.update({ passwordSalt: encoding.marshalBase64(salt) });
-        const cipher = await PasswordCipher.fromPassword(password, salt);
-        const hash = encoding.marshalBase64(await cipher.hash());
-        await this.#passwordHash.setValue(hash);
-        await this.#sessionKey.setValue(await cipher.toJson());
+        const next = await PasswordCipher.fromPassword(newPassword, salt);
+        const hash = encoding.marshalBase64(await next.hash());
+        const nextKey = await next.toJson();
+        const wasEnabled = !!await this.#passkey.getValue();
+        async function reEncrypt(ciphertext) {
+          const plaintext = await previous.decrypt(encoding.unmarshalBase64(ciphertext));
+          try {
+            return encoding.marshalBase64(await next.encrypt(plaintext));
+          } finally {
+            plaintext.fill(0);
+          }
+        }
+        await accountStore.rotateEncryption(async account => {
+          if (account.type === "standalone") return { ...account, privateKey: await reEncrypt(account.privateKey) };
+          if (account.type !== "mnemonic") return account;
+          return {
+            ...account,
+            mnemonic: await reEncrypt(account.mnemonic),
+            ...(account.requiresPassphrase ? {} : { privateKey: await reEncrypt(account.privateKey) }),
+          };
+        }, async accounts => {
+          // Clear the cached key before committing the local vault, so interruption cannot leave an obsolete key unlocked.
+          await this.#sessionKey.setValue(null);
+          try {
+            await walletSettings.commitPasswordChange(encoding.marshalBase64(salt), accounts, hash);
+          } catch (error) {
+            await this.#sessionKey.setValue(cached);
+            throw error;
+          }
+        });
+        await this.#sessionKey.setValue(nextKey);
+        return { wasEnabled };
       });
     }
 
@@ -112,7 +145,7 @@ export function createWalletEncryption({ storage, Mutex, encoding, accountStore,
         const plaintext = new TextEncoder().encode(JSON.stringify(storedKey));
         try {
           const wrappedKey = encoding.marshalBase64(await new PasswordCipher(key).encrypt(plaintext));
-          await this.#passkey.setValue({ credentialId, kdfSalt, wrappedKey });
+          await this.#passkey.setValue({ credentialId, kdfSalt, wrappedKey, biometricSigning: false });
         } finally {
           plaintext.fill(0);
         }
@@ -124,6 +157,7 @@ export function createWalletEncryption({ storage, Mutex, encoding, accountStore,
       return {
         passkeyCredentialId: record?.credentialId ?? null,
         passkeyKdfSalt: record?.kdfSalt ?? null,
+        biometricSigning: record?.biometricSigning === true,
       };
     }
 
@@ -136,19 +170,41 @@ export function createWalletEncryption({ storage, Mutex, encoding, accountStore,
       });
     }
 
-    static async unwrapFromPasskey(output) {
-      return this.#mutex.runExclusive(async () => {
-        const record = await this.#passkey.getValue();
+    static async #unwrapPasskey(record, output) {
         if (!record) throw new Error("No PRF passkey configured. Unlock with your wallet password.");
         const key = await derivePasskeyWrappingKey(output, record.kdfSalt);
         const plaintext = await new PasswordCipher(key).decrypt(encoding.unmarshalBase64(record.wrappedKey));
         try {
-          const storedKey = JSON.parse(new TextDecoder().decode(plaintext));
-          await this.verifyOrBackfillHash(await PasswordCipher.fromJson(storedKey));
-          await this.#sessionKey.setValue(storedKey);
+          return JSON.parse(new TextDecoder().decode(plaintext));
         } finally {
           plaintext.fill(0);
         }
+    }
+
+    static async verifyPasskeyAssertion(output, enableSigning = false) {
+      return this.#mutex.runExclusive(async () => {
+        const activeKey = await this.#sessionKey.getValue();
+        if (!activeKey) throw new Error("Wallet is locked");
+        const record = await this.#passkey.getValue();
+        const unlockedKey = await this.#unwrapPasskey(record, output);
+        const cipher = await PasswordCipher.fromJson(unlockedKey);
+        await this.assertHashMatchesCachedKey(encoding.marshalBase64(await cipher.hash()), activeKey);
+        if (enableSigning) await this.#passkey.setValue({ ...record, biometricSigning: true });
+      });
+    }
+
+    static async disableBiometricSigning() {
+      return this.#mutex.runExclusive(async () => {
+        const record = await this.#passkey.getValue();
+        if (record?.biometricSigning) await this.#passkey.setValue({ ...record, biometricSigning: false });
+      });
+    }
+
+    static async unwrapFromPasskey(output) {
+      return this.#mutex.runExclusive(async () => {
+        const storedKey = await this.#unwrapPasskey(await this.#passkey.getValue(), output);
+        await this.verifyOrBackfillHash(await PasswordCipher.fromJson(storedKey));
+        await this.#sessionKey.setValue(storedKey);
       });
     }
 

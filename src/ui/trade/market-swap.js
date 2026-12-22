@@ -1,3 +1,18 @@
+import { UNSUPPORTED_TRANSACTION_VERSION } from "../../shared/hardware-transaction-version.js";
+import { executeSignedTransaction, UncertainTransactionError } from "./execute-signed-transaction.js";
+
+const uncertainSwapCodes = [-1000, -1001, -2000, -2001];
+
+function protectsOriginalMinimum(original, fallback) {
+  if (!fallback?.transaction || !fallback.requestId ||
+      fallback.inAmount !== original.inAmount ||
+      fallback.inputMint !== original.inputMint || fallback.outputMint !== original.outputMint) return false;
+  const amounts = [original.otherAmountThreshold, fallback.otherAmountThreshold, fallback.outAmount];
+  if (!amounts.every(amount => typeof amount === "string" && /^[0-9]+$/.test(amount))) return false;
+  const [originalMinimum, fallbackMinimum, fallbackOutput] = amounts.map(BigInt);
+  return originalMinimum > 0n && fallbackMinimum >= originalMinimum && fallbackOutput >= fallbackMinimum;
+}
+
 function swapMetric({ outcome, signature, errorCode, inputMint, outputMint, uiAmount, inputPrice, source }) {
   const amountUsd = Number(uiAmount) * (inputPrice ?? 0);
   return {
@@ -22,28 +37,45 @@ function priceImpactWarning(quote) {
 export function createMarketSwapSubmit({
   getQuote, getAccount, isSubmitting, setSubmitting, setPolling,
   getSellAsset, getBuyAsset, getAmount, getSource, getHeaders,
-  confirmPriceImpact, sign, execute, report, showFailure, handleError, invalidate,
+  confirmPriceImpact, sign, execute, getFallbackQuote, report, showFailure, showUncertain, handleError, invalidate,
   solMint, formatAmount, setReceipt, clearAmount,
 }) {
   return async function submitMarketSwap() {
-    const quote = getQuote();
+    let quote = getQuote();
     const account = getAccount();
     if (isSubmitting() || !quote?.transaction || !quote.requestId || !account) return;
 
     setPolling(false);
     setSubmitting(true);
+    const sell = getSellAsset();
+    const buy = getBuyAsset();
+    const headers = getHeaders();
     const details = {
-      inputMint: getSellAsset()?.id ?? "", outputMint: getBuyAsset()?.id ?? "",
-      uiAmount: getAmount(), inputPrice: getSellAsset()?.price, source: getSource(),
+      inputMint: sell?.id ?? "", outputMint: buy?.id ?? "",
+      uiAmount: getAmount(), inputPrice: sell?.price, source: getSource(),
     };
     let phase = "sign";
 
     try {
       if (quote.priceImpact <= -50 && !await confirmPriceImpact(priceImpactWarning(quote))) return;
 
-      const signedTransaction = await sign(account, quote.transaction);
+      let signedTransaction;
+      try {
+        signedTransaction = await sign(account, quote.transaction);
+      } catch (error) {
+        if (error?.code !== UNSUPPORTED_TRANSACTION_VERSION || !getFallbackQuote) throw error;
+        const fallback = await getFallbackQuote(account, quote, details, headers);
+        if (!protectsOriginalMinimum(quote, fallback)) {
+          throw new Error("No compatible quote meets the original minimum output. Review a new quote.", { cause: error });
+        }
+        if (fallback.priceImpact <= -50 && !await confirmPriceImpact(priceImpactWarning(fallback))) return;
+        quote = fallback;
+        signedTransaction = await sign(account, quote.transaction);
+      }
       phase = "execute";
-      const reply = await execute({ requestId: quote.requestId, signedTransaction }, getHeaders());
+      const reply = await executeSignedTransaction(execute, { requestId: quote.requestId, signedTransaction }, {
+        headers, uncertainCodes: uncertainSwapCodes,
+      });
       if (reply.code !== 0) {
         phase = "failed";
         report(swapMetric({ ...details, outcome: "execute_failed", signature: reply.signature, errorCode: reply.code }));
@@ -53,8 +85,6 @@ export function createMarketSwapSubmit({
 
       report(swapMetric({ ...details, outcome: "success", signature: reply.signature ?? "" }));
       phase = "succeeded";
-      const sell = getSellAsset();
-      const buy = getBuyAsset();
       setReceipt({
         sellId: sell.id, sellSymbol: sell.symbol || sell.id.slice(0, 4), sellIcon: sell.icon,
         sellAmount: Number(formatAmount(reply.inputAmountResult ?? quote.inAmount, sell.decimals, sell.scaledUiMultiplier)),
@@ -70,8 +100,11 @@ export function createMarketSwapSubmit({
         return;
       }
       report(swapMetric({ ...details, outcome: phase === "sign" ? "sign_failed" : "execute_failed" }));
-      console.error(error);
-      if (!handleError(error)) showFailure();
+      if (error instanceof UncertainTransactionError && showUncertain) showUncertain(error.message);
+      else if (!handleError(error)) {
+        console.error(error);
+        showFailure();
+      }
     } finally {
       setSubmitting(false);
       if (phase !== "sign") {

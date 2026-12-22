@@ -23,7 +23,7 @@ export function createSwapApi(http) {
       return http.get("swap/v2/order/routers").json();
     },
     async postExecute(json, headers) {
-      return http.post("swap/v2/execute", { json, headers: { ...clientHeader, ...headers } }).json();
+      return http.post("swap/v2/execute", { json, retry: 0, headers: { ...clientHeader, ...headers } }).json();
     },
   };
 }

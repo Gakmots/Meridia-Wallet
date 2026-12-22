@@ -2,7 +2,7 @@ import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import {
   countLabelGraphemes, labelSegments, maxAddressLabelGraphemes, maxLabelCodeUnits,
-  maxWalletNameGraphemes, validateLabel,
+  validateLabel,
 } from "../../shared/wallet-labels.js";
 
 function graphemeBoundaries(text) {
@@ -44,21 +44,6 @@ export function limitLabelEdit(previous, next, caret, maxGraphemes) {
   const splitsGrapheme = position < label.length && labelSegments.segment(label).containing(position)?.index !== position;
   if ((joinsPriorGrapheme && inserted.length < end - start) || splitsGrapheme) return rejected;
   return { label, caret: position };
-}
-
-export function indexedWalletLabel(label, index) {
-  if (index === 0) return label;
-
-  const suffix = ` (${index})`;
-  let prefix = "";
-  let count = 0;
-  for (const { segment } of labelSegments.segment(label)) {
-    if (count >= maxWalletNameGraphemes - suffix.length
-      || prefix.length + segment.length > maxLabelCodeUnits - suffix.length) break;
-    prefix += segment;
-    count++;
-  }
-  return `${prefix.trimEnd()}${suffix}`.trimStart();
 }
 
 export { walletNameError } from "../../shared/wallet-labels.js";
