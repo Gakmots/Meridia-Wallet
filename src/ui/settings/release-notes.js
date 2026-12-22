@@ -1,4 +1,8 @@
 export const releaseNotes = [{
+  version: "1.25.1",
+  date: "2026-12-10",
+  changed: ["Updated the Meridia Wallet logo across the extension and connected apps, including a gray-blue logo for the locked wallet."],
+}, {
   version: "1.25.0",
   date: "2026-12-10",
   added: [

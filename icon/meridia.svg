@@ -1,4 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <polygon fill="#7ae7d2" points="32,2 55.4549,13.2953 61.2478,38.6756 45.0165,59.0291 18.9835,59.0291 2.7522,38.6756 8.5451,13.2953"/>
-  <path d="M18 43V22L32 32.5 46 22V43" fill="none" stroke="#10233b" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"
+     role="img" aria-labelledby="title">
+  <title id="title">Meridia Wallet</title>
+  <defs>
+    <clipPath id="planet">
+      <circle cx="256" cy="260" r="152"/>
+    </clipPath>
+    <linearGradient id="bands" x1="135" y1="119" x2="373" y2="383" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5E6B85"/>
+      <stop offset=".48" stop-color="#36435A"/>
+      <stop offset="1" stop-color="#151C2A"/>
+    </linearGradient>
+  </defs>
+
+  <polygon fill="#7AE7D2" points="256,6.41845 461.29606,105.28383 512,327.4323 369.93072,505.58155 142.06928,505.58155 0,327.4323 50.70394,105.28383"/>
+  <g transform="translate(256 260) scale(1.22) translate(-256 -260)"
+     clip-path="url(#planet)" fill="none" stroke="url(#bands)">
+    <circle cx="121" cy="414" r="336" stroke-width="45"/>
+    <circle cx="121" cy="414" r="270" stroke-width="43"/>
+    <circle cx="121" cy="414" r="207" stroke-width="43"/>
+    <circle cx="121" cy="414" r="145" stroke-width="41"/>
+    <circle cx="121" cy="414" r="88" stroke-width="34"/>
+  </g>
 </svg>

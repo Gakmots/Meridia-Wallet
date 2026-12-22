@@ -31,7 +31,7 @@ export function createUnlockScreens({
     const screen = document.createElement("div");
     screen.className = LOCK_LAYOUT;
     const showUnlock = () => props.showUnlockView();
-    const logo = BrandMark({ class: "mb-2 size-20 saturate-0" });
+    const logo = BrandMark({ class: "mb-2 size-20", locked: true });
 
     return renderView(screen, () => html`
       <button class="transition-100 -m-2 cursor-pointer p-2 text-zinc-400 hover:text-zinc-50" @click=${showUnlock}>
@@ -261,7 +261,7 @@ export function createUnlockScreens({
 
     const screen = document.createElement("div");
     screen.className = "meridia-lock-screen meridia-unlock-screen flex flex-col p-4";
-    const logo = BrandMark({ class: "mb-4 size-20" });
+    const logo = BrandMark({ class: "mb-4 size-20", locked: true });
     renderView(screen, () => html`
       <div class="flex flex-col items-center gap-2 text-center">
         ${logo}

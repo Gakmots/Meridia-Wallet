@@ -60,7 +60,7 @@ export function createConnectionApproval({
     const hostname = createMemo(() => hostnameFromOrigin(origin()));
     const isWallet = createMemo(() => isExtensionUrl(origin()));
     const icon = createMemo(() => isWallet()
-      ? BrandMark({ class: "size-10 rounded-full" })
+      ? BrandMark({ class: "size-10" })
       : SiteIcon({ get domain() { return hostname(); }, class: "size-10" }));
     const header = document.createElement("div");
     header.className = "flex items-center gap-3";

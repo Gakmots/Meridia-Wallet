@@ -1,4 +1,5 @@
 import { createComponent, createEffect, ErrorBoundary, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
+import { updateWalletHeaderMark } from "../shell.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 function WalletFeatureProviders(props) {
@@ -22,6 +23,7 @@ export function createWalletAppProviders({
     const client = createQueryClient();
     const navigate = useNavigate();
     const location = useLocation();
+    createEffect(() => updateWalletHeaderMark(location.pathname === WalletRoute.UNLOCK));
     createEffect(on(() => location.pathname + location.search, resetSigningPrompt, { defer: true }));
     onCleanup(resetSigningPrompt);
 

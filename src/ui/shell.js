@@ -1,7 +1,15 @@
-/** A shared brand mark for wallet pages and the approval interface. */
+function brandMarkPath(locked) {
+  return locked ? "/icon/meridia-locked.svg" : "/icon/meridia.svg";
+}
+
+export function updateWalletHeaderMark(locked) {
+  const mark = document.querySelector("[data-wallet-brand-mark]");
+  if (mark) mark.src = brandMarkPath(locked);
+}
+
 export function createBrandMark(props = {}) {
   const mark = document.createElement("img");
-  mark.src = "/icon/128.png";
+  mark.src = brandMarkPath(props.locked);
   mark.className = ["meridian-mark", props.class].filter(Boolean).join(" ");
   mark.alt = "";
   return mark;

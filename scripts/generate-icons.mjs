@@ -2,9 +2,10 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 
 export async function buildIconAssets() {
-  const artwork = await readFile(new URL("../icon/meridia.svg", import.meta.url), "utf8");
-  const lockedArtwork = artwork.replace(/(<polygon\b[^>]*\bfill=")#[0-9a-f]{6}(")/i, "$1#a9b9ce$2");
-  if (lockedArtwork === artwork) throw new Error("The Meridia icon must have a colored polygon.");
+  const [artwork, lockedArtwork] = await Promise.all([
+    readFile(new URL("../icon/meridia.svg", import.meta.url), "utf8"),
+    readFile(new URL("../icon/meridia-locked.svg", import.meta.url), "utf8"),
+  ]);
 
   const iconUri = "data:image/svg+xml," + encodeURIComponent(artwork.trim().replace(/>\s+</g, "><"));
   const assets = new Map([

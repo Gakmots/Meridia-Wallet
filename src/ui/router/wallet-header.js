@@ -127,7 +127,7 @@ const WalletHeader = () => {
           var brand = brandLabel(),
             brandText = brand.firstChild;
           insert(brand, createComponent(BrandMark, {
-            class: "size-7 rounded-full"
+            class: "size-7"
           }), brandText);
           return brand;
         })();

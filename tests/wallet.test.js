@@ -253,6 +253,8 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
   const wallet = await loadWallet();
   t.after(wallet.close);
   const { dispatch, approve, browser, requests } = wallet;
+  const iconPaths = [];
+  browser.action.setIcon = async ({ path }) => { iconPaths.push(structuredClone(path)); };
   const account = fixture(17);
   const password = "test only - not a real wallet";
   assert.deepEqual(await dispatch("getWalletState"), { state: "CLEAN" });
@@ -261,6 +263,7 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
   await dispatch("import", { type: "standalone", privateKey: account.seed, label: "Test wallet", password });
   assert.deepEqual(await dispatch("getWalletState"), { state: "UNLOCKED" });
   assert.equal((await dispatch("getAccounts")).accounts[0].address, account.address);
+  assert.deepEqual(Object.values(iconPaths.at(-1)), [16, 32, 48, 128].map(size => "/icon/" + size + ".png"));
   const atRest = browser.storage.local.data.get("encrypted_keys")[0];
   assert.notEqual(atRest.privateKey, account.seed);
   assert.equal(Buffer.from(atRest.privateKey, "base64").length, 60);
@@ -330,6 +333,7 @@ test("wallet import, connection approval, Ed25519 signing, broadcast and lock", 
 
   await dispatch("lock");
   assert.deepEqual(await dispatch("getWalletState"), { state: "LOCKED" });
+  assert.deepEqual(Object.values(iconPaths.at(-1)), [16, 32, 48, 128].map(size => "/icon/" + size + "-locked.png"));
   assert.equal(browser.storage.session.data.get("encryption_key") ?? null, null);
   await assert.rejects(dispatch("unlock", { password: "incorrect password" }), /unauthorized/);
   await dispatch("unlock", { password });

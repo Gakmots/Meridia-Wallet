@@ -6,7 +6,7 @@
 &nbsp;
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Version-1.25.0-blue" alt="Version 1.25.0" />&nbsp;
+  <img src="https://img.shields.io/badge/Version-1.25.1-blue" alt="Version 1.25.1" />&nbsp;
   <img src="https://img.shields.io/badge/Jupiter%20Baseline-v1.21.1-orange" alt="Jupiter Benchmark Version" />
 </div>
 

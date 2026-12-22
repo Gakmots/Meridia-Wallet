@@ -106,6 +106,7 @@ test("popup initializes the reconstructed onboarding and retained import options
 
   const doc = dom.window.document;
   await waitFor(() => doc.querySelector("#meridian-welcome-title"));
+  assert.equal(doc.querySelector("[data-wallet-brand-mark]").getAttribute("src"), "/icon/meridia.svg");
   const welcome = doc.querySelector(".meridian-welcome");
   assert.match(welcome.textContent, /Create a new wallet/);
   assert.match(welcome.textContent, /Transfer from Jupiter Mobile/);
@@ -751,6 +752,8 @@ test("the locked popup toggles password visibility and leaves the reset confirma
   const { document } = dom.window;
   const getButton = label => [...document.querySelectorAll("button")].find(el => el.textContent.trim() === label);
   const input = await waitFor(() => document.getElementById("password-input"));
+  assert.equal(document.querySelector("[data-wallet-brand-mark]").getAttribute("src"), "/icon/meridia-locked.svg");
+  assert.equal(document.querySelector(".meridia-unlock-screen .meridian-mark").getAttribute("src"), "/icon/meridia-locked.svg");
   assert.equal(input.type, "password");
   input.nextElementSibling.click();
   assert.equal(input.type, "text");
@@ -761,7 +764,9 @@ test("the locked popup toggles password visibility and leaves the reset confirma
   noAnimation.textContent = "* { animation-name: none; }";
   document.head.append(noAnimation);
   getButton("Forgot Password?").click();
-  (await waitFor(() => getButton("Wipe & Reset Wallet"))).click();
+  const resetButton = await waitFor(() => getButton("Wipe & Reset Wallet"));
+  assert.equal(document.querySelector(".meridia-lock-screen .meridian-mark").getAttribute("src"), "/icon/meridia-locked.svg");
+  resetButton.click();
   const resetDialog = await waitFor(() => document.querySelector("[role=dialog]"));
   assert.match(resetDialog.textContent, /Confirm Reset Wallet/);
   [...resetDialog.querySelectorAll("button")].find(button => button.textContent.trim() === "Cancel").click();
@@ -1517,12 +1522,14 @@ test("Swap opens both token pickers and keeps tokens with missing or zero balanc
   assert.equal(main.querySelector("#asset-input"), null);
 });
 
-test("What's New shows the security upgrade and retains earlier release notes", async t => {
+test("What's New shows the new logo and retains earlier release notes", async t => {
   const { main } = await openWalletPage(t, "/settings/changelog", transport(settingsFixture));
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Verify Every Signature/);
+  assert.match(latestChanges, /Updated the Meridia Wallet logo/);
+  const securityRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.0");
+  assert.match(securityRelease.parentElement.nextElementSibling.textContent, /Verify Every Signature/);
   const cssRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.24.0");
   assert.match(cssRelease.parentElement.nextElementSibling.textContent, /Both wallet stylesheets now build from maintained style modules/);
   const previous = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.23.0");
