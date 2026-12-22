@@ -1,5 +1,5 @@
 import { html, nothing } from "../vendor/lit-html.js";
-import { batch, createComponent, createEffect, createMemo, createSignal, For, onCleanup, onMount } from "../runtime/solid-reactivity.js";
+import { batch, createComponent, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
 import { renderView } from "../runtime/render-view.js";
 import { swapViews } from "./swap-state.js";
@@ -80,8 +80,24 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
         const icon = createComponent(Image, { src: token.icon });
         const price = createComponent(NumberDisplay, { value: token.price, prefix: "$", type: "long" });
         const change = createComponent(Percentage, { value: token.priceChange });
-        const value = createComponent(NumberDisplay, { get value() { return balances().get(token.id) * token.price; }, prefix: "$", type: "long" });
-        const balance = createComponent(Amount, { get value() { return balances().get(token.id); }, showZero: true });
+        const holdingAmount = () => {
+          const amount = balances().get(token.id);
+          return Number.isFinite(amount) ? amount : 0;
+        };
+        const holding = createComponent(Show, {
+          get when() { return holdingAmount() !== 0; },
+          get children() {
+            const balanceValue = createComponent(NumberDisplay, {
+              get value() { return holdingAmount() * token.price; }, prefix: "$", type: "long",
+            });
+            const balance = createComponent(Amount, { get value() { return holdingAmount(); }, showZero: true });
+            const column = document.createElement("div");
+            column.className = "space-y-0.5 text-right";
+            return renderView(column, () => html`
+              <div class="leading-none font-medium">${legacyView(balanceValue)}</div>
+              <div class="text-sm leading-none text-zinc-400">${legacyView(balance)}</div>`);
+          },
+        });
         const row = document.createElement("button");
         row.addEventListener("click", () => select(token));
         return renderView(row, () => {
@@ -93,8 +109,7 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
             ${frozen().has(token.id) ? html`<span class="shrink-0 rounded bg-yellow-900/15 px-1 py-0.5 text-xs leading-none text-yellow-400">Frozen</span>` : nothing}
           </div><div class="flex gap-1"><div class="text-sm leading-none text-zinc-400">${legacyView(price)}</div>
             <div class="text-sm leading-none text-zinc-400 ${token.priceChange ? "" : "hidden"}">${legacyView(change)}</div></div></div>
-            <div class="flex-1"></div>${balances().get(token.id) ? html`<div class="space-y-0.5 text-right">
-              <div class="leading-none font-medium">${legacyView(value)}</div><div class="text-sm leading-none text-zinc-400">${legacyView(balance)}</div></div>` : nothing}`;
+            <div class="flex-1"></div>${legacyView(holding)}`;
         });
       },
     });

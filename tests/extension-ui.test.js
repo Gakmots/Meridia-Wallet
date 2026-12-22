@@ -1476,6 +1476,56 @@ function enterAmount(window, input, value) {
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
 }
 
+test("Swap opens both token pickers and keeps tokens with missing or zero balances selectable", async t => {
+  const unheld = { id: "Es9vMFrzaCERsHeFXkxF1UZhUPppw6pk3bP8yTqRhapb", symbol: "UNHELD", decimals: 6, usdPrice: 1 };
+  const zero = { id: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", symbol: "ZERO", decimals: 5, usdPrice: 1 };
+  const tokens = [...tradeTokens, unheld, zero];
+  const holdings = [
+    { ...tradeTokens[0], aggregateBalance: { amount: 3 } }, tradeTokens[1], { ...zero, amount: 0 }
+  ];
+  const { main, button } = await openWalletPage(t, "/swap", tradeWalletTransport(), window => {
+    window.fetch = async request => {
+      const url = new URL(request.url ?? request);
+      if (url.pathname.endsWith("/assets/search")) {
+        const query = url.searchParams.get("query");
+        return Response.json(query ? tokens.filter(token => query.includes(token.id)) : tokens);
+      }
+      if (url.pathname.includes("/holdings/")) return Response.json({ tokens: holdings, totalValue: 205 });
+      return tradeFixtureResponse(url);
+    };
+  });
+  const rowFor = symbol => [...main.querySelectorAll("button")].find(row => row.textContent.trim().startsWith(symbol));
+
+  async function checkPicker(title, solBalance) {
+    const unheldRow = await waitFor(() => rowFor(unheld.symbol));
+    assert.match(main.textContent, new RegExp(title));
+    assert.equal(unheldRow.querySelector(".text-right"), null);
+    assert.equal(rowFor(zero.symbol).querySelector(".text-right"), null);
+    const balance = rowFor("SOL").querySelector(".text-right").lastElementChild;
+    assert.equal(Number(balance.textContent), solBalance);
+    return unheldRow;
+  }
+
+  (await waitFor(() => button("USDC"))).click();
+  await checkPicker("Select Sell Asset", 2);
+  rowFor("USDC").click();
+
+  (await waitFor(() => button("SOL"))).click();
+  const unheldRow = await checkPicker("Select Buy Asset", 3);
+  unheldRow.click();
+  await waitFor(() => button(unheld.symbol));
+  assert.equal(main.querySelector("#asset-input"), null);
+});
+
+test("What's New shows the Swap fix and the source rebuild for the installed version", async t => {
+  const { main } = await openWalletPage(t, "/settings/changelog", transport(settingsFixture));
+  const heading = await waitFor(() => main.querySelector("h2"));
+  assert.equal(heading.textContent, `v${manifest.version}`);
+  const latestChanges = heading.parentElement.nextElementSibling.textContent;
+  assert.match(latestChanges, /Swap token picker/);
+  assert.match(latestChanges, /built from source and pinned open-source dependencies/);
+});
+
 test("rent reclaim reviews selected accounts, signs and shows the execution result", async t => {
   const actions = [];
   const reclaimableLamports = "2039280";

@@ -6,8 +6,8 @@
 &nbsp;
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Version-1.22.2-blue" alt="Version 1.22.2" />&nbsp;
-  <img src="https://img.shields.io/badge/Jupiter%20Baseline-v1.20.3-orange" alt="Jupiter Benchmark Version" />
+  <img src="https://img.shields.io/badge/Version-1.23.0-blue" alt="Version 1.23.0" />&nbsp;
+  <img src="https://img.shields.io/badge/Jupiter%20Baseline-v1.21.0-orange" alt="Jupiter Benchmark Version" />
 </div>
 
 &nbsp;
@@ -38,7 +38,7 @@ I used Codex to build Meridia Wallet, taking cues from Jupiter Wallet’s featur
 
 - Restore a wallet using a **12-, 15-, 18-, 21-, or 24-word** BIP-39 recovery phrase and an optional passphrase. When restoring, use the same passphrase you used when creating the wallet.
 
-- Use **Jupiter RPC and APIs** to support trading features. Built-in swaps and cross-chain transactions use [Jup.ag](https://jup.ag/) by default.
+- Use **Jupiter APIs** to support trading features.
 
 - Manage **optional Jupiter data sharing** in the wallet settings. Market data, quotes, and trading features continue to make the service requests they need when optional data sharing is disabled.
 
@@ -50,9 +50,7 @@ I used Codex to build Meridia Wallet, taking cues from Jupiter Wallet’s featur
 
 ### Project Notes
 
-I recognize Jupiter Wallet’s limitations and appreciate the Jupiter team’s work in building the wallet and providing much of the infrastructure for trading on Solana. To acknowledge their work and support the community’s long-term sustainability, Meridia Wallet retains opt-in Jupiter data sharing and uses Jupiter for trading by default.
-
-Meridia Wallet uses Jupiter Wallet 1.20.3 as its feature baseline. Its initial goal was to reproduce the core Jupiter Wallet experience in an open-source project. Meridia Wallet has since added features and security improvements of its own. If Jupiter Wallet adds useful features in the future, I’ll backport them and follow their behavior where practical. Code maintainability and a consistent user experience will take priority over matching Jupiter Wallet exactly.
+Meridia Wallet uses Jupiter Wallet 1.20.3 as its feature baseline. Its initial goal was to reproduce the core Jupiter Wallet experience in an open-source project. Meridia Wallet has since added features and security improvements of its own. If Jupiter Wallet adds useful features in the future, I’ll backport them and follow their behavior where practical. Code maintainability and a consistent user experience will take priority over matching Jupiter Wallet exactly. Auto Earn feature has been removed due to security risks and the complexity of its implementation (it also saw very low usage).
 
 Meridia Wallet follows Jupiter Wallet’s version numbering, with its minor version currently two higher. Patch versions advance independently and frequently to deliver feature improvements and security updates. This scheme primarily provides a reference for comparing features with Jupiter Wallet and also follows Semantic Versioning (SemVer).
 
@@ -87,9 +85,9 @@ Jupiter Wallet 是 Solana 社区中最熟悉的钱包之一，提供了优秀的
 
 - 恢复钱包时可导入 **12、15、18、21、24 词**的 BIP-39 助记词和可选 Passphrase。恢复时请输入创建钱包时使用的同一 Passphrase。
 
-- 使用 **Jupiter RPC 和 API** 支持相关交易功能，内置的交易和跨链也默认使用 [Jup.ag](https://jup.ag/)。
+- 使用 **Jupiter API** 支持相关交易功能，内置的交易和跨链也默认使用 [Jup.ag](https://jup.ag/)。
 
-- 在钱包设置中管理**可选的 Jupiter 数据分享**。关闭可选数据分享后，行情、报价和交易等功能仍会发出所需的服务请求。
+- 在钱包设置中管理**可选的 Jupiter 数据分享**。
 
 - 更安全的生物识别解锁：Jupiter Wallet 似乎使用 WebAuthn 的 `userHandle` 派生封装密钥，这是一种典型的不安全实现，Meridia Wallet 使用 WebAuthn PRF 处理 Passkey 和生物识别解锁。[WebAuthn 规范](https://www.w3.org/TR/webauthn-3/#sctn-user-handle-contents)
 
@@ -99,9 +97,7 @@ Jupiter Wallet 是 Solana 社区中最熟悉的钱包之一，提供了优秀的
 
 ### 特别说明
 
-尽管 Jupiter Wallet 并不完美，但我仍然感谢 Jupiter 团队开发这个钱包，并提供诸多 Solana 交易基础设施，因此 Meridia Wallet 保留了可选开启的 Jupiter 数据共享和默认交易功能以作为鸣谢，同时支持这个社区的可持续发展。
-
-Meridia Wallet 以 Jupiter Wallet 1.20.3 版本作为功能参照的基线，其最初的基本功能旨在开源地复刻 Jupiter Wallet 使用体验，但后续在此基础上引入了更多功能与安全增强，如果未来 Jupiter Wallet 更新了实用的功能，我会尽可能参照其行为进行反向移植，但是不会继续以维持 100% 相同的使用体验为目标（主要是出于保持代码整体的可维护性以及使用体验一致性的考虑）。
+Meridia Wallet 以 Jupiter Wallet 1.20.3 版本作为功能参照的基线，其最初的基本功能旨在开源地复刻 Jupiter Wallet 使用体验，但后续在此基础上引入了更多功能与安全增强，如果未来 Jupiter Wallet 更新了实用的功能，我会尽可能参照其行为进行反向移植，但是不会继续以维持 100% 相同的使用体验为目标（主要是出于保持代码整体的可维护性以及使用体验一致性的考虑）。 Auto Earn 功能因其安全隐患以及实现的复杂性而被移除（它的使用率实际上也很低）
 
 Meridia Wallet 参考 Jupiter Wallet 的版本号，目前在其次要版本号基础上 +2 迭代，补丁版本号将独立频繁迭代以提供最新的功能增强和安全保障，尽管这主要是为了实现与 Jupiter Wallet 对标的功能参考，但它也同时符合 SemVer 标准。
 

@@ -1,4 +1,13 @@
 export const releaseNotes = [{
+  version: "1.23.0",
+  date: "2026-12-10",
+  changed: [
+    "Rebuilt the wallet as maintainable source modules. The extension can be built from source and pinned open-source dependencies, with two existing stylesheets retained as static assets."
+  ],
+  fixed: [
+    "The Swap token picker now opens normally when the list includes tokens you do not hold."
+  ]
+}, {
   version: "1.22.2",
   date: "2026-11-29",
   added: ["Orb Auto Approve is available in Recommended Settings during onboarding"],
