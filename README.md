@@ -19,6 +19,12 @@
 &nbsp;
 
 <p align="center">
+  <img src="https://www.hyperfect.org/assets/c2b2114d7fb66759ac7313125a473dd93364ca73ac145f7334f471985cee729d.webp" alt="Meridia Wallet Banner" width="100%">
+</p>
+
+&nbsp;
+
+<p align="center">
   <a href="#english">English</a> · <a href="#简体中文">简体中文</a>
 </p>
 

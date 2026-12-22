@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { buildIconAssets } from "./generate-icons.mjs";
+import { buildStyleAssets } from "./build-styles.mjs";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
 const check = process.argv.includes("--check");
@@ -10,7 +11,7 @@ const products = await buildIconAssets();
 const additionalPackages = new Set();
 const production = { define: { "process.env.NODE_ENV": '"production"' } };
 
-// The retained stylesheets reference these public filenames.
+// Public font filenames used by the wallet pages and injected site widgets.
 const fontFiles = {
   "inter.woff2": "inter-latin-standard-normal.woff2",
   "assets/inter-cyrillic-ext-wght-normal-B2xhLi22.woff2": "inter-cyrillic-ext-wght-normal.woff2",
@@ -24,6 +25,9 @@ const fontFiles = {
 const fontDirectory = path.join(project, "node_modules/@fontsource-variable/inter/files");
 for (const [output, source] of Object.entries(fontFiles)) {
   products.set(output, await readFile(path.join(fontDirectory, source)));
+}
+for (const [output, source] of await buildStyleAssets(fontFiles)) {
+  products.set(output, source);
 }
 
 // Keep query contexts, stores and feature state on the same Solid instance.
@@ -152,6 +156,9 @@ for (const [entry, output, global] of [
 
 const bundledLicenses = new Map([
   ["@fontsource-variable/inter", ["LICENSE"]],
+  ["@iconify-json/tabler", ["../../../licenses/tabler-LICENSE.txt"]],
+  ["@unocss/preset-icons", ["LICENSE"]],
+  ["@unocss/preset-wind4", ["LICENSE"]],
   ["@wallet-standard/wallet", ["LICENSE"]],
   ["async-mutex", ["LICENSE"]],
   ["eventemitter3", ["LICENSE"]],

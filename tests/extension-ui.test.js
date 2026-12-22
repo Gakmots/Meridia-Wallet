@@ -1517,13 +1517,17 @@ test("Swap opens both token pickers and keeps tokens with missing or zero balanc
   assert.equal(main.querySelector("#asset-input"), null);
 });
 
-test("What's New shows the Swap fix and the source rebuild for the installed version", async t => {
+test("What's New shows the CSS rebuild and retains the previous release notes", async t => {
   const { main } = await openWalletPage(t, "/settings/changelog", transport(settingsFixture));
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Swap token picker/);
-  assert.match(latestChanges, /built from source and pinned open-source dependencies/);
+  assert.match(latestChanges, /Both wallet stylesheets now build from maintained style modules/);
+  const previous = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.23.0");
+  assert.ok(previous);
+  const previousChanges = previous.parentElement.nextElementSibling.textContent;
+  assert.match(previousChanges, /Swap token picker/);
+  assert.match(previousChanges, /built from source and pinned open-source dependencies/);
 });
 
 test("rent reclaim reviews selected accounts, signs and shows the execution result", async t => {

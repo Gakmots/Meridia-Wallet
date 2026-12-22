@@ -1,0 +1,13 @@
+:focus-visible {
+  outline: none;
+}
+
+* {
+  font-variant-ligatures: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}

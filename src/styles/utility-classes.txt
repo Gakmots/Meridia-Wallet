@@ -1,0 +1,134 @@
+# Wallet template classes, including variants assembled at runtime.
+# Tabler icons
+i-tabler-arrow-right i-tabler:arrow-right i-tabler:address-book i-tabler:alert-circle
+i-tabler:alert-triangle i-tabler:alert-triangle-filled i-tabler:arrow-down i-tabler:arrow-down-left
+i-tabler:arrow-left i-tabler:arrow-up i-tabler:arrow-up-right i-tabler:arrows-diagonal
+i-tabler:arrows-down i-tabler:arrows-left-right i-tabler:arrows-move i-tabler:arrows-split
+i-tabler:arrows-split-2 i-tabler:arrows-up-down i-tabler:blocks i-tabler:bookmark
+i-tabler:bookmark-filled i-tabler:bookmark-plus i-tabler:brand-apple i-tabler:brand-discord
+i-tabler:brand-google i-tabler:brand-x i-tabler:building-bridge-2 i-tabler:caret-right-filled
+i-tabler:cash-banknote-plus i-tabler:chart-bar i-tabler:chart-line i-tabler:check
+i-tabler:checkup-list i-tabler:chevron-down i-tabler:chevron-left i-tabler:chevron-right
+i-tabler:chevron-up i-tabler:clock i-tabler:clock-hour-4 i-tabler:coin i-tabler:coins i-tabler:copy
+i-tabler:copy-check i-tabler:copy-check-filled i-tabler:credit-card i-tabler:currency-dollar
+i-tabler:currency-solana i-tabler:device-analytics i-tabler:device-desktop-plus
+i-tabler:device-mobile-bolt i-tabler:device-mobile-plus i-tabler:device-usb i-tabler:dots-vertical
+i-tabler:edit i-tabler:external-link i-tabler:eye i-tabler:eye-off i-tabler:filter
+i-tabler:filter-2-cog i-tabler:fingerprint i-tabler:fingerprint-off i-tabler:gas-station
+i-tabler:gas-station-off i-tabler:ghost-3 i-tabler:hammer i-tabler:history i-tabler:info-circle
+i-tabler:info-triangle i-tabler:key i-tabler:layers-linked i-tabler:layout-sidebar-right
+i-tabler:list-details i-tabler:list-letters i-tabler:loader i-tabler:loader-2 i-tabler:lock
+i-tabler:lock-cog i-tabler:lock-password i-tabler:mail i-tabler:password-user i-tabler:pencil
+i-tabler:pencil-heart i-tabler:percentage i-tabler:photo-spark i-tabler:picture-in-picture-top
+i-tabler:pig-money i-tabler:pinned i-tabler:plus i-tabler:puzzle i-tabler:question-mark
+i-tabler:recycle i-tabler:refresh i-tabler:repeat i-tabler:rosette-discount-check i-tabler:search
+i-tabler:seedling i-tabler:send i-tabler:settings i-tabler:shield-exclamation i-tabler:shield-x
+i-tabler:sparkles i-tabler:spy i-tabler:square i-tabler:square-check-filled i-tabler:target-arrow
+i-tabler:trash i-tabler:trash-x i-tabler:trending-down i-tabler:trending-up i-tabler:user-circle
+i-tabler:wallet i-tabler:world i-tabler:world-question i-tabler:x
+
+# Layout, type, color, motion, and state utilities
+container text-[10px] text-[9px] text-2xl text-3xl text-5xl text-base text-lg text-sm text-xs
+text-amber-400 text-emerald-400 text-gray-500 text-green-300 text-green-400 text-green-500
+text-primary-200 group-hover:text-primary-200 text-primary-200/75 text-red-100 text-red-300
+text-red-400 text-red-500 text-rose-200 text-rose-400 text-transparent text-yellow-200
+text-yellow-400 text-yellow-400/70 text-zinc-100 group-hover:text-zinc-100 text-zinc-100/70
+text-zinc-200 group-hover:text-zinc-200 text-zinc-300 group-hover:text-zinc-300 text-zinc-300/80
+text-zinc-400 text-zinc-50 group-hover:text-zinc-50 text-zinc-50/50 text-zinc-500 text-zinc-600
+text-zinc-950 hover:text-amber-300 hover:text-primary-100 hover:text-primary-200 hover:text-red-100
+hover:text-red-200 hover:text-red-400 hover:text-red-500 hover:text-yellow-300
+hover:text-yellow-400 hover:text-zinc-100 hover:text-zinc-200 hover:text-zinc-300
+hover:text-zinc-50 focus:text-zinc-100 active:text-zinc-400 disabled:hover:text-zinc-400
+disabled:text-zinc-400 disabled:text-zinc-600 placeholder:text-zinc-600 leading-0 leading-3
+leading-4 leading-5 leading-none leading-relaxed leading-snug leading-tight tracking-tighter
+tracking-wide tracking-wider font-bold font-medium font-mono font-normal font-sans font-semibold
+tab -m-1.5 -m-2 m--2 m-2 m-3 m6 -mx-4 -my-4 -my-6 mx--3 mx--4 mx-0.1 mx-0.5 mx-1 mx-auto my--1 my-2
+my-4 my-6 my-8 -ml-1 -ml-2 -mt-1.5 mb-0.25 mb-0.5 mb-1 mb-10 mb-19 mb-2 mb-20 mb-3 mb-4 mb-5 mb-6
+ml--0.5 ml--2 ml--3 ml-0 ml-0.75 ml-1 ml-1.5 ml-2 ml-auto mr--1 mr-0.5 mr-1 mr-1.25 mr-2 mr-3 mr-4
+mt--1 mt--2 mt-0.5 mt-0.75 mt-1 mt-1.5 mt-10 mt-2 mt-2.5 mt-3 mt-4 mt-6 mt-6.75 mt-8 mt-auto p-0.3
+p-0.5 p-0.75 p-1 p-1.5 p-2 p-2.25 p-2.5 p-3 p-4 p-5 p-6 p-8 p[index] px-0 px-0.5 px-0.75 px-1
+px-1.5 px-2 px-2.5 px-3 px-3.5 px-4 px-5 px-6 px-7 py-0.1 py-0.5 py-1 py-1.5 py-10 py-2 py-2.5 py-3
+py-4 pb-0.5 pb-1 pb-1.75 pb-2 pb-24 pb-3 pb-4 pb-8 pl-1 pl-14 pl-2 pl-2.5 pl-3 pl-3.5 pl-4 pl-8
+pr-1 pr-1.5 pr-18 pr-2 pr-2.5 pr-3 pr-4 pt-0.3 pt-1 pt-1.5 pt-2 pt-2.25 pt-2.5 pt-3 pt-4
+text-center text-left text-right align-bottom align-text-bottom
+[&::-webkit-search-cancel-button]:appearance-none outline outline-none focus:outline-none
+list-decimal list-disc list-outside list-inside accent-primary-200 overscroll-contain b border
+border-2 border-y border-b border-b-10 border-b-2 border-l border-l-10 border-r border-r-10
+border-t border-t-4 border-red-600 border-transparent border-zinc-300 border-zinc-50
+border-zinc-500 border-zinc-700 border-zinc-800 hover:border-zinc-300 border-b-primary-200
+border-b-transparent border-b-zinc-600 border-b-zinc-800 border-l-transparent border-r-transparent
+border-t-transparent rounded rounded-2xl rounded-full rounded-lg rounded-md rounded-sm rounded-xl
+rounded-b-xl rounded-t-xl rounded-bl-md rounded-bl-xl rounded-tr rounded-tr-xl border-dashed
+group-hover:border-solid bg-amber-400 bg-current bg-green-300 bg-green-400/10 bg-green-400/5
+bg-green-400/70 bg-green-500/10 bg-green-900/15 bg-green-900/40 bg-green-950 bg-primary-200
+data-[checked]:bg-primary-200 bg-primary-200/10 bg-primary-200/15 bg-primary-200/7 bg-primary-500
+bg-red-400 bg-red-400/10 bg-red-400/5 bg-red-400/50 bg-red-500 bg-red-500/10 bg-red-500/90
+bg-red-900/15 bg-red-950 bg-rose-400/8 bg-transparent bg-yellow-400/70 bg-yellow-500/10
+bg-yellow-900/10 bg-yellow-900/15 bg-zinc-300 bg-zinc-400 group-hover:bg-zinc-400 bg-zinc-400/12
+bg-zinc-50 bg-zinc-500 bg-zinc-500/30 bg-zinc-500/60 bg-zinc-600 bg-zinc-700 bg-zinc-700/50
+bg-zinc-700/60 bg-zinc-800 bg-zinc-800/40 bg-zinc-800/50 bg-zinc-800/70 bg-zinc-900 bg-zinc-900/30
+bg-zinc-900/50 bg-zinc-900/60 bg-zinc-900/75 bg-zinc-900/80 bg-zinc-950 bg-zinc-950/40
+bg-zinc-950/50 data-[checked]:bg-primary-200/20 group-hover:bg-yellow-400
+group-hover:bg-zinc-700/75 hover:bg-amber-300 hover:bg-primary-200/90 hover:bg-red-300/10
+hover:bg-red-500 hover:bg-red-900 hover:bg-zinc-500 hover:bg-zinc-700 hover:bg-zinc-700/60
+hover:bg-zinc-700/70 hover:bg-zinc-800 hover:bg-zinc-800/40 hover:bg-zinc-800/50
+hover:bg-zinc-800/70 hover:bg-zinc-800/75 hover:bg-zinc-900 hover:bg-zinc-900/50 hover:bg-zinc-950
+active:bg-primary-200/20 active:bg-primary-200/80 active:bg-red-400/80 active:bg-red-700
+active:bg-zinc-800/75 group-active:bg-zinc-800/75 disabled:bg-zinc-700
+disabled:hover:bg-transparent opacity-0 opacity-40 opacity-50 opacity-60 opacity-70
+group-hover:opacity-100 group-hover:opacity-25 disabled:opacity-40 disabled:opacity-50 underline
+hover:underline decoration-primary-200 underline-offset-2 underline-offset-4.5 underline-offset-8
+underline-dashed flex inline-flex flex-[0_0_100%] flex-1 flex-none shrink-0 flex-col flex-wrap
+gap-[3px] gap-0.5 gap-1 gap-1.25 gap-1.5 gap-2 gap-2.5 gap-3 gap-4 gap-6 gap-x-1 gap-x-3 gap-x-4
+grid col-start-1 row-start-1 grid-cols-[auto_auto] grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)]
+grid-cols-1 grid-cols-2 grid-cols-3 grid-cols-4 grid-cols-6 grid-cols-7 size-0 size-1 size-1.5
+size-10 size-11 size-12 size-14 size-16 size-2 size-2.5 size-20 size-24 size-3 size-3.5 size-4
+size-4.5 size-40 size-5 size-5.5 size-6 size-6.5 size-64 size-7 size-7.5 size-8 size-9 size-full
+h-[3.25rem] h-[calc(100vh-11.3rem)] h-[calc(100vh-6.8rem)] h-1 h-10 h-10.5 h-100vh h-11 h-12 h-13
+h-14 h-14.5 h-15 h-16 h-17 h-2 h2 h-2.5 h-3 h3 h-3.5 h-32 h-4 h-4.5 h-45 h-48 h-5 h-6 h-600px h-7
+h-8 h-9 h-full max-h-40vh max-h-45vh max-h-50vh max-h-62 max-h-70vh max-h-80 max-h-95vh
+max-w-[calc(100%-0.5rem)] max-w-[calc(100vw-2rem)] max-w-24 max-w-32 max-w-3xs max-w-40 max-w-56
+max-w-60 max-w-64 max-w-72 max-w-78 max-w-7xl max-w-95vw max-w-full max-w-md max-w-sm
+min-h-[calc(100%-3.25rem)] min-h-0 min-h-10.5 min-h-100% min-h-200px min-h-48 min-h-600px min-h-64
+min-h-7 min-w-[var(--kb-popper-anchor-width)] min-w-0 min-w-12 min-w-18 min-w-3.5 min-w-360px
+min-w-400px min-w-5 w-[--kb-progress-fill-width] w-[5.5rem] w-[7.75rem] w-[calc(100vw-2rem)]
+w-[var(--kb-popper-anchor-width)] w-10 w-12 w-14 w-16 w-18 w-2 w-20 w-24 w-26 w-28 w-3.5 w-32 w-36
+w-4 w-40 w-44 w-48 w-5 w-6.5 w-64 w-70 w-72 w-8 w-9 w-95vw w-97vw w-fit w-full w-max w-md
+aspect-square inline block inline-block hidden visible invisible collapse cursor-auto
+cursor-pointer cursor-wait disabled:cursor-wait cursor-move cursor-not-allowed
+data-[disabled]:cursor-not-allowed disabled:cursor-not-allowed contain-[inline-size]
+pointer-events-auto pointer-events-none resize resize-none select-all select-none whitespace-normal
+whitespace-nowrap whitespace-pre-line whitespace-pre-wrap break-words break-all truncate uppercase
+capitalize ring ring-1 ring-0 ring-0.5 ring-1.5 ring-2 ring-3 hover:ring-1 focus:ring-1
+has-[input:focus-visible]:ring-yellow-400 ring-green-800 ring-primary-200
+group-hover:ring-primary-200 ring-primary-200/30 ring-primary-200/40 ring-red-400 ring-red-500
+ring-red-800 ring-transparent ring-yellow-800 ring-zinc-400 ring-zinc-600 ring-zinc-700
+ring-zinc-800 ring-zinc-900 ring-zinc-950 focus-within:ring-primary-200
+data-[disabled]:hover:ring-zinc-800 hover:ring-primary-200 hover:ring-zinc-600 hover:ring-zinc-700
+hover:ring-zinc-800 focus:ring-primary-200 active:ring-zinc-500 disabled:hover:ring-zinc-800 shadow
+shadow-sm shadow-lg shadow-primary-200/20 shadow-xl origin-top -translate-x-1/2 -translate-y-1/2
+-translate-y-full data-[checked]:translate-x-4 translate-x-0 group-hover:translate-x-1
+group-hover:translate-x-1.5 group-hover:translate-y--1 rotate-180 ui-expanded:rotate-180 rotate-250
+rotate-90 group-hover:rotate-90 group-hover:rotate-45 scale-110 scale-75 hover:scale-103 transform
+transition transition-[height] transition-100 transition-200 transition-all transition-all-100
+transition-colors transition-opacity transition-shadow transition-transform duration-0 duration-100
+duration-150 duration-200 duration-300 duration-500 ease ease-linear ease-out
+transition-property-[box-shadow,color,background-color] [font-variant-numeric:tabular-nums]
+[text-shadow:0_0_6px_#18181b,0_0_2px_#18181b] items-start items-end items-center items-baseline
+self-start self-center inset-0 -inset-x-4 inset-x-0 inset-y-0 -bottom-0.5 -bottom-1 -bottom-2.5
+-bottom-3.5 -right-1 -top-1 -top-2 -top-2.5 bottom--0.5 bottom-0 bottom-1 bottom-24 left-0 left-1
+left-1/2 left-6 right--1 right-0 right-1 right-3 right-4 top--2 top-0 top-1 top-1/2 top-12 top-16
+top-2.5 top-4 top-full justify-start justify-end justify-center justify-between justify-self-center
+absolute fixed relative sticky z--1 z-[3] z-0 z-1 z-10 z-100 z-101 z-11 z-2 z-50 z-9 z-999
+overflow-auto overflow-hidden overflow-x-auto overflow-y-auto overflow-y-scroll fill-#14f195
+fill-zinc-400 fill-zinc-50 fill-zinc-950 animate-[collapsible-slide-up_100ms]
+animate-[fadeInUp_0.5s_ease_backwards] animate-[fadeInUp_0.6s_ease_0.5s_backwards]
+animate-[fadeInUp_120ms_ease-out] animate-[fadeInUp_200ms_ease-out]
+animate-[flash-background_1s_ease-out_forwards] animate-pulse animate-spin
+ui-expanded:animate-[collapsible-slide-down_100ms] animate-duration-100 animate-direction-reverse
+from-primary-200/15 from-zinc-800 from-zinc-800/0 from-zinc-900/0 from-zinc-950/0 to-zinc-800
+to-zinc-900 to-zinc-950 bg-linear-to-b bg-linear-to-r bg-linear-to-t sr-only object-cover
+object-contain backdrop-blur blur blur-md saturate-0 filter line-clamp-1 line-clamp-2 scroll-mt-7
+table touch-pan-y tabular-nums space-x--0.5 space-x-3 space-y--0.25 space-y--0.5 space-y-0.5
+space-y-1.5 space-y-1 space-y-2 space-y-3 space-y-4 space-y-5 divide-zinc-800 divide-zinc-900
+divide-y divide-dashed motion-reduce:transition-none lg:grid-cols-3

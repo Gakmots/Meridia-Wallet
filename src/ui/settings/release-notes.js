@@ -1,4 +1,10 @@
 export const releaseNotes = [{
+  version: "1.24.0",
+  date: "2026-12-10",
+  changed: [
+    "Both wallet stylesheets now build from maintained style modules and pinned open-source dependencies. The wallet keeps its existing appearance and interactions."
+  ]
+}, {
   version: "1.23.0",
   date: "2026-12-10",
   changed: [
