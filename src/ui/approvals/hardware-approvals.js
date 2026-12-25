@@ -17,7 +17,7 @@ function approvalError(error) {
 function devicePrompt({ instruction, total, progress }) {
   return html`
     <div class="flex flex-col items-center justify-center gap-6 rounded-xl bg-zinc-900 py-10">
-      <div class="i-tabler:loader-2 size-12 animate-spin text-zinc-500"></div>
+      <wa-spinner label="Loading" class="size-12  text-zinc-500"></wa-spinner>
       <div class="text-zinc-400">
         ${instruction}${total > 1 ? html`<span> (${progress}/${total})</span>` : nothing}
       </div>

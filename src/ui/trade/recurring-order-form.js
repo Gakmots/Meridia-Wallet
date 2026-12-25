@@ -1,52 +1,42 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
 import { renderView } from "../runtime/render-view.js";
-import { assetPair, tradeErrorClass, tradeForm, tradeWarningClass, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
+import { assetPair, tradeForm, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
 import { periodSeconds, recurringOrderLimits } from "./recurring-order-state.js";
 
 const scheduleInput = "focus:ring-primary-200 transition-100 w-14 rounded-lg bg-zinc-950 px-2 py-1.5 text-zinc-100 outline-none focus:ring-1";
 
 export function createRecurringOrderForm({
-  Header, SellCard, BuyCard, ApprovalButtons, SwapAssetSummary, Amount, CompactNumber, NumberInput, HardwareWarning, Menu,
+  Header, SellCard, BuyCard, ApprovalButtons, SwapAssetSummary, Amount, CompactNumber, NumberInput, HardwareWarning,
   useSwap, useRecurringOrder, useTokenPortfolio, useWallet, useAmounts, useHardwareModeWarning, useToast, useBack,
   formatDuration, nativeMint, minimumSol, nativeReserve, isPopup,
 }) {
   function periodMenu(order) {
-    return createComponent(Menu.Root, {
-      get children() {
-        return [
-          createComponent(Menu.Trigger, {
-            class: "transition-100 focus:ring-primary-200 flex w-[5.5rem] flex-none cursor-pointer items-center justify-between gap-1 rounded-lg bg-zinc-800 py-1.5 pr-1.5 pl-2.5 font-medium text-zinc-100 outline-none hover:bg-zinc-700 focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
-            get disabled() { return order.isSubmitting(); },
-            get children() {
-              const label = renderView(document.createElement("span"), order.period);
-              const arrow = document.createElement("div");
-              arrow.className = "i-tabler:chevron-down size-4 flex-none text-zinc-400";
-              return [label, arrow];
-            },
-          }),
-          createComponent(Menu.Portal, {
-            get children() {
-              return createComponent(Menu.Content, {
-                class: "z-100 w-32 origin-top animate-[fadeInUp_120ms_ease-out] rounded-xl bg-zinc-900 py-1 shadow-xl ring-1 ring-zinc-700",
-                get children() {
-                  return Object.keys(periodSeconds).map(period => createComponent(Menu.Item, {
-                    as: "button", onSelect: () => order.setPeriod(period),
-                    class: "transition-100 flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-zinc-800",
-                    get children() {
-                      const label = document.createElement("span");
-                      return renderView(label, () => {
-                        label.className = period === order.period() ? "text-primary-200" : "text-zinc-100";
-                        return period;
-                      });
-                    },
-                  }));
-                },
-              });
-            },
-          }),
-        ];
+    return dropdown({
+      trigger: {
+        class: "transition-100 focus:ring-primary-200 flex w-[5.5rem] flex-none cursor-pointer items-center justify-between gap-1 rounded-lg bg-zinc-800 py-1.5 pr-1.5 pl-2.5 font-medium text-zinc-100 outline-none hover:bg-zinc-700 focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
+        get disabled() { return order.isSubmitting(); },
+        get children() {
+          const label = renderView(document.createElement("span"), order.period);
+          const arrow = document.createElement("div");
+          arrow.className = "i-tabler:chevron-down size-4 flex-none text-zinc-400";
+          return [label, arrow];
+        },
+      },
+      get items() {
+        return Object.keys(periodSeconds).map(period => menuItem({
+          onSelect: () => order.setPeriod(period),
+          class: "transition-100 flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-zinc-800",
+          get children() {
+            const label = document.createElement("span");
+            return renderView(label, () => {
+              label.className = period === order.period() ? "text-primary-200" : "text-zinc-100";
+              return period;
+            });
+          },
+        }));
       },
     });
   }
@@ -134,10 +124,10 @@ export function createRecurringOrderForm({
             (${order.orderCountNumber()} orders over ${duration()})</div>` : nothing}
         </div>
         <div class="mt-auto space-y-4">
-          ${selectedAccount()?.type === "readonly" ? html`<div class=${tradeWarningClass}>This wallet is read-only and cannot place orders.</div>` : legacyView(notice())}
-          ${issue ? html`<div class=${tradeErrorClass}>${issue}</div>` : nothing}
-          ${lowSol() ? html`<div class=${tradeWarningClass}>We recommend having at least ${minimumSol} SOL for any DCA order transaction.</div>` : nothing}
-          ${order.submitError() ? html`<div class=${tradeErrorClass}>${order.submitError()}</div>` : nothing}
+          ${selectedAccount()?.type === "readonly" ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : legacyView(notice())}
+          ${issue ? html`<wa-callout variant="danger">${issue}</wa-callout>` : nothing}
+          ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any DCA order transaction.</wa-callout>` : nothing}
+          ${order.submitError() ? html`<wa-callout variant="danger">${order.submitError()}</wa-callout>` : nothing}
           ${legacyView(recent)}${legacyView(controls)}
         </div>`;
     });

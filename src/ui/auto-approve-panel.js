@@ -131,8 +131,8 @@ export function createRecommendedSettingsStep({
       ${heading}
       <p class="leading-5 text-zinc-400">Review the recommended settings. You can always change them later in your settings.</p>
       ${panel}
-      <button class="bg-primary-200 active:bg-primary-200/80 transition-100 w-full cursor-pointer rounded-xl p-2.5 font-semibold text-zinc-950"
-        @click=${() => setStep(finalStep)}>Get Started</button>
+      <wa-button variant="brand" class="w-full"
+        @click=${() => setStep(finalStep)}>Get Started</wa-button>
     `);
   };
 }

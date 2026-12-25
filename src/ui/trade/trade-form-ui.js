@@ -1,3 +1,4 @@
+import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -7,10 +8,7 @@ import { swapModeLabels, swapModes, swapViews } from "./swap-state.js";
 
 const valueFormat = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const pickStyle = "hover:ring-primary-200 transition-100 group flex flex-none cursor-pointer items-center rounded-full bg-zinc-800 p-1 ring-1 ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:ring-zinc-800";
-const balanceButton = "transition-100 ml-1 cursor-pointer rounded bg-zinc-800 p-1.5 text-xs leading-none font-semibold text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50";
 
-export const tradeWarningClass = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800";
-export const tradeErrorClass = "rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800";
 
 export function tradeForm(view) {
   const root = document.createElement("div");
@@ -30,12 +28,8 @@ export function createSwapFormParts({
     return renderView(node, () => html`
       <button class="transition-100 flex flex-none cursor-pointer items-center justify-center text-zinc-500 hover:text-zinc-200" @click=${back}>
         <div class="i-tabler:arrow-left size-5"></div></button>
-      <div class="flex min-w-0 items-center gap-1">
-        ${Object.entries(swapModeLabels).map(([value, label]) => html`<button
-          class="transition-100 flex h-12 cursor-pointer items-center justify-center border-t-4 border-t-transparent border-b-2 px-2 text-center font-medium
-            ${mode() === value ? "border-b-primary-200 text-zinc-100" : "text-zinc-500 hover:text-zinc-300 border-b-transparent"}"
-          @click=${() => setMode(value)}>${label}</button>`)}
-      </div><div class="flex-1"></div>
+      ${choiceGroup("Trade mode", Object.entries(swapModeLabels), mode(), setMode)}
+      <div class="flex-1"></div>
       <button class="transition-100 flex size-9 flex-none cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         title="Your orders" @click=${() => navigate(mode() === swapModes.DCA ? `${WalletRoute.ORDERS}?tab=recurring` : WalletRoute.ORDERS)}>
         <div class="i-tabler:history size-5"></div></button>`);
@@ -75,18 +69,18 @@ export function createSwapFormParts({
     const indicator = balanceIndicator(props);
     const logo = createComponent(Image, { get src() { return props.asset?.icon; }, class: "size-7" });
     const risk = createComponent(TokenRisk, { get asset() { return props.asset; } });
-    const root = document.createElement("div");
-    root.className = "space-y-3 rounded-xl bg-zinc-900 p-4";
+    const root = document.createElement("wa-card");
+    root.className = "asset-card";
     return renderView(root, () => html`
       <div class="flex items-center justify-between"><div class="text-zinc-400">${props.label}</div>
         ${props.isBalanceFetched ? html`<div class="flex items-center">${legacyView(indicator)}
-          ${props.onBalanceClick ? ["Half", "Max"].map(label => html`<button class=${balanceButton}
-            ?disabled=${!props.balance || props.disabled} @click=${() => props.onBalanceClick(label.toLowerCase())}>${label}</button>`) : nothing}</div>`
-          : html`<div class="h-5 ${input ? "w-32" : "w-20"} animate-pulse rounded bg-zinc-800"></div>`}</div>
+          ${props.onBalanceClick ? ["Half", "Max"].map(label => html`<wa-button class="ml-1" size="xs" appearance="filled"
+            ?disabled=${!props.balance || props.disabled} @click=${() => props.onBalanceClick(label.toLowerCase())}>${label}</wa-button>`) : nothing}</div>`
+          : html`<wa-skeleton effect="sheen" class="h-5 ${input ? "w-32" : "w-20"}"></wa-skeleton>`}</div>
       <div class="flex items-center gap-1"><div class="flex h-14 flex-col items-start justify-center">
         <button class=${pickStyle} ?disabled=${props.disabled} @click=${props.onAssetClick}>
           ${props.asset ? html`${legacyView(logo)}<div class="ml-2 max-w-24 truncate font-semibold">${props.asset.symbol || props.asset.id.slice(0, 4)}</div>`
-            : html`<div class="size-7 animate-pulse rounded-full bg-zinc-700"></div><div class="ml-2 h-5 w-12 animate-pulse rounded bg-zinc-700"></div>`}
+            : html`<wa-skeleton effect="sheen" class="size-7 rounded-full bg-zinc-700"></wa-skeleton><wa-skeleton effect="sheen" class="ml-2 h-5 w-12 rounded bg-zinc-700"></wa-skeleton>`}
           <div class="i-tabler:chevron-down transition-100 mx-1 size-5 text-zinc-500 group-hover:text-zinc-300"></div></button>
         ${legacyView(risk)}</div>
         <div class="flex h-14 min-w-0 flex-1 flex-col justify-center gap-1 ${input ? "" : "text-right"}">${legacyView(props.children)}</div></div>`);

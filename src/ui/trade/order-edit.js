@@ -113,10 +113,10 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
     const actions = document.createElement("div");
     actions.className = "contents";
     renderView(actions, () => html`
-      <div class="flex gap-2"><button class="transition-100 flex-1 cursor-pointer rounded-full bg-zinc-800 py-2.5 font-semibold text-zinc-100 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
-        ?disabled=${saving()} @click=${props.onExitEdit}>Cancel Edit</button>
-        <button class="bg-primary-200 hover:bg-primary-200/90 transition-100 flex-1 cursor-pointer rounded-full py-2.5 font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
-          ?disabled=${saving() || !payload()} @click=${save}>${saving() ? "Saving…" : "Save Edit"}</button></div>`);
+      <div class="flex gap-2"><wa-button appearance="filled" class="flex-1"
+        ?disabled=${saving()} @click=${props.onExitEdit}>Cancel Edit</wa-button>
+        <wa-button variant="brand" class="flex-1"
+          ?disabled=${saving() || !payload()} @click=${save}>${saving() ? "Saving…" : "Save Edit"}</wa-button></div>`);
     return { fields: fieldsView, actions };
   };
 }

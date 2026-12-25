@@ -185,7 +185,7 @@ export function createTickerPopover({ root, bridge, badge, visibility, sortBy, p
   function update() {
     if (disposed) return;
     render(html`<style>${popoverStyles}</style>
-      <div class="popover" @mouseenter=${enter} @mouseleave=${leave} @click=${{ handleEvent: handleClick, capture: true }}>
+      <div class="popover wa-dark wa-palette-default" @mouseenter=${enter} @mouseleave=${leave} @click=${{ handleEvent: handleClick, capture: true }}>
         ${popoverView(state, { actions, site, chartHost: chart.host })}
       </div>`, root);
     if (state.token) chart.update(state.token);

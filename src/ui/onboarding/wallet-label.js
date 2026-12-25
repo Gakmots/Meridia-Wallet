@@ -27,16 +27,13 @@ export function renderWalletLabel({
   }
 
   renderView(form, () => {
-    const buttonStyle = busy()
-      ? "cursor-wait bg-zinc-700"
-      : "cursor-pointer active:bg-primary-200/80 bg-primary-200 text-zinc-950";
     return html`
       <div><label class=${labelStyle}>Wallet Label</label>${labelInput}</div>
       ${passwordField(enterPassword)}
       ${passwordField(confirmPassword)}
       ${confirmation() ?? nothing}
       ${biometricToggle() ? html`<div class="pt-3">${biometricToggle()}</div>` : nothing}
-      <button class="transition-100 mt-2 w-full rounded-xl p-2.5 font-semibold ${buttonStyle}" ?disabled=${busy()}>
+      <button class="wa-brand mt-2 w-full" ?disabled=${busy()}>
         ${saving() ? "Loading..." : "Next"}
       </button>
     `;

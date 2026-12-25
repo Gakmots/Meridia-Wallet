@@ -151,7 +151,7 @@ body.meridia-expanded .meridian-header small { margin-left: .5rem; }
   padding-inline: clamp(.4rem, 2vw, 1.5rem);
 }
 
-.desktop-portfolio-tabs button { min-width: 4.5rem; }
+.desktop-portfolio-tabs wa-button { min-width: 4.5rem; }
 .desktop-holdings { padding: .7rem clamp(.65rem, 2.6vw, 2.25rem) 1.5rem; }
 .desktop-holdings .desktop-holdings-toolbar { padding-left: 0; border-color: var(--desktop-line); }
 .desktop-token-search {

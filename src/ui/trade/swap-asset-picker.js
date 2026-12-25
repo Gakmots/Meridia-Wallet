@@ -124,9 +124,9 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
           @mousedown=${event => event.preventDefault()} @click=${() => { setQuery(""); focus(); }}></button>` : nothing}
         </div></div>
       <div>${results.isLoading || debounced() !== query() ? Array.from({ length: 20 }, () => html`<div class="flex h-15 items-center gap-4 px-4">
-        <div class="size-8 animate-pulse rounded-full bg-zinc-900 ring-1 ring-zinc-800"></div>
-        <div class="flex flex-col items-start gap-1"><div class="h-4 w-12 animate-pulse rounded bg-zinc-900"></div><div class="h-3 w-24 animate-pulse rounded bg-zinc-900"></div></div>
-        <div class="flex-1"></div><div class="flex flex-col items-end gap-1"><div class="h-4 w-20 animate-pulse rounded bg-zinc-900"></div><div class="h-3 w-12 animate-pulse rounded bg-zinc-900"></div></div>
+        <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-900 ring-1 ring-zinc-800"></wa-skeleton>
+        <div class="flex flex-col items-start gap-1"><wa-skeleton effect="sheen" class="h-4 w-12 rounded bg-zinc-900"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-24 rounded bg-zinc-900"></wa-skeleton></div>
+        <div class="flex-1"></div><div class="flex flex-col items-end gap-1"><wa-skeleton effect="sheen" class="h-4 w-20 rounded bg-zinc-900"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-12 rounded bg-zinc-900"></wa-skeleton></div>
       </div>`) : html`${legacyView(rows())}${results.isError ? html`<div class="space-y-1 p-3 text-center text-zinc-400">
         <p>Could not load token search results.</p>
         <button class="cursor-pointer text-primary-200" type="button" @click=${() => results.refetch()}>Retry</button>

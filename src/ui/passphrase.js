@@ -1,3 +1,4 @@
+import "./vendor/web-awesome.js";
 import { extensionMessenger } from "./runtime/extension-transport.js";
 import { createPassphraseField } from "./passphrase-field.js";
 

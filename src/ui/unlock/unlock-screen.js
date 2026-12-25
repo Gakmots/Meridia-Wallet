@@ -4,7 +4,6 @@ import { renderView } from "../runtime/render-view.js";
 
 const PASSWORD_FIELD = "password-input";
 const LOCK_LAYOUT = "meridia-lock-screen flex flex-col justify-between gap-3 p-4";
-const SUBMIT_STYLE = "transition-100 mt-4 w-full cursor-pointer rounded-md p-2.5 text-lg font-semibold";
 const PASSWORD_INPUT_STYLE = "transition-100 w-full rounded-md bg-zinc-900 px-3 py-2.5 text-lg ring-1 outline-none";
 
 export function createUnlockScreens({
@@ -44,10 +43,10 @@ export function createUnlockScreens({
           Unfortunately, we can't retrieve your password since it's stored solely on your device. You can either attempt more passwords, or do a full wipe and reset of your wallet.
         </p>
       </div>
-      <button class="transition-100 w-full cursor-pointer rounded-md bg-zinc-800 p-2.5 text-lg font-semibold text-zinc-300 active:bg-zinc-800/75"
-        @click=${showUnlock}>Try More Passwords</button>
-      <button class="transition-100 w-full cursor-pointer rounded-md bg-red-500 p-2.5 text-lg font-semibold active:bg-red-700"
-        @click=${confirmReset}>Wipe &amp; Reset Wallet</button>
+      <wa-button appearance="filled" class="w-full"
+        @click=${showUnlock}>Try More Passwords</wa-button>
+      <wa-button variant="danger" class="w-full"
+        @click=${confirmReset}>Wipe &amp; Reset Wallet</wa-button>
     `);
   }
 
@@ -208,9 +207,6 @@ export function createUnlockScreens({
 
     function passwordForm() {
       const inputRing = passwordError() ? "ring-red-400" : "ring-zinc-700 focus:ring-primary-200";
-      const buttonStyle = passwordDisabled()
-        ? "cursor-not-allowed bg-zinc-700 text-zinc-400"
-        : "bg-primary-200 active:bg-primary-200/80 text-zinc-950";
       return html`
         <div class="space-y-3">
           <form @submit=${submitPassword}>
@@ -224,7 +220,7 @@ export function createUnlockScreens({
               </button>
             </div>
             ${biometricEnrollment()}
-            <button class="${SUBMIT_STYLE} ${buttonStyle}" type="submit" ?disabled=${passwordDisabled()}>
+            <button class="wa-brand mt-4 w-full" type="submit" ?disabled=${passwordDisabled()}>
               ${passwordError() || "Unlock"}
             </button>
           </form>
@@ -246,11 +242,11 @@ export function createUnlockScreens({
       return html`
         <div class="space-y-3">
           ${biometricError() ? html`<div class="text-center text-sm text-red-400">${biometricError()}</div>` : nothing}
-          <button class="bg-primary-200 active:bg-primary-200/80 transition-100 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-md p-2.5 text-lg font-semibold text-zinc-950"
+          <wa-button variant="brand" class="w-full"
             type="button" @click=${unlockBiometrically} ?disabled=${biometricPending()}>
             <div class="i-tabler:fingerprint size-5.5"></div>
             ${biometricPending() ? "Waiting for Biometrics..." : "Unlock with Biometrics"}
-          </button>
+          </wa-button>
           <div class="flex justify-end">
             <button class="transition-100 cursor-pointer font-medium text-zinc-400 hover:text-zinc-50"
               @click=${() => setShowPassword(true)}>Unlock with Password</button>

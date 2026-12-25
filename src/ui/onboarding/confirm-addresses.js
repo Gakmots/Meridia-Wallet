@@ -183,7 +183,7 @@ export function createConfirmAddresses({
       </div>` : nothing}
       <div class="rounded bg-zinc-900">
         ${rows().length ? legacyView(list) : html`<div class="flex h-16 items-center justify-center rounded-xl bg-zinc-800">
-          <div class="i-tabler:loader-2 size-6 animate-spin text-zinc-400"></div></div>`}
+          <wa-spinner label="Loading" class="size-6  text-zinc-400"></wa-spinner></div>`}
         ${needle() && !rows().some(({ address }) => matches(address)) ? html`<div class="p-3 text-center break-all text-zinc-500">No addresses match "${search().trim()}"</div>` : nothing}
         ${inactiveCount() && !showInactive() ? html`<button
           class="transition-100 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 text-center font-medium text-zinc-400 hover:text-zinc-100"

@@ -38,7 +38,6 @@ export { AutoApprovePanel, Onboarding } from "./onboarding/onboarding-routes.js"
 export { AutoLockActivityProvider, BlockExplorerProvider, BrandMark, browserApi, FeatureError, isExpandedWallet, MetricsProvider, ModalProvider, SearchSettingsProvider, SettingsProvider, signingPassphraseSheet, ToastProvider, useBack, useBlockExplorer, useMetrics, useModal, useSearchSettings, useSettings, useToast, useWallet, WalletClient, walletEventTypes as walletEvents, WalletSessionProvider, walletViewMode } from "./runtime/wallet-environment.js";
 export { Avatar } from "./components/wallet-avatar.js";
 export { BalanceAmount, balanceMask, ChangeAmount, displaySymbols, Percentage } from "./components/amount-display.js";
-export { Collapsible, Dialog, Menu, ScrollTooltip } from "./vendor/overlay-primitives.js";
 export { CompactNumber } from "./components/compact-number.js";
 export { defaultReserveAmount, minimumEarnReserve, minimumSol, nativeReserve, wellKnownTokens } from "./portfolio/token-constants.js";
 export { EditSpendingLimit, useAutoApproveConfig } from "./onboarding/onboarding-context.js";

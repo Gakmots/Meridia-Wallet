@@ -149,17 +149,17 @@ export function createOrdersList({
       const needsPairing = auth.requiresPairing();
       return html`<div class="flex items-center justify-between gap-3 py-1">
         <div class="min-w-0 text-sm text-zinc-500">${needsPairing ? "Connect your Ledger device to continue." : "Sign in to view your existing orders."}</div>
-        <button class="bg-primary-200 active:bg-primary-200/80 transition-100 flex-none cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+        <wa-button variant="brand" size="s"
           ?disabled=${auth.isAuthenticating()} @click=${() => authenticate(auth.requiresPairing() ? auth.pairAndAuthenticate : auth.authenticate)}>
           ${auth.isAuthenticating() ? "Signing in…" : needsPairing ? "Connect" : "Sign in"}
-        </button>
+        </wa-button>
       </div>`;
     }
 
     function pagination() {
       const current = query();
       if (current.isFetchingNextPage) return html`<div class="flex items-center justify-center gap-2 p-3 text-zinc-500">
-        <div class="i-tabler:loader-2 size-5 animate-spin"></div>Loading more...</div>`;
+        <wa-spinner label="Loading" class="size-5"></wa-spinner>Loading more...</div>`;
       if (current.hasNextPage) return html`<button class="transition-100 flex w-full cursor-pointer justify-center rounded-xl bg-zinc-800 p-3 font-medium active:bg-zinc-800/75"
         @click=${() => void query().fetchNextPage()}>Load more</button>`;
       return html`<div class="-mx-4 flex items-center justify-center border-t border-zinc-800 p-3 text-sm text-zinc-500">No more orders</div>`;
@@ -168,8 +168,8 @@ export function createOrdersList({
     const view = document.createElement("div");
     view.className = "space-y-2";
     return renderView(view, () => {
-      if (loading()) return html`<div class="h-12 animate-pulse rounded bg-zinc-800/50"></div>
-        <div class="h-12 animate-pulse rounded bg-zinc-800/50"></div>`;
+      if (loading()) return html`<wa-skeleton effect="sheen" class="h-12 rounded bg-zinc-800/50"></wa-skeleton>
+        <wa-skeleton effect="sheen" class="h-12 rounded bg-zinc-800/50"></wa-skeleton>`;
       if (orders().length === 0) return emptyState();
       return html`${legacyView(cards())}${pagination()}`;
     });

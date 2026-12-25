@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
 import { createGenerator } from "@unocss/core";
 import { transform } from "lightningcss";
 import postcss from "postcss";
@@ -99,7 +100,9 @@ export async function buildStyleAssets(fontFiles) {
   const missing = [...tokens].filter(token => !matched.has(token));
   if (missing.length) throw new Error(`UnoCSS could not resolve: ${missing.join(", ")}`);
 
-  const utilities = postcss.parse(css);
+  // WA components use --spacing for their own padding. Utility lengths must
+  // keep the same scale in light DOM, including children assigned to slots.
+  const utilities = postcss.parse(css.replace(/--spacing\b/g, "--wallet-unit"));
   // Use the wallet's own initial values in the generated @property fallback position.
   const propertyFallback = utilities.nodes.find(node => node.name === "supports" && node.params.includes("-webkit-hyphens"));
   const theme = utilities.nodes.find(node => node.type === "rule" && /:root\s*,\s*:host/.test(node.selector));
@@ -113,7 +116,12 @@ export async function buildStyleAssets(fontFiles) {
   utilities.prepend(postcss.parse(fontFaces));
   preserveWalletUtilities(utilities, tokens);
 
+  const webAwesome = await build({
+    entryPoints: ["src/styles/web-awesome.css"],
+    bundle: true, write: false, minify: true,
+  });
   return new Map([
+    ["assets/web-awesome.css", webAwesome.outputFiles[0].text],
     ["assets/wallet-utilities.css", compile("wallet-utilities.css", utilities.toString())],
     ["assets/wallet-page.css", compile("wallet-page.css", `${animations}\n${pageDefaults}`)],
   ]);

@@ -1,6 +1,6 @@
 {
   "name": "meridia-wallet-reconstruction",
-  "version": "1.25.1",
+  "version": "1.26.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@iconify-json/tabler": "1.2.24",
+    "@resvg/resvg-js": "2.6.2",
     "@unocss/core": "66.5.10",
     "@unocss/preset-icons": "66.5.10",
     "@unocss/preset-wind4": "66.5.10",
@@ -23,11 +24,11 @@
     "postcss": "8.5.6"
   },
   "dependencies": {
+    "@awesome.me/webawesome": "3.16.0",
     "@fontsource-variable/inter": "5.2.6",
     "@keystonehq/bc-ur-registry": "0.7.0",
     "@keystonehq/hw-app-sol": "0.1.1",
     "@keystonehq/hw-transport-webusb": "0.3.2",
-    "@kobalte/core": "0.13.14",
     "@ledgerhq/context-module": "2.8.0",
     "@ledgerhq/device-management-kit": "1.11.0",
     "@ledgerhq/device-signer-kit-solana": "1.14.0",

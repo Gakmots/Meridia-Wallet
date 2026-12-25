@@ -51,11 +51,11 @@ const sharedRouterRuntime = {
   },
 };
 
-const sharedWidgetRuntime = {
-  name: "shared-widget-runtime",
+const sortableRuntime = {
+  name: "sortable-runtime",
   setup(builder) {
     builder.onResolve({ filter: /^solid-js(\/(store|web))?$/ }, ({ path }) => ({
-      path: path === "solid-js/web" ? "../runtime/overlay-dom.js" : "./solid-reactivity.js",
+      path: path === "solid-js/web" ? "../runtime/sortable-dom.js" : "./solid-reactivity.js",
       external: true,
     }));
   },
@@ -66,8 +66,8 @@ for (const [entry, output, plugins = [], options = {}] of [
   ["src/ui/vendor/query-source.js", "src/ui/vendor/query.js", [sharedQueryReactivity]],
   ["src/ui/vendor/classes-source.js", "src/ui/vendor/classes.js"],
   ["src/ui/vendor/router-source.js", "src/ui/vendor/router.js", [sharedRouterRuntime]],
-  ["src/ui/vendor/overlay-primitives-source.js", "src/ui/vendor/overlay-primitives.js", [sharedWidgetRuntime], { metafile: true }],
-  ["src/ui/vendor/sortable-source.js", "src/ui/vendor/sortable.js", [sharedWidgetRuntime], { metafile: true }],
+  ["src/ui/vendor/web-awesome-source.js", "src/ui/vendor/web-awesome.js", [], { metafile: true }],
+  ["src/ui/vendor/sortable-source.js", "src/ui/vendor/sortable.js", [sortableRuntime], { metafile: true }],
   ["src/ui/vendor/hardware-utils-source.js", "src/ui/vendor/hardware-utils.js"],
   ["src/ui/vendor/lit-html-source.js", "src/ui/vendor/lit-html.js"],
   ["src/shared/browser-api-source.js", "src/shared/browser-api.js"],
@@ -122,10 +122,13 @@ function productKey(file) {
 const generatedModules = {
   name: "generated-modules",
   setup(builder) {
-    builder.onResolve({ filter: /\.js$/ }, args => {
+    builder.onResolve({ filter: /(?:\.js|web-awesome\.css)$/ }, args => {
       const file = path.resolve(args.resolveDir, args.path);
       if (products.has(productKey(file))) return { path: file };
     });
+    builder.onLoad({ filter: /web-awesome\.css$/ }, args => ({
+      contents: products.get(productKey(args.path)), loader: "text",
+    }));
     builder.onLoad({ filter: /\.js$/ }, args => {
       const source = products.get(productKey(args.path));
       if (source !== undefined) return { contents: source, resolveDir: path.dirname(args.path) };

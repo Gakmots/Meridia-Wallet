@@ -43,7 +43,7 @@ export function createResetWalletScreen({ PageHeader, WalletClient, useNavigate 
           <input name="password" class=${inputClass} type="password" autocomplete="current-password" required>
         </label>
         ${error() ? html`<div class="text-sm text-red-400" role="alert">${error()}</div>` : nothing}
-        <button class="w-full cursor-pointer rounded-xl bg-red-400 p-2.5 font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+        <button class="wa-danger w-full"
           type="submit" ?disabled=${busy() || confirmation() !== WALLET_RESET_CONFIRMATION}>
           ${busy() ? "Resetting..." : "Reset Wallet"}
         </button>

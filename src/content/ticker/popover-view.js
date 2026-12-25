@@ -126,8 +126,11 @@ function settingsSwitch(title, subtitle, checked, onToggle, warning) {
       ${warning ? html`<div class="settings-subtitle warning">${warning}</div>` : nothing}
       <div class="settings-subtitle">${subtitle}</div>
     </div>
-    <button class="switch ${checked ? "on" : ""}" type="button" role="switch" aria-label=${title} aria-checked=${checked}
-      @click=${() => onToggle(!checked)}><span class="switch-knob"></span></button>
+    <input class="switch" type="checkbox" role="switch" aria-label=${title} .checked=${checked}
+      @change=${event => {
+        event.currentTarget.checked = checked;
+        onToggle(!checked);
+      }}>
   </div>`;
 }
 
@@ -180,8 +183,8 @@ export function popoverView(state, { actions, site, chartHost }) {
     ${state.similar.length ? similarTable(state, actions) : nothing}
     ${warnings.length ? shieldSection(warnings, state.warningsOpen, actions.toggleWarnings) : nothing}
     <div class="buttons-container"><div class="cta-row">
-      <button class="token-page-btn" type="button" @click=${actions.openTokenPage}>View on Jupiter<span class="arrow-icon">↗</span></button>
-      <button class="swap-btn" type="button" @click=${event => actions.openSwap(event, token, "swap")}><span class="cta-label">Buy ${tickerLabel(token.symbol)}</span><span class="arrow-icon">→</span></button>
+      <button class="token-page-btn wa-neutral wa-filled" type="button" @click=${actions.openTokenPage}>View on Jupiter<span class="arrow-icon">↗</span></button>
+      <button class="swap-btn wa-brand" type="button" @click=${event => actions.openSwap(event, token, "swap")}><span class="cta-label">Buy ${tickerLabel(token.symbol)}</span><span class="arrow-icon">→</span></button>
     </div>${footer(state, site, actions, html`<div class="disclaimer">Always verify the contract address before buying.</div>`)}</div>
   </div>`;
 }

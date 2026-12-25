@@ -34,12 +34,9 @@ export class SigningPassphraseSheet {
   }
 
   #show(operation, signal) {
-    const dialog = document.createElement("dialog");
+    const dialog = document.createElement("wa-dialog");
     dialog.className = "meridia-signing-sheet";
-    const title = document.createElement("h2");
-    title.id = "meridia-signing-sheet-title";
-    title.textContent = "Enter Passphrase to Sign";
-    dialog.setAttribute("aria-labelledby", title.id);
+    dialog.label = "Enter Passphrase to Sign";
 
     const form = document.createElement("form");
     const { field, input } = createPassphraseField({ label: "BIP-39 passphrase", required: true });
@@ -50,14 +47,16 @@ export class SigningPassphraseSheet {
     const actions = document.createElement("div");
     actions.className = "meridia-passphrase-actions";
     const cancel = document.createElement("button");
+    cancel.className = "wa-neutral wa-filled";
     cancel.type = "button";
     cancel.textContent = "Cancel";
     const confirm = document.createElement("button");
+    confirm.className = "wa-brand";
     confirm.type = "submit";
     confirm.textContent = "Confirm";
     actions.append(cancel, confirm);
     form.append(field, status, actions);
-    dialog.append(title, form);
+    dialog.append(form);
 
     return new Promise((resolve, reject) => {
       let finished = false;
@@ -67,7 +66,7 @@ export class SigningPassphraseSheet {
         finished = true;
         input.value = "";
         signal.removeEventListener("abort", abort);
-        if (dialog.open) dialog.close();
+        dialog.open = false;
         dialog.remove();
         if (error) reject(error);
         else resolve(result);
@@ -77,7 +76,8 @@ export class SigningPassphraseSheet {
         if (!submitting) finish(new SigningPromptCancelled());
       };
       cancel.addEventListener("click", dismiss);
-      dialog.addEventListener("cancel", event => {
+      dialog.addEventListener("wa-hide", event => {
+        if (event.target !== dialog || finished) return;
         event.preventDefault();
         dismiss();
       });
@@ -109,7 +109,7 @@ export class SigningPassphraseSheet {
       signal.addEventListener("abort", abort, { once: true });
       document.body.append(dialog);
       try {
-        dialog.showModal();
+        dialog.open = true;
       } catch (error) {
         finish(error);
       }

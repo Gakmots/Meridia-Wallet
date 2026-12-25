@@ -16,9 +16,11 @@ export function createBrandMark(props = {}) {
 }
 
 function createAction(label, description, action, featured = false) {
-  const button = document.createElement("button");
+  const button = document.createElement("wa-button");
   button.type = "button";
-  button.className = featured ? "welcome-action welcome-primary" : "welcome-action";
+  button.className = "welcome-action";
+  button.variant = featured ? "brand" : "neutral";
+  if (!featured) button.appearance = "filled";
   button.addEventListener("click", action);
 
   const title = document.createElement("span");
@@ -55,9 +57,10 @@ export function renderWalletWelcome({ create, restore, sync }) {
   );
 
   const footer = document.createElement("footer");
-  const syncButton = document.createElement("button");
+  const syncButton = document.createElement("wa-button");
   syncButton.type = "button";
-  syncButton.className = "welcome-sync";
+  syncButton.appearance = "plain";
+  syncButton.size = "s";
   syncButton.textContent = "Transfer from Jupiter Mobile";
   syncButton.addEventListener("click", sync);
   footer.append(syncButton);

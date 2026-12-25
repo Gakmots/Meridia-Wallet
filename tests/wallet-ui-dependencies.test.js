@@ -84,7 +84,7 @@ test("wallet pages build without a Solid DOM dependency", async () => {
 
 test("the content script builds directly from sources without a recovered runtime", async () => {
   const { metafile } = await build({
-    absWorkingDir: fileURLToPath(root), entryPoints: ["src/content/entry.js"],
+    absWorkingDir: fileURLToPath(root), entryPoints: ["src/content/entry.js"], loader: { ".css": "text" },
     bundle: true, platform: "browser", format: "iife", write: false, metafile: true, logLevel: "silent",
   });
   const inputs = Object.keys(metafile.inputs).map(path => path.replaceAll("\\", "/"));

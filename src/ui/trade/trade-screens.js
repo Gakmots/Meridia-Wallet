@@ -23,8 +23,8 @@ import { createTokenRisk } from "./token-risk.js";
 import { createSwapFormParts } from "./trade-form-ui.js";
 
 export function createTradeScreens({
-  TokenImage, BalanceAmount, CompactNumber, Percentage, ShortAddress, ScrollArea, Tooltip, ScrollTooltip,
-  Menu, PageHeader, PrivateBalance, NumberInput, displaySymbols, walletEvents, wellKnownTokens,
+  TokenImage, BalanceAmount, CompactNumber, Percentage, ShortAddress, ScrollArea, Tooltip,
+  PageHeader, PrivateBalance, NumberInput, displaySymbols, walletEvents, wellKnownTokens,
   walletViewMode, minimumSol, nativeReserve, WalletClient, AssetDataApi, TriggerOrdersApi,
   SwapProvider, LimitOrderProvider, OrderList, signWalletTransaction, isOrderClosed,
   SendProvider, SendAssetPicker, SendNftProvider, RecipientField, HardwareWarning, AdditionalNotices,
@@ -47,7 +47,7 @@ export function createTradeScreens({
     api: TriggerOrdersApi, sign: signWalletTransaction, isClosed: isOrderClosed, submittedEvent: walletEvents.ORDER_SUBMITTED,
   });
   const TokenRisk = createTokenRisk({
-    Tooltip: ScrollTooltip, ScrollArea, useQuery, fetchWarnings: mints => AssetDataApi.getShield(mints),
+    Tooltip, ScrollArea, useQuery, fetchWarnings: mints => AssetDataApi.getShield(mints),
   });
   const { Header: SwapHeader, SellCard, BuyCard } = createSwapFormParts({
     Image: TokenImage, Amount: BalanceAmount, NumberInput, Tooltip, TokenRisk, TokenAccountWarning,
@@ -71,13 +71,13 @@ export function createTradeScreens({
   });
   const RecurringOrderForm = createRecurringOrderForm({
     Header: SwapHeader, SellCard, BuyCard, ApprovalButtons, SwapAssetSummary, Amount: BalanceAmount, CompactNumber,
-    NumberInput, HardwareWarning, Menu,
+    NumberInput, HardwareWarning,
     useSwap, useRecurringOrder, useTokenPortfolio, useWallet, useAmounts, useHardwareModeWarning, useToast, useBack,
     formatDuration: formatOrderDuration, nativeMint, minimumSol, nativeReserve, isPopup,
   });
   const OrderPreview = createOrderPreview({ OrderList, useSwap });
   const limitOrderControls = createLimitOrderControls({
-    Menu, NumberInput, Amount: CompactNumber, useMetrics, orderTypeEvent: walletEvents.ORDER_TYPE_SELECTED,
+    NumberInput, Amount: CompactNumber, useMetrics, orderTypeEvent: walletEvents.ORDER_TYPE_SELECTED,
   });
   const LimitOrderForm = createLimitOrderForm({
     Header: SwapHeader, SellCard, BuyCard, ApprovalButtons, SwapAssetSummary, Amount: BalanceAmount, CompactNumber,

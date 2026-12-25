@@ -6,7 +6,7 @@ import { WalletRoute } from "../wallet-routes.js";
 import { plainAssetDescription, stockIssuerId, stockReference } from "./asset-market-data.js";
 
 const statGrid = "grid grid-cols-3 gap-4";
-const loadingValue = () => html`<div class="h-4 w-12 animate-pulse rounded bg-zinc-800"></div>`;
+const loadingValue = () => html`<wa-skeleton effect="sheen" class="h-4 w-12 rounded bg-zinc-800"></wa-skeleton>`;
 
 function fragment(view) {
   return renderView(document.createElement("div"), view);
@@ -156,7 +156,7 @@ export function createAssetDetails({
         </button>`)}</div>
       ${legacyView(reference())}
       <div class="${statGrid} border-b border-zinc-800 p-4">${market.data ? marketStats : marketFields.map(() => html`
-        <div><div class="mb-1 h-3 w-20 animate-pulse rounded bg-zinc-800"></div><div class="h-4.5 w-8 animate-pulse rounded bg-zinc-800"></div></div>`)}</div>
+        <div><wa-skeleton effect="sheen" class="mb-1 h-3 w-20 rounded bg-zinc-800"></wa-skeleton><wa-skeleton effect="sheen" class="h-4.5 w-8 rounded bg-zinc-800"></wa-skeleton></div>`)}</div>
       ${legacyView(chart)}
       <div class="${statGrid} border-y border-zinc-800 p-4">${pnlStats}</div>
       ${legacyView(trades)}

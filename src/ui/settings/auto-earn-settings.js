@@ -159,18 +159,16 @@ export function createAutoEarnSettings({
     }
     function marketChoices() {
       if (paused()) return stateMessage("i-tabler:lock", "Auto Earn is paused while Verify Every Signature is enabled.");
-      if (loading()) return html`<div class="space-y-2">${[1, 2, 3].map(() => html`<div class="h-16 animate-pulse rounded-xl bg-zinc-900"></div>`)}</div>`;
+      if (loading()) return html`<div class="space-y-2">${[1, 2, 3].map(() => html`<wa-skeleton effect="sheen" class="h-16 rounded-xl bg-zinc-900"></wa-skeleton>`)}</div>`;
       if (!eligible()) return stateMessage("i-tabler:lock", "Auto Earn requires a software wallet without a BIP-39 passphrase.");
       if (!tokens().length) return stateMessage("i-tabler:arrows-down", "No tokens are currently supported for Auto Earn.");
       return html`${!riskAccepted() ? html`
-        <label class="group flex cursor-pointer items-start gap-2.5 rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800 has-[input:focus-visible]:ring-yellow-400">
-          <input type="checkbox" class="sr-only" @change=${acceptRisk}>
-          <div class="transition-100 i-tabler:square size-4 flex-none bg-yellow-400/70 group-hover:bg-yellow-400"></div>
+        <wa-checkbox class="rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800" @change=${acceptRisk}>
           <span class="leading-tight">I understand the risks of automatically depositing into Jupiter Lend.
             <a target="_blank" class="transition-100 font-medium underline underline-offset-2 hover:text-yellow-300"
               href=${faqUrl} @click=${event => event.stopPropagation()}>Learn more</a>
           </span>
-        </label>` : nothing}
+        </wa-checkbox>` : nothing}
         <div class="space-y-2">${repeat(cards(), card => card, card => card)}</div>`;
     }
 

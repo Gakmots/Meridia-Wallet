@@ -1,5 +1,5 @@
 import { html, nothing } from "../vendor/lit-html.js";
-import { createComponent, createMemo, createSignal, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
 import { renderView } from "../runtime/render-view.js";
 
 const warningColor = isSevere => isSevere ? "text-rose-400" : "text-amber-400";
@@ -35,46 +35,29 @@ export function createTokenRisk({ Tooltip, ScrollArea, useQuery, fetchWarnings }
     const severe = createMemo(() => query.data?.filter(({ severity }) => severity === "critical" || severity === "warning") ?? []);
     const info = createMemo(() => query.data?.filter(({ severity }) => severity === "info") ?? []);
     const label = () => (query.data?.length ?? 0) === 1 ? "1 Warning" : `${(query.data?.length ?? 0)} Warnings`;
-    const [open, setOpen] = createSignal(false);
-    const showTooltip = () => requestAnimationFrame(() => setOpen(true));
-
     return createComponent(Show, {
       get when() { return query.data?.length; },
       get children() {
-        return createComponent(Tooltip, {
-          openDelay: 0, closeDelay: 0, get open() { return open(); }, onOpenChange: setOpen,
-          get children() {
-            return [
-              createComponent(Tooltip.Trigger, {
-                class: "mt-1 flex cursor-pointer items-start gap-1",
-                get classList() { return { [warningColor(severe().length > 0)]: true }; },
-                onMouseDown: showTooltip, onMouseUp: showTooltip,
-                get children() {
-                  const node = document.createElement("span");
-                  node.className = "contents";
-                  return renderView(node, () => html`<div class="i-tabler:shield-exclamation size-4"></div>
-                    <div class="underline-offset-4.5 underline-dashed text-xs font-medium underline">${label()}</div>`);
-                },
-              }),
-              createComponent(Tooltip.Portal, {
-                get children() {
-                  return createComponent(Tooltip.Content, {
-                    class: "w-95vw my-2 max-w-sm rounded-md bg-zinc-900 text-sm ring-1 ring-zinc-700",
-                    get children() {
-                      return createComponent(ScrollArea, {
-                        class: "max-h-50vh space-y-3 p-3", gradientClass: "rounded-md",
-                        get children() {
-                          return renderView(document.createElement("div"), () => html`
-                            <h1 class="font-semibold ${warningColor(severe().length > 0)}">${(query.data?.length ?? 0)} JupShield ${(query.data?.length ?? 0) === 1 ? "Warning" : "Warnings"}</h1>
-                            ${severe().length ? html`<div class="mt-3 w-full space-y-3 rounded-md bg-rose-400/8 p-3">${severe().map(item => warningMessage(item, true))}</div>` : nothing}
-                            ${info().length ? html`<div class="mt-3 w-full space-y-3 px-3">${info().map(item => warningMessage(item, false))}</div>` : nothing}`);
-                        },
-                      });
-                    },
-                  });
-                },
-              }),
-            ];
+        const trigger = renderView(document.createElement("span"), () => html`
+          <span class="i-tabler:shield-exclamation size-4"></span>
+          <span class="text-xs font-medium underline underline-dashed underline-offset-4.5">${label()}</span>`);
+        trigger.className = "flex gap-1";
+        return Tooltip({
+          trigger,
+          get triggerClass() { return `mt-1 flex items-start ${warningColor(severe().length > 0)}`; },
+          get content() {
+            const panel = document.createElement("div");
+            panel.className = "w-95vw max-w-sm rounded-md bg-zinc-900 text-sm ring-1 ring-zinc-700";
+            panel.append(createComponent(ScrollArea, {
+              class: "max-h-50vh space-y-3 p-3", gradientClass: "rounded-md",
+              get children() {
+                return renderView(document.createElement("div"), () => html`
+                  <h1 class="font-semibold ${warningColor(severe().length > 0)}">${(query.data?.length ?? 0)} JupShield ${(query.data?.length ?? 0) === 1 ? "Warning" : "Warnings"}</h1>
+                  ${severe().length ? html`<div class="mt-3 w-full space-y-3 rounded-md bg-rose-400/8 p-3">${severe().map(item => warningMessage(item, true))}</div>` : nothing}
+                  ${info().length ? html`<div class="mt-3 w-full space-y-3 px-3">${info().map(item => warningMessage(item, false))}</div>` : nothing}`);
+              },
+            }));
+            return panel;
           },
         });
       },

@@ -17,7 +17,7 @@ function biometricOption({ enable, selected, disabled, interactive, choose, prog
 
 function passwordPrompt({ disable, submitting, progress, error, cancel, clearError, submit }) {
   const action = disable ? "Disable" : "Continue";
-  const accent = disable ? "bg-red-400 active:bg-red-400/80" : "bg-primary-200 active:bg-primary-200/80";
+  const accent = disable ? "wa-danger" : "wa-brand";
   const ring = error ? "ring-red-400" : "ring-zinc-800 focus:ring-primary-200";
   return html`<form class="space-y-3 rounded-xl bg-zinc-900 p-4" @submit=${submit}>
     <div class="space-y-1">
@@ -28,9 +28,9 @@ function passwordPrompt({ disable, submitting, progress, error, cancel, clearErr
       ${error ? html`<div class="text-sm text-red-400">${error}</div>` : nothing}
     </div>
     <div class="flex gap-3">
-      <button class="transition-100 flex-1 cursor-pointer rounded-xl bg-zinc-800 p-2.5 font-semibold active:bg-zinc-800/75"
-        type="button" ?disabled=${submitting} @click=${cancel}>Cancel</button>
-      <button class="flex-1 cursor-pointer rounded-xl p-2.5 ${accent} transition-100 font-semibold text-zinc-950 disabled:cursor-wait disabled:bg-zinc-700 disabled:text-zinc-400"
+      <wa-button appearance="filled" class="flex-1"
+        type="button" ?disabled=${submitting} @click=${cancel}>Cancel</wa-button>
+      <button class="flex-1 ${accent}"
         type="submit" ?disabled=${submitting}>${submitting ? (disable ? "Disabling..." : progress) : action}</button>
     </div>
   </form>`;

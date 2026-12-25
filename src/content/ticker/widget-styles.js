@@ -1,14 +1,18 @@
+// Only native WA styles enter the closed shadow tree. Never register custom
+// elements or attach a global stylesheet in a connected website.
+import walletStyles from "../../../assets/web-awesome.css";
+
 export const badgeStyles = `
   .badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 4px 10px;
-    background: #27272a;
+    background: #203854;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
-    color: #C7F284;
+    color: #7ae7d2;
     cursor: pointer;
     font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background 0.15s ease;
@@ -31,15 +35,15 @@ export const badgeStyles = `
   }
 `;
 
-export const popoverStyles = `
+export const popoverStyles = walletStyles + `
   .popover {
-    background: #09090b;
+    background: #0b1a2b;
     border: 1px solid rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border-radius: 12px;
     padding: 16px;
-    width: 420px;
+    width: min(420px, calc(100vw - 50px));
     font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
   .content {
@@ -86,7 +90,7 @@ export const popoverStyles = `
   .verified-icon {
     width: 20px;
     height: 20px;
-    color: #C7F284;
+    color: #7ae7d2;
     flex-shrink: 0;
   }
   .address-row {
@@ -391,53 +395,23 @@ export const popoverStyles = `
     display: flex;
     gap: 8px;
   }
-  .swap-btn {
+  .cta-row button {
     flex: 1;
     min-width: 0;
-    padding: 12px;
-    background: #C7F284;
-    color: #000;
-    border: none;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     gap: 6px;
-    transition: filter 0.15s ease;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
   }
-  .swap-btn:hover {
-    filter: brightness(1.1);
+  .popover button:not(.wa-brand, .wa-neutral) {
+    height: auto;
+    white-space: normal;
   }
   .cta-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .token-page-btn {
-    flex: 1;
-    min-width: 0;
-    padding: 12px;
-    background: #27272a;
-    color: #d4d4d8;
-    border: none;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: filter 0.15s ease;
-  }
-  .token-page-btn:hover {
-    filter: brightness(1.1);
   }
   .arrow-icon {
     flex-shrink: 0;
@@ -599,34 +573,5 @@ export const popoverStyles = `
   .settings-subtitle.warning {
     color: #fbbf24;
   }
-  .switch {
-    position: relative;
-    flex-shrink: 0;
-    width: 32px;
-    height: 18px;
-    margin: 0;
-    padding: 0;
-    background: #3f3f46;
-    border: none;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-  .switch.on {
-    background: #C7F284;
-  }
-  .switch-knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #a1a1aa;
-    transition: transform 0.15s ease, background 0.15s ease;
-  }
-  .switch.on .switch-knob {
-    transform: translateX(14px);
-    background: #09090b;
-  }
+  .switch { flex-shrink: 0; }
 `;

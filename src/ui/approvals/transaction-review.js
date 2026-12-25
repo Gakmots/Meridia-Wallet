@@ -1,3 +1,4 @@
+import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { For, createComponent, createMemo, untrack } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -8,18 +9,18 @@ const WARNING_CLASS = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow
 const FAILURE_CLASS = "rounded-xl bg-red-900/15 px-4 py-3 text-red-400 ring-1 ring-red-800";
 const BALANCE_PLACEHOLDER = html`
   <div class="flex items-center gap-3">
-    <div class="size-8 animate-pulse rounded-full bg-zinc-800"></div>
-    <div class="h-5 w-12 animate-pulse rounded bg-zinc-800"></div>
+    <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-800"></wa-skeleton>
+    <wa-skeleton effect="sheen" class="h-5 w-12 rounded bg-zinc-800"></wa-skeleton>
     <div class="flex-1"></div>
     <div class="flex flex-col items-end gap-1">
-      <div class="h-5 w-26 animate-pulse rounded bg-zinc-800"></div>
-      <div class="h-3 w-12 animate-pulse rounded bg-zinc-800"></div>
+      <wa-skeleton effect="sheen" class="h-5 w-26 rounded bg-zinc-800"></wa-skeleton>
+      <wa-skeleton effect="sheen" class="h-3 w-12 rounded bg-zinc-800"></wa-skeleton>
     </div>
   </div>
 `;
 
 export function createTransactionReview({
-  AddressLabel, ApprovalButtons, Collapsible, CompactAmount, FixedAmount, FlexibleAmount,
+  AddressLabel, ApprovalButtons, CompactAmount, FixedAmount, FlexibleAmount,
   RiskWarning, RiskAdvisory, TokenIcon, WalletApi, WalletClient,
   isAutoApproveHost, isDurableNonce, isExtensionUrl,
   summarizeSimulation, summarizeTransactionChanges, useModal, useQuery, useSearchParams, useSiteScan,
@@ -64,51 +65,42 @@ export function createTransactionReview({
   }
 
   function perTransactionChanges(transactions, defaultOpen, tokenFindings) {
-    return createComponent(Collapsible, {
+    return disclosure({
       defaultOpen,
       class: "rounded-xl bg-zinc-900 px-4 py-3",
-      get children() {
-        return [
-          createComponent(Collapsible.Trigger, {
-            class: "group flex w-full cursor-pointer items-center gap-2",
-            get children() {
-              const title = document.createElement("div");
-              title.className = "text-zinc-400";
-              title.textContent = "Changes per transaction";
-              const spacer = document.createElement("div");
-              spacer.className = "flex-1";
-              const icon = document.createElement("div");
-              icon.className = "i-tabler:chevron-down transition-100 ui-expanded:rotate-180 size-5 flex-none text-zinc-500 group-hover:text-zinc-50";
-              return [title, spacer, icon];
-            },
-          }),
-          createComponent(Collapsible.Content, {
-            class: "ui-expanded:animate-[collapsible-slide-down_100ms] animate-[collapsible-slide-up_100ms] overflow-hidden",
-            get children() {
-              const list = document.createElement("div");
-              list.className = "space-y-3 pt-3";
-              const rows = createComponent(For, {
-                get each() { return transactions(); },
-                children(transaction) {
-                  const net = transaction.net === undefined ? "—" : createComponent(FlexibleAmount, {
-                    class: "font-normal", value: transaction.net, prefix: "$",
-                  });
-                  const changes = balanceRows(() => transaction.changes, tokenFindings);
-                  return () => html`
-                    <div>
-                      <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
-                        <span>Transaction ${transaction.index + 1}</span>
-                        ${legacyView(net)}
-                      </div>
-                      ${legacyView(changes)}
-                    </div>
-                  `;
-                },
-              });
-              return renderView(list, () => legacyView(rows));
-            },
-          }),
-        ];
+      summaryClass: "group flex w-full cursor-pointer items-center gap-2",
+      summary() {
+        const title = document.createElement("div");
+        title.className = "text-zinc-400";
+        title.textContent = "Changes per transaction";
+        const spacer = document.createElement("div");
+        spacer.className = "flex-1";
+        const icon = document.createElement("div");
+        icon.className = "i-tabler:chevron-down transition-100 disclosure-icon size-5 flex-none text-zinc-500 group-hover:text-zinc-50";
+        return [title, spacer, icon];
+      },
+      body() {
+        const list = document.createElement("div");
+        list.className = "space-y-3 pt-3";
+        const rows = createComponent(For, {
+          get each() { return transactions(); },
+          children(transaction) {
+            const net = transaction.net === undefined ? "—" : createComponent(FlexibleAmount, {
+              class: "font-normal", value: transaction.net, prefix: "$",
+            });
+            const changes = balanceRows(() => transaction.changes, tokenFindings);
+            return () => html`
+              <div>
+                <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
+                  <span>Transaction ${transaction.index + 1}</span>
+                  ${legacyView(net)}
+                </div>
+                ${legacyView(changes)}
+              </div>
+            `;
+          },
+        });
+        return renderView(list, () => legacyView(rows));
       },
     });
   }

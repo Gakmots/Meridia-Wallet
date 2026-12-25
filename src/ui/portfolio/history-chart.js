@@ -1,6 +1,7 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { AreaSeries, LineType, createChart } from "../vendor/charting.js";
-import { createComponent, createEffect, createMemo, createUniqueId, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
+import { createEffect, createMemo, createUniqueId, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
 import { renderView } from "../runtime/render-view.js";
 import { historyRanges, interpolatePortfolioHistory } from "./history-series.js";
@@ -39,47 +40,35 @@ function shimmer(active) {
   return wrapper;
 }
 
-function chartRangeMenu(Menu, currentRange, selectRange) {
-  return createComponent(Menu.Root, {
-    get children() {
-      return [
-        createComponent(Menu.Trigger, {
-          class: "transition-100 group flex cursor-pointer items-center gap-0.5 rounded-md bg-zinc-900/50 py-1 pr-1 pl-2 text-xs font-medium text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300",
-          get children() {
-            const label = document.createElement("span");
-            const chevron = document.createElement("div");
-            chevron.className = "i-tabler:chevron-down size-4";
-            return [renderView(label, () => historyRanges[currentRange()]?.label), chevron];
-          },
-        }),
-        createComponent(Menu.Portal, {
-          get children() {
-            return createComponent(Menu.Content, {
-              class: "z-100 origin-top animate-[fadeInUp_120ms_ease-out] rounded-xl bg-zinc-900 py-1 shadow-xl ring-1 ring-zinc-700",
-              get children() {
-                return Object.entries(historyRanges).map(([range, { label }]) => createComponent(Menu.Item, {
-                  as: "button",
-                  class: "transition-100 flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-sm hover:bg-zinc-800",
-                  onSelect: () => selectRange(range),
-                  get children() {
-                    const caption = document.createElement("span");
-                    caption.textContent = label;
-                    createEffect(() => {
-                      caption.className = `font-semibold ${range === currentRange() ? "text-primary-200" : "text-zinc-100"}`;
-                    });
-                    return caption;
-                  },
-                }));
-              },
-            });
-          },
-        }),
-      ];
+function chartRangeMenu(currentRange, selectRange) {
+  return dropdown({
+    trigger: {
+      class: "transition-100 group flex cursor-pointer items-center gap-0.5 rounded-md bg-zinc-900/50 py-1 pr-1 pl-2 text-xs font-medium text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300",
+      get children() {
+        const label = document.createElement("span");
+        const chevron = document.createElement("div");
+        chevron.className = "i-tabler:chevron-down size-4";
+        return [renderView(label, () => historyRanges[currentRange()]?.label), chevron];
+      },
+    },
+    get items() {
+      return Object.entries(historyRanges).map(([range, { label }]) => menuItem({
+        class: "transition-100 flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-sm hover:bg-zinc-800",
+        onSelect: () => selectRange(range),
+        get children() {
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          createEffect(() => {
+            caption.className = `font-semibold ${range === currentRange() ? "text-primary-200" : "text-zinc-100"}`;
+          });
+          return caption;
+        },
+      }));
     },
   });
 }
 
-export function createPortfolioHistoryChart({ Menu, Tooltip, rangeMetric, useMetrics, useWallet }) {
+export function createPortfolioHistoryChart({ Tooltip, rangeMetric, useMetrics, useWallet }) {
   return function PortfolioHistoryChart(props) {
     const { sendEvent } = useMetrics();
     const { selectedAccount } = useWallet();
@@ -155,7 +144,7 @@ export function createPortfolioHistoryChart({ Menu, Tooltip, rangeMetric, useMet
       },
     }) : undefined);
     const showRange = createMemo(() => !!range());
-    const options = createMemo(() => showRange() ? chartRangeMenu(Menu, () => props.range, next => {
+    const options = createMemo(() => showRange() ? chartRangeMenu(() => props.range, next => {
       if (next === props.range) return;
       props.onRangeChange(next);
       sendEvent(rangeMetric, { range: next });

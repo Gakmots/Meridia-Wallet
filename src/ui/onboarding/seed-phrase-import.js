@@ -1,8 +1,6 @@
 import { MNEMONIC_WORD_COUNTS } from "../../shared/bip39.js";
 import { createPassphraseField } from "../passphrase-field.js";
 
-const NEXT_CLASS = "cursor-pointer active:bg-primary-200/80 bg-primary-200 text-zinc-950";
-const LOADING_CLASS = "cursor-wait bg-zinc-700 text-zinc-400";
 const SEED_PHRASE_FIELD = "textarea-input";
 
 const SEED_PHRASE_FORM = `
@@ -17,7 +15,7 @@ const SEED_PHRASE_FORM = `
       <div class="i-tabler:caret-right-filled transition-100 -ml-1 size-5"></div>
       <div>Use a custom derivation path</div>
     </button>
-    <button class="transition-100 w-full rounded-xl p-2.5 font-semibold ${NEXT_CLASS}">Next</button>
+    <button class="wa-brand w-full">Next</button>
   </form>
 `;
 
@@ -55,8 +53,6 @@ export function renderSeedPhraseImport({ heading, preview, onPreview, showError 
   function setLoading(loading) {
     nextButton.disabled = loading;
     nextButton.textContent = loading ? "Loading..." : "Next";
-    nextButton.classList.remove(...(loading ? NEXT_CLASS : LOADING_CLASS).split(" "));
-    nextButton.classList.add(...(loading ? LOADING_CLASS : NEXT_CLASS).split(" "));
   }
 
   form.addEventListener("submit", async event => {

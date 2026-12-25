@@ -1,3 +1,4 @@
+import "../vendor/web-awesome.js";
 import { KeystoneWallet, LedgerWallet } from "../runtime/wallet-devices.js";
 
 const device = new URLSearchParams(location.search).get("device");

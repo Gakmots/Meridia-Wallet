@@ -1,3 +1,4 @@
+import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -8,7 +9,7 @@ const usdFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, max
 const headingClass = "flex items-center gap-1 text-zinc-400";
 
 export function createDefiTab({
-  Image, Tooltip, Collapsible, CompactNumber, Percentage, Empty, useDeFiPortfolio, useSettings, useWallet,
+  Image, Tooltip, CompactNumber, Percentage, Empty, useDeFiPortfolio, useSettings, useWallet,
   useMetrics, useNavigate, portfolioUrl, decorateUrl, expandedEvent, mask, dash,
 }) {
   const money = value => value === 0 ? dash : `$${usdFormat.format(value)}`;
@@ -30,7 +31,7 @@ export function createDefiTab({
           ? `flex items-center cursor-pointer text-zinc-400 transition-100 group border-b border-zinc-500 border-dashed gap-1 ${tooltipOpen() ? "border-zinc-300" : ""}`
           : headingClass;
         return html`<div>Positions:</div>
-          ${!query.data ? html`<div class="h-5 w-20 animate-pulse rounded bg-zinc-800"></div>`
+          ${!query.data ? html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`
             : settings.showBalances ? html`<span class="font-medium text-zinc-50">${money(data.totalValue)}</span>` : html`<div class="text-zinc-400">${mask}</div>`}`;
       });
     }
@@ -91,42 +92,37 @@ export function createDefiTab({
     }
 
     function positionCard(position) {
-      return createComponent(Collapsible, {
+      return disclosure({
         class: "ring-1.5 w-full rounded-xl bg-zinc-900/50 ring-zinc-900",
         onOpenChange(open) {
           if (open) sendEvent(expandedEvent, { protocol: position.platform.label, position_value_usd: position.value });
         },
-        get children() {
-          const trigger = createComponent(Collapsible.Trigger, {
-            class: "meridia-defi-platform-trigger group cursor-pointer",
-            get children() {
-              const logo = createComponent(Image, { get src() { return position.platform.image; }, class: "size-7 ring-0" });
-              const content = document.createElement("span");
-              content.className = "meridia-defi-platform-content";
-              return renderView(content, () => html`
-                <span class="meridia-defi-platform-logo">${legacyView(logo)}</span>
-                <span class="meridia-defi-platform-name font-medium" title=${position.platform.label}>${position.platform.label}</span>
-                <span class="meridia-defi-platform-value font-medium ${settings.showBalances ? "" : "text-zinc-400"}">${settings.showBalances ? money(position.value) : mask}</span>
-                <span aria-hidden="true" class="i-tabler:chevron-down transition-100 ui-expanded:rotate-180 size-5 flex-none text-zinc-500 group-hover:text-zinc-50"></span>`);
-            },
-          });
+        summary() {
+          const logo = createComponent(Image, { get src() { return position.platform.image; }, class: "size-7 ring-0" });
+          const content = document.createElement("span");
+          content.className = "meridia-defi-platform-content";
+          renderView(content, () => html`
+            <span class="meridia-defi-platform-logo">${legacyView(logo)}</span>
+            <span class="meridia-defi-platform-name font-medium" title=${position.platform.label}>${position.platform.label}</span>
+            <span class="meridia-defi-platform-value font-medium ${settings.showBalances ? "" : "text-zinc-400"}">${settings.showBalances ? money(position.value) : mask}</span>
+            <span aria-hidden="true" class="i-tabler:chevron-down transition-100 disclosure-icon size-5 flex-none text-zinc-500 group-hover:text-zinc-50"></span>`);
           const heading = document.createElement("div");
           heading.className = "meridia-defi-platform-header rounded-xl bg-zinc-900";
-          renderView(heading, () => html`${legacyView(trigger)}
+          renderView(heading, () => html`${legacyView(content)}
             ${position.platform.url ? html`<button type="button" class="meridia-defi-platform-link hover:text-primary-200 transition-100 cursor-pointer text-zinc-500"
               aria-label=${`Open ${position.platform.label}`}
-              @click=${() => window.open(decorateUrl(position.platform.url, { surface: "defi_platform" }), "_blank", "noopener,noreferrer")}>
+              @click=${event => {
+                event.stopPropagation();
+                window.open(decorateUrl(position.platform.url, { surface: "defi_platform" }), "_blank", "noopener,noreferrer");
+              }}>
               <span aria-hidden="true" class="i-tabler:external-link size-4.5"></span></button>` : nothing}`);
-          const content = createComponent(Collapsible.Content, {
-            class: "ui-expanded:animate-[collapsible-slide-down_100ms] animate-[collapsible-slide-up_100ms] overflow-hidden rounded-b-xl",
-            get children() {
-              const sections = createComponent(For, { get each() { return position.positions; }, children: positionSection });
-              const group = document.createElement("div");
-              group.className = "space-y-3 pt-3";
-              return renderView(group, () => legacyView(sections()));
-            },
-          });
-          return [heading, content];
+          return heading;
+        },
+        body() {
+          const sections = createComponent(For, { get each() { return position.positions; }, children: positionSection });
+          const group = document.createElement("div");
+          group.className = "space-y-3 pt-3";
+          return renderView(group, () => legacyView(sections()));
         },
       });
     }
@@ -150,8 +146,8 @@ export function createDefiTab({
         </button></div>` : legacyView(empty())}
         <div class="px-4">${!query.data ? html`<div class="space-y-3 pb-3">
           ${Array.from({ length: 5 }, (_, index) => html`<div class="ring-1.5 flex h-13 items-center space-x-3 rounded-xl bg-zinc-900 p-3 ring-zinc-900" style=${`opacity:${1 - index / 5}`}>
-            <div class="size-7 animate-pulse rounded-full bg-zinc-800"></div><div class="h-5 w-20 animate-pulse rounded bg-zinc-800"></div>
-            <div class="flex-1"></div><div class="h-5 w-16 animate-pulse rounded bg-zinc-800"></div></div>`)}</div>`
+            <wa-skeleton effect="sheen" class="size-7 rounded-full bg-zinc-800"></wa-skeleton><wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>
+            <div class="flex-1"></div><wa-skeleton effect="sheen" class="h-5 w-16 rounded bg-zinc-800"></wa-skeleton></div>`)}</div>`
           : hasPositions() ? html`<div class="space-y-3 pb-3">${legacyView(platforms())}</div>` : nothing}</div>
         ${query.data && hasPositions() ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No more positions</div>` : nothing}`;
     });

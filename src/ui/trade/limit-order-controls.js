@@ -1,10 +1,10 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createSignal } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
 import { renderView } from "../runtime/render-view.js";
 import { limitExpiry, limitExpiryLabels, limitOrderDetails } from "./limit-order-options.js";
 
-const panelClass = "z-100 origin-top animate-[fadeInUp_120ms_ease-out] rounded-xl bg-zinc-900 py-1 shadow-xl ring-1 ring-zinc-700";
 const itemClass = "transition-100 flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-zinc-800";
 const controlClass = "group transition-100 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-zinc-900 px-3 py-3 ring-1 ring-transparent hover:bg-zinc-800/70 hover:ring-zinc-800";
 const presetClass = "transition-100 cursor-pointer rounded bg-zinc-800 px-2 py-1 text-xs text-zinc-400 hover:text-zinc-100";
@@ -48,26 +48,18 @@ export function relativePriceControls(props) {
       <span class="pr-1.5 text-xs text-zinc-500">%</span></div>`);
 }
 
-export function createLimitOrderControls({ Menu, NumberInput, Amount, useMetrics, orderTypeEvent }) {
-  function menu({ style, openContent, choices, onSelect, panel, choiceContent, disabled = () => false }) {
-    return createComponent(Menu.Root, {
-      get children() {
-        return [
-          createComponent(Menu.Trigger, { class: style, get disabled() { return disabled(); }, get children() { return fragment(openContent); } }),
-          createComponent(Menu.Portal, {
-            get children() {
-              return createComponent(Menu.Content, {
-                class: `${panelClass} ${panel}`,
-                get children() {
-                  return choices.map(value => createComponent(Menu.Item, {
-                    as: "button", class: itemClass, onSelect: () => onSelect(value),
-                    get children() { return fragment(() => choiceContent(value)); },
-                  }));
-                },
-              });
-            },
-          }),
-        ];
+export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orderTypeEvent }) {
+  function menu({ style, openContent, choices, onSelect, wide, choiceContent, disabled = () => false }) {
+    return dropdown({
+      wide,
+      trigger: {
+        class: style, get disabled() { return disabled(); }, get children() { return fragment(openContent); }
+      },
+      get items() {
+        return choices.map(value => menuItem({
+          class: itemClass, onSelect: () => onSelect(value),
+          get children() { return fragment(() => choiceContent(value)); },
+        }));
       },
     });
   }
@@ -75,7 +67,7 @@ export function createLimitOrderControls({ Menu, NumberInput, Amount, useMetrics
   function OrderTypeMenu({ order }) {
     const { sendEvent } = useMetrics();
     return menu({
-      style: controlClass, panel: "w-[calc(100vw-2rem)] max-w-sm", choices: Object.keys(limitOrderDetails),
+      style: controlClass, wide: true, choices: Object.keys(limitOrderDetails),
       onSelect(value) {
         if (value !== order.orderType()) sendEvent(orderTypeEvent, { order_type: value });
         order.setOrderType(value);
@@ -98,7 +90,7 @@ export function createLimitOrderControls({ Menu, NumberInput, Amount, useMetrics
 
   function ExpiryMenu({ order }) {
     return menu({
-      style: `${controlClass} disabled:cursor-not-allowed disabled:opacity-50`, panel: "w-[var(--kb-popper-anchor-width)]",
+      style: `${controlClass} disabled:cursor-not-allowed disabled:opacity-50`,
       disabled: order.isSubmitting, choices: Object.values(limitExpiry), onSelect: order.setExpiry,
       openContent: () => html`${optionIcon("i-tabler:clock")}<div class="min-w-0 flex-1 text-left">
         <div class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">Expiry</div>
@@ -111,7 +103,7 @@ export function createLimitOrderControls({ Menu, NumberInput, Amount, useMetrics
   function SlippageMenu(props) {
     const dropdown = menu({
       style: "transition-100 focus:ring-primary-200 flex h-7 w-16 flex-none cursor-pointer items-center justify-between gap-1 rounded-lg bg-zinc-800 pr-1.5 pl-2.5 font-medium text-zinc-100 outline-none hover:bg-zinc-700 focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
-      panel: "w-[var(--kb-popper-anchor-width)]", choices: [50, 100, 500, 2_000], onSelect: value => props.setValue(value),
+      choices: [50, 100, 500, 2_000], onSelect: value => props.setValue(value),
       disabled: () => props.disabled,
       openContent: () => html`<span>${formatSlippage(props.value)}</span><div class="i-tabler:chevron-down size-4 flex-none text-zinc-400"></div>`,
       choiceContent: value => html`<span class=${value === props.value ? "text-primary-200" : "text-zinc-100"}>${formatSlippage(value)}</span>`,

@@ -1,5 +1,6 @@
 :focus-visible {
-  outline: none;
+  outline: var(--wa-focus-ring);
+  outline-offset: var(--wa-focus-ring-offset);
 }
 
 * {

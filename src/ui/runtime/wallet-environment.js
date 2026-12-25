@@ -8,12 +8,10 @@ import { walletEvents } from "../../shared/wallet-metrics.js";
 import { createWalletTelemetry } from "../../shared/wallet-telemetry.js";
 import { createAddressScreening } from "../accounts/address-screening.js";
 import { createBlockExplorerProvider } from "../accounts/block-explorers.js";
-import { ScrollArea } from "../components/scroll-area.js";
 import { createComponent, createContext, Encoding, useContext, WebAuthnPrf } from "../extension-messenger.js";
 import { createBackNavigation, createTickerIntentReader } from "../router/session-navigation.js";
 import { createChangelogPrompt } from "../settings/changelog-prompt.js";
 import { createBrandMark } from "../shell.js";
-import { Dialog } from "../vendor/overlay-primitives.js";
 import { useLocation, useNavigate, useSearchParams } from "../vendor/router.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { createWalletModal, createWalletToast } from "./wallet-overlays.js";
@@ -75,7 +73,7 @@ const [SettingsProvider, useSettings] = createWalletSettingsState({
 
 const [BlockExplorerProvider, useBlockExplorer] = createBlockExplorerProvider({ useSettings, useMetrics });
 
-const [ModalProvider, useModal] = createWalletModal({ Dialog: Dialog, ScrollArea: ScrollArea });
+const [ModalProvider, useModal] = createWalletModal();
 
 const [SearchSettingsProvider, useSearchSettings] = createSearchSettings(WalletClient);
 

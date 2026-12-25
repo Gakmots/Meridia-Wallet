@@ -108,7 +108,7 @@ export function renderOnboardingCompletion({ BrandMark, getActionSettings }) {
 
 export function renderOnboardingFooter({ version, terms, privacy, support }) {
   const footer = document.createElement("footer");
-  footer.className = "fixed bottom-0 left-0 flex w-full gap-6 px-5 py-3 text-xs font-medium text-zinc-500 uppercase";
+  footer.className = "flex w-full gap-3 py-3 text-xs font-medium text-zinc-500 uppercase";
   return renderView(footer, () => html`
     <div>Meridia Wallet V${version}</div>
     <div class="flex-1"></div>

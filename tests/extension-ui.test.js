@@ -17,6 +17,23 @@ const quietEvent = { addListener: noOperation, removeListener: noOperation };
 function assignGlobals(dom, runtime) {
   const window = dom.window;
   window.scrollTo = noOperation;
+  // jsdom does not implement the browser's form-associated custom element or animation APIs.
+  const internals = window.ElementInternals.prototype;
+  for (const key of ["role", "ariaLabel"]) Object.defineProperty(internals, key, { writable: true });
+  internals.setFormValue ??= noOperation;
+  internals.setValidity ??= noOperation;
+  internals.checkValidity ??= () => true;
+  if (!("validity" in internals)) Object.defineProperty(internals, "validity", { get: () => ({ valid: true }) });
+  if (!("states" in internals)) Object.defineProperty(internals, "states", {
+    get() { return this.customStates ??= new Set(); },
+  });
+  window.Element.prototype.getAnimations ??= () => [];
+  window.Element.prototype.animate ??= () => ({ finished: Promise.resolve(), cancel: noOperation });
+  window.Element.prototype.scrollIntoView ??= noOperation;
+  window.HTMLElement.prototype.showPopover ??= noOperation;
+  window.HTMLElement.prototype.hidePopover ??= noOperation;
+  window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close ??= function () { this.open = false; };
   const store = { get: async () => ({}), set: async () => {}, remove: async () => {}, onChanged: quietEvent };
   window.chrome = {
     extension: { getViews: ({ type }) => type === "popup" && window.location.pathname === "/popup.html" ? [window] : [] },
@@ -49,7 +66,18 @@ function assignGlobals(dom, runtime) {
   Object.assign(window, {
     ResizeObserver: class { observe() {} disconnect() {} unobserve() {} },
     TextEncoder, TextDecoder, isSecureContext: true, fetch: async () => Response.json({}),
-    Request, Response, Headers, AbortController, AbortSignal, structuredClone,
+    // Fetch runs in Node while Web Awesome subscribes to DOM events in the jsdom realm.
+    Request: class extends Request {
+      constructor(input, init) {
+        const signal = init?.signal;
+        if (!(signal instanceof window.AbortSignal)) return super(input, init);
+        const controller = new AbortController();
+        if (signal.aborted) controller.abort(signal.reason);
+        else signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+        super(input, { ...init, signal: controller.signal });
+      }
+    },
+    Response, Headers, structuredClone,
     matchMedia: () => ({ matches: false, addEventListener: noOperation, removeEventListener: noOperation }),
   });
   const context = dom.getInternalVMContext();
@@ -110,7 +138,7 @@ test("popup initializes the reconstructed onboarding and retained import options
   const welcome = doc.querySelector(".meridian-welcome");
   assert.match(welcome.textContent, /Create a new wallet/);
   assert.match(welcome.textContent, /Transfer from Jupiter Mobile/);
-  const restore = [...welcome.querySelectorAll("button")].find(button => button.textContent.includes("Import an existing"));
+  const restore = [...welcome.querySelectorAll("button, wa-button")].find(button => button.textContent.includes("Import an existing"));
   restore.click();
 
   const content = await waitFor(() => {
@@ -139,7 +167,7 @@ test("popup creates a 24-word wallet and reaches the completion screen", async t
   }, requests));
   await loadModule("src/ui/wallet-app.js", context);
   const { document } = dom.window;
-  const button = label => [...document.querySelectorAll("button")]
+  const button = label => [...document.querySelectorAll("button, wa-button")]
     .find(element => element.textContent.trim().includes(label));
   for (const label of ["Create a new wallet", "New Seed Phrase", "Reveal Seed Phrase"]) {
     (await waitFor(() => button(label))).click();
@@ -239,7 +267,7 @@ test("desktop token filtering uses name, symbol and mint and masks private amoun
     value: () => assert.fail("masked value must not render"),
   });
   assert.equal(table.querySelector("table").getAttribute("aria-label"), "Token holdings");
-  assert.equal(table.querySelectorAll("button").length, 1);
+  assert.equal(table.querySelectorAll("button, wa-button").length, 1);
   assert.equal(table.querySelector("tbody tr").children[2].textContent, "∗∗∗∗");
   assert.equal(table.querySelector("tbody tr").children[3].textContent, "∗∗∗∗");
 });
@@ -488,7 +516,7 @@ test("seed phrase onboarding previews a protected account and requires passphras
   dom.window.fetch = async () => Response.json({ data: [] });
   await loadModule("src/ui/wallet-app.js", context);
   const doc = dom.window.document;
-  const visibleButton = label => [...doc.querySelectorAll("button")].find(button => button.textContent.trim().includes(label));
+  const visibleButton = label => [...doc.querySelectorAll("button, wa-button")].find(button => button.textContent.trim().includes(label));
   (await waitFor(() => visibleButton("Import an existing"))).click();
   (await waitFor(() => visibleButton("Seed Phrase"))).click();
 
@@ -516,7 +544,7 @@ test("seed phrase onboarding previews a protected account and requires passphras
   assert.equal(preview.data.passphrase, "  démo fixture  ");
   assert.equal(input.value, "");
 
-  const selected = await waitFor(() => [...doc.querySelectorAll("button")]
+  const selected = await waitFor(() => [...doc.querySelectorAll("button, wa-button")]
     .find(button => !button.disabled && button.textContent.trim() === "Confirm"));
   selected.click();
   const confirmation = await waitFor(() => [...doc.querySelectorAll('input[name="bip39-passphrase"]')]
@@ -538,12 +566,12 @@ test("seed phrase onboarding previews a protected account and requires passphras
   const getStarted = await waitFor(() => visibleButton("Get Started"));
   assert.match(doc.getElementById("root").textContent, /Recommended Settings/);
   for (const platform of ["Jupiter", "Meteora", "Orb"]) {
-    const toggle = doc.querySelector(`[role="switch"][aria-label="${platform} Auto Approve"]`);
+    const toggle = doc.querySelector(`wa-switch[aria-label="${platform} Auto Approve"]`);
     assert.ok(toggle, `${platform} Auto Approve is available during onboarding`);
     assert.equal(toggle.checked, false);
   }
   assert.match(visibleButton("Spending Limit").textContent, /\$100\.00/);
-  const orb = doc.querySelector('[role="switch"][aria-label="Orb Auto Approve"]');
+  const orb = doc.querySelector('wa-switch[aria-label="Orb Auto Approve"]');
   orb.click();
   await waitFor(() => autoApprove.orbAutoApprove && orb.checked);
   assert.ok(captured.some(({ type, data }) => type === "setAutoApproveConfig" && data.orbAutoApprove === true));
@@ -594,8 +622,8 @@ test("Jupiter analytics opens a Preferences page and saves only an explicit choi
   const waitForRow = status => waitFor(() => {
     const preferences = [...doc.querySelectorAll("h2")]
       .find(heading => heading.textContent === "Preferences")?.parentElement;
-    return [...(preferences?.querySelectorAll("button") ?? [])]
-      .find(button => button.textContent === title + status);
+    return [...(preferences?.querySelectorAll("button, wa-button") ?? [])]
+      .find(button => button.textContent.replace(/\s+/g, " ").trim() === `${title} ${status}`);
   });
   const waitForChoice = (label, selected) => waitFor(() => [...doc.querySelectorAll('button[aria-pressed]')]
     .find(button => button.textContent === label && button.getAttribute("aria-pressed") === String(selected) && !button.disabled));
@@ -610,7 +638,7 @@ test("Jupiter analytics opens a Preferences page and saves only an explicit choi
   await waitForChoice("Enable", true);
   assert.equal(preference, true);
 
-  const back = [...doc.querySelectorAll("button")].find(button => button.textContent === title);
+  const back = [...doc.querySelectorAll("button, wa-button")].find(button => button.textContent === title);
   assert.ok(back);
   back.click();
   (await waitForRow("Enabled")).click();
@@ -651,9 +679,9 @@ test("message approval opens a passphrase sheet, supports cancel and retries on 
   });
   await loadModule("src/ui/wallet-app.js", context);
   const doc = window.document;
-  const findButton = (label, parent = doc) => [...parent.querySelectorAll("button")]
+  const findButton = (label, parent = doc) => [...parent.querySelectorAll("button, wa-button")]
     .find(button => button.textContent.trim() === label);
-  const findSheet = () => doc.querySelector("dialog[open]");
+  const findSheet = () => doc.querySelector("wa-dialog.meridia-signing-sheet");
 
   (await waitFor(() => findButton("Sign"))).click();
   const cancelled = await waitFor(findSheet);
@@ -750,7 +778,7 @@ test("the locked popup toggles password visibility and leaves the reset confirma
   }, requests));
   await loadModule("src/ui/wallet-app.js", context);
   const { document } = dom.window;
-  const getButton = label => [...document.querySelectorAll("button")].find(el => el.textContent.trim() === label);
+  const getButton = label => [...document.querySelectorAll("button, wa-button")].find(el => el.textContent.trim() === label);
   const input = await waitFor(() => document.getElementById("password-input"));
   assert.equal(document.querySelector("[data-wallet-brand-mark]").getAttribute("src"), "/icon/meridia-locked.svg");
   assert.equal(document.querySelector(".meridia-unlock-screen .meridian-mark").getAttribute("src"), "/icon/meridia-locked.svg");
@@ -767,10 +795,10 @@ test("the locked popup toggles password visibility and leaves the reset confirma
   const resetButton = await waitFor(() => getButton("Wipe & Reset Wallet"));
   assert.equal(document.querySelector(".meridia-lock-screen .meridian-mark").getAttribute("src"), "/icon/meridia-locked.svg");
   resetButton.click();
-  const resetDialog = await waitFor(() => document.querySelector("[role=dialog]"));
+  const resetDialog = await waitFor(() => document.querySelector("wa-dialog"));
   assert.match(resetDialog.textContent, /Confirm Reset Wallet/);
-  [...resetDialog.querySelectorAll("button")].find(button => button.textContent.trim() === "Cancel").click();
-  await waitFor(() => !document.querySelector("[role=dialog]"));
+  [...resetDialog.querySelectorAll("wa-button")].find(button => button.textContent.trim() === "Cancel").click();
+  await waitFor(() => !document.querySelector("wa-dialog"));
   getButton("Try More Passwords").click();
   const restored = await waitFor(() => document.getElementById("password-input"));
   assert.equal(restored.type, "password");
@@ -847,7 +875,7 @@ async function loadApproval(t, page, replies, httpReplies) {
   const { document } = dom.window;
   return {
     document, id, origin, requests, httpRequests,
-    button: label => [...document.querySelectorAll("button")].find(el => el.textContent.trim() === label),
+    button: label => [...document.querySelectorAll("button, wa-button")].find(el => el.textContent.trim() === label),
   };
 }
 
@@ -977,7 +1005,7 @@ async function openWalletPage(t, path, sendMessage, prepare = () => {}, page = "
   await loadModule("src/ui/wallet-app.js", context);
   const { document } = dom.window;
   const main = document.getElementById("root");
-  const button = label => [...main.querySelectorAll("button")].find(el => el.textContent.trim() === label);
+  const button = label => [...main.querySelectorAll("button, wa-button")].find(el => el.textContent.trim() === label);
   return { main, button, window: dom.window };
 }
 
@@ -1025,10 +1053,10 @@ test("password settings validate confirmation before sending an update", async t
   form.elements["new-input"].value = "fixture new";
   form.elements["confirm-input"].value = "different fixture";
   button("Update").click();
-  await waitFor(() => window.document.querySelector("[role=dialog]")?.textContent.includes("New passwords do not match."));
+  await waitFor(() => window.document.querySelector("wa-dialog")?.textContent.includes("New passwords do not match."));
   assert.equal(requests.some(request => request.type === "updatePassword"), false);
-  [...window.document.querySelectorAll("[role=dialog] button")].find(el => el.textContent.trim() === "OK").click();
-  await waitFor(() => !window.document.querySelector("[role=dialog]"));
+  [...window.document.querySelectorAll("wa-dialog wa-button")].find(el => el.textContent.trim() === "OK").click();
+  await waitFor(() => !window.document.querySelector("wa-dialog"));
   form.elements["confirm-input"].value = "fixture new";
   button("Update").click();
   const update = await waitFor(() => requests.find(request => request.type === "updatePassword"));
@@ -1121,8 +1149,8 @@ test("the spending limit editor displays the saved limit and saves a rounded rep
     return fallback(request);
   });
   await waitFor(() => main.textContent.includes("Auto Approve"));
-  [...main.querySelectorAll("button")].find(el => el.textContent.startsWith("Auto Approve")).click();
-  const limit = await waitFor(() => [...main.querySelectorAll("button")].find(el => el.textContent.includes("$100.00")));
+  [...main.querySelectorAll("button, wa-button")].find(el => el.textContent.trim().startsWith("Auto Approve")).click();
+  const limit = await waitFor(() => [...main.querySelectorAll("button, wa-button")].find(el => el.textContent.includes("$100.00")));
   limit.click();
   const input = await waitFor(() => main.querySelector('input[placeholder="No limit"]'));
   assert.equal(button("Save").disabled, true);
@@ -1164,14 +1192,14 @@ test("Auto Earn records risk consent separately and sends the configured token t
       return Response.json({});
     };
   });
-  const navigate = await waitFor(() => [...main.querySelectorAll("button")].find(el => el.textContent.startsWith("Auto Earn")));
+  const navigate = await waitFor(() => [...main.querySelectorAll("button, wa-button")].find(el => el.textContent.trim().startsWith("Auto Earn")));
   navigate.click();
-  const risk = await waitFor(() => [...main.querySelectorAll("label")]
-    .find(el => el.textContent.includes("I understand the risks"))?.querySelector("input"));
+  const risk = await waitFor(() => [...main.querySelectorAll("wa-checkbox")]
+    .find(el => el.textContent.includes("I understand the risks")));
   assert.equal(button("Save").disabled, true);
   risk.click();
   await waitFor(() => config.riskAccepted);
-  const token = await waitFor(() => [...main.querySelectorAll("input[type=checkbox]")]
+  const token = await waitFor(() => [...main.querySelectorAll("wa-switch")]
     .find(el => !el.disabled && el !== risk));
   token.click();
   await waitFor(() => button("Save") && !button("Save").disabled);
@@ -1226,7 +1254,7 @@ test("watch-only onboarding validates the address and advances to the label step
   const { main, button, window } = await openWalletPage(t, "/onboard", transport({
     getWalletState: { state: "CLEAN" }, getUserSettings: { uiMode: "popup" }, getAccounts: { accounts: [] },
   }));
-  const choice = title => [...main.querySelectorAll("button")].find(option => option.textContent.trim().startsWith(title));
+  const choice = title => [...main.querySelectorAll("button, wa-button")].find(option => option.textContent.trim().startsWith(title));
   (await waitFor(() => choice("Import an existing wallet"))).click();
   (await waitFor(() => choice("Watch Address"))).click();
   const input = await waitFor(() => main.querySelector("textarea"));
@@ -1254,7 +1282,7 @@ test("the account export page reveals key fields only after the authorized expor
   const noAnimation = window.document.createElement("style");
   noAnimation.textContent = "* { animation-name: none; }";
   window.document.head.append(noAnimation);
-  const dialog = await waitFor(() => window.document.querySelector("[role=dialog]"));
+  const dialog = await waitFor(() => window.document.querySelector("wa-dialog"));
   assert.equal(main.textContent.includes(exported), false);
   assert.equal(requests.some(item => item.type === "export"), false);
   dialog.querySelector("input").value = "fixture password";
@@ -1262,7 +1290,7 @@ test("the account export page reveals key fields only after the authorized expor
   const request = await waitFor(() => requests.find(item => item.type === "export"));
   assert.deepEqual({ ...request.data }, { address, password: "fixture password" });
   await waitFor(() => main.textContent.includes("Private Key (Base 64)") && main.textContent.includes(exported));
-  await waitFor(() => !window.document.querySelector("[role=dialog]"));
+  await waitFor(() => !window.document.querySelector("wa-dialog"));
 });
 
 test("wallet search uses the requested query and opens a matching feature", async t => {
@@ -1288,7 +1316,7 @@ test("wallet search uses the requested query and opens a matching feature", asyn
   const search = await waitFor(() => main.querySelector("#search-input"));
   search.value = " feature ";
   search.dispatchEvent(new window.Event("input", { bubbles: true }));
-  const result = await waitFor(() => [...main.querySelectorAll("button")].find(el => el.textContent.includes("Feature fixture")));
+  const result = await waitFor(() => [...main.querySelectorAll("button, wa-button")].find(el => el.textContent.includes("Feature fixture")));
   assert.equal(searched, "feature");
   result.click();
   const saved = await waitFor(() => requests.find(item => item.type === "upsertGlobalSearchHistory"));
@@ -1311,7 +1339,7 @@ test("wallet search history restores link attribution and keeps the opener isola
     window.fetch = async () => Response.json([]);
   }, "wallet.html");
 
-  const recent = await waitFor(() => [...main.querySelectorAll("button")]
+  const recent = await waitFor(() => [...main.querySelectorAll("button, wa-button")]
     .find(button => button.textContent.includes(item.symbol)));
   recent.click();
   const [target, name, features] = await waitFor(() => opened[0]);
@@ -1332,7 +1360,7 @@ test("the send form keeps draft amount and mint when opening contacts", async t 
   }), window => { window.fetch = async () => Response.json([]); }, "wallet.html");
   const amount = await waitFor(() => main.querySelector('input[placeholder="0.00"]'));
   assert.equal(amount.value, "0.5");
-  const buttons = [...main.querySelectorAll("button")];
+  const buttons = [...main.querySelectorAll("button, wa-button")];
   const send = buttons.find(button => button.textContent.trim() === "Send");
   assert.equal(send.disabled, true);
   const recipient = main.querySelector("textarea");
@@ -1443,7 +1471,7 @@ test("the expanded portfolio keeps small tokens behind the minimum-value toggle"
   const table = await waitFor(() => main.querySelector('table[aria-label="Token holdings"]'));
   assert.match(table.textContent, /SOL/);
   assert.doesNotMatch(table.textContent, /TINY/);
-  const showSmall = [...main.querySelectorAll("button")].find(button => button.textContent === "Show small balances");
+  const showSmall = [...main.querySelectorAll("button, wa-button")].find(button => button.textContent === "Show small balances");
   assert.ok(showSmall);
   showSmall.click();
   await waitFor(() => table.textContent.includes("TINY"));
@@ -1499,7 +1527,7 @@ test("Swap opens both token pickers and keeps tokens with missing or zero balanc
       return tradeFixtureResponse(url);
     };
   });
-  const rowFor = symbol => [...main.querySelectorAll("button")].find(row => row.textContent.trim().startsWith(symbol));
+  const rowFor = symbol => [...main.querySelectorAll("button, wa-button")].find(row => row.textContent.trim().startsWith(symbol));
 
   async function checkPicker(title, solBalance) {
     const unheldRow = await waitFor(() => rowFor(unheld.symbol));
@@ -1527,7 +1555,9 @@ test("What's New shows the new logo and retains earlier release notes", async t 
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Updated the Meridia Wallet logo/);
+  assert.match(latestChanges, /Web Awesome/);
+  const logo = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.1");
+  assert.match(logo.parentElement.nextElementSibling.textContent, /Updated the Meridia Wallet logo/);
   const securityRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.0");
   assert.match(securityRelease.parentElement.nextElementSibling.textContent, /Verify Every Signature/);
   const cssRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.24.0");
@@ -1568,7 +1598,7 @@ test("rent reclaim reviews selected accounts, signs and shows the execution resu
       return tradeFixtureResponse(url);
     };
   });
-  const row = await waitFor(() => [...main.querySelectorAll("button")].find(
+  const row = await waitFor(() => [...main.querySelectorAll("button, wa-button")].find(
     element => element.classList.contains("text-left") && element.textContent.includes("USDC")
   ));
   const review = button("Review");
@@ -1589,6 +1619,26 @@ test("rent reclaim reviews selected accounts, signs and shows the execution resu
     ["/reclaim/craft", { owner: tradeWallet, mints: [usdcMint] }],
     ["/reclaim/execute", { requestId: "rent-fixture", signedTransaction: "approved-transaction" }]
   ]);
+});
+
+test("Web Awesome order menus only apply selections from their own enabled items", async t => {
+  const { window, main, button } = await openWalletPage(t, "/swap", tradeWalletTransport(), fixture => {
+    fixture.fetch = async request => tradeFixtureResponse(new URL(request.url ?? request));
+  });
+  (await waitFor(() => button("Limit"))).click();
+  const menu = await waitFor(() => main.querySelector("wa-dropdown.wide-menu"));
+  const trigger = menu.querySelector('[slot="trigger"]');
+  const oco = [...menu.querySelectorAll("wa-dropdown-item")].find(item => item.textContent.includes("One Cancels Other"));
+  const select = item => menu.dispatchEvent(new window.CustomEvent("wa-select", { detail: { item } }));
+  assert.ok(oco);
+  select(main.querySelector("wa-dropdown:not(.wide-menu) wa-dropdown-item"));
+  oco.disabled = true;
+  select(oco);
+  assert.match(trigger.textContent, /Limit/);
+  oco.disabled = false;
+  select(oco);
+  await waitFor(() => trigger.textContent.includes("OCO"));
+  assert.match(main.textContent, /Place TP \+ SL Sell/);
 });
 
 test("trade modes use the quoted pair and preserve the draft when switching forms", async t => {
@@ -1746,17 +1796,19 @@ test("portfolio tabs open a DeFi position, an activity receipt and a collectible
   }, "wallet.html");
 
   (await waitFor(() => button("DeFi"))).click();
-  const platform = await waitFor(() => [...main.querySelectorAll("button")].find(node => node.textContent.includes("Fixture Lend")));
+  const platform = await waitFor(() => main.querySelector("wa-details .meridia-defi-platform-content"));
   platform.click();
   await waitFor(() => main.textContent.includes("Lending") && main.textContent.includes("FIX"));
 
   (await waitFor(() => button("Activity"))).click();
   const item = await waitFor(() => [...main.querySelectorAll("div")].find(node => node.textContent === "Fixture Exchange"));
   item.closest('[class~="cursor-pointer"]').click();
-  const receipt = await waitFor(() => window.document.querySelector('[role="dialog"]'));
+  const receipt = await waitFor(() => window.document.querySelector('wa-dialog'));
   assert.match(receipt.textContent, /Balance Changes/);
   assert.match(receipt.textContent, /Swap Again/);
-  receipt.querySelector('button [class~="i-tabler:x"]').closest("button").click();
+  const close = receipt.shadowRoot.querySelector('[part~="close-button"]');
+  await close.updateComplete;
+  close.click();
 
   (await waitFor(() => button("NFTs"))).click();
   (await waitFor(() => button("Fixture Collectible"))).click();
@@ -1796,7 +1848,7 @@ test("DeFi keeps an expanded position through refresh without crashing the walle
   }, "wallet.html");
 
   (await waitFor(() => button("DeFi"))).click();
-  const platform = await waitFor(() => Array.from(main.querySelectorAll("button")).find(node => node.textContent.includes("Fixture Lend")));
+  const platform = await waitFor(() => main.querySelector("wa-details .meridia-defi-platform-content"));
   assert.ok(platform);
   const link = main.querySelector('button[aria-label="Open Fixture Lend"]');
   assert.equal(platform.parentElement, link?.parentElement);
@@ -1805,7 +1857,7 @@ test("DeFi keeps an expanded position through refresh without crashing the walle
   window.open = (...args) => opened.push(args);
   link.click();
   assert.equal(new URL(opened[0][0]).origin, "https://example.com");
-  assert.equal(platform.getAttribute("aria-expanded"), "false");
+  assert.equal(platform.closest("wa-details").open, false);
   platform.click();
   await waitFor(() => main.textContent.includes("Lending") && main.textContent.includes("FIX"));
   refreshed = true;
@@ -1817,7 +1869,7 @@ test("DeFi keeps an expanded position through refresh without crashing the walle
     if (main.textContent.includes("EXTRA")) return "refreshed";
   });
   assert.equal(outcome, "refreshed");
-  const updated = await waitFor(() => [...main.querySelectorAll('button[aria-expanded="true"]')]
+  const updated = await waitFor(() => [...main.querySelectorAll('wa-details[open] .meridia-defi-platform-content')]
     .find(node => node.textContent.includes("Fixture Lend") && node.textContent.includes("$150.00")));
-  assert.equal(updated.parentElement.querySelectorAll("button").length, 2);
+  assert.equal(updated.parentElement.querySelectorAll("button, wa-button").length, 1);
 });

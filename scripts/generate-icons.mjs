@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { Resvg } from "@resvg/resvg-js";
 import { readFile } from "node:fs/promises";
 
 export async function buildIconAssets() {
@@ -11,18 +11,10 @@ export async function buildIconAssets() {
   const assets = new Map([
     ["src/provider/wallet-icon.js", `// Generated from icon/meridia.svg.\nexport default ${JSON.stringify(iconUri)};\n`]
   ]);
-  const inkscape = process.env.INKSCAPE ?? "inkscape";
   for (const size of [16, 32, 48, 128]) {
     for (const [suffix, svg] of [["", artwork], ["-locked", lockedArtwork]]) {
-      try {
-        const png = execFileSync(inkscape, [
-          "--pipe", "--export-type=png", `--export-width=${size}`, "--export-filename=-"
-        ], { input: svg, windowsHide: true });
-        assets.set(`icon/${size}${suffix}.png`, png);
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-        throw new Error("Inkscape is needed to build the extension icons. Add it to PATH or set INKSCAPE to its CLI path.", { cause: error });
-      }
+      const renderer = new Resvg(svg, { fitTo: { mode: "width", value: size }, font: { loadSystemFonts: false } });
+      assets.set(`icon/${size}${suffix}.png`, renderer.render().asPng());
     }
   }
   return assets;

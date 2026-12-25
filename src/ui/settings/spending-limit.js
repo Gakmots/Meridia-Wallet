@@ -108,7 +108,7 @@ export function createSpendingLimit({
       if (await save()) setStep(props.previousStep);
     }
     return renderView(container, () => html`${legacyView(heading)}${fields()}
-      <button class="bg-primary-200 active:bg-primary-200/80 transition-100 w-full cursor-pointer rounded-xl p-2.5 font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
-        ?disabled=${disabled()} @click=${saveStep}>Save</button>`);
+      <wa-button variant="brand" class="w-full"
+        ?disabled=${disabled()} @click=${saveStep}>Save</wa-button>`);
   };
 }

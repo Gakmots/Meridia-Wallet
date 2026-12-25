@@ -39,9 +39,9 @@ export function createOnboardingScreen({
     const progress = createMemo(() => blocked() ? nothing : createComponent(Progress, {}));
     const footer = createComponent(Footer, {});
     const layout = document.createElement("div");
-    layout.className = "meridia-onboard-layout flex flex-1 items-center justify-center gap-3 p-4";
+    layout.className = "meridia-onboard-layout flex flex-1 items-center gap-3 p-4";
     return renderView(layout, () => html`
-      <div class="w-full">
+      <div class="w-full shrink-0">
         ${blocked()
           ? html`<div class="w-full rounded-xl bg-zinc-900 p-6">${legacyView(blockedImport())}</div>`
           : legacyView(selectedStep())}

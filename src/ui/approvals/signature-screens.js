@@ -9,7 +9,6 @@ import {
 import { LedgerAction } from "../hardware/wallet-devices.js";
 import { Encoding } from "../runtime/codecs.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
-import { Collapsible } from "../vendor/overlay-primitives.js";
 import { useQuery } from "../vendor/query.js";
 import { useSearchParams } from "../vendor/router.js";
 import { ApprovalButtons, RiskAdvisory, RiskWarning } from "./approval-controls.js";
@@ -51,7 +50,7 @@ export function createSignatureScreens({
   });
 
   const TransactionReview = createTransactionReview({
-    AddressLabel: ShortAddress, ApprovalButtons, Collapsible, TokenIcon: TokenImage,
+    AddressLabel: ShortAddress, ApprovalButtons, TokenIcon: TokenImage,
     CompactAmount: CompactNumber, FixedAmount: BalanceAmount, FlexibleAmount: ChangeAmount,
     RiskWarning, RiskAdvisory, WalletApi, WalletClient, isAutoApproveHost, isExtensionUrl,
     isDurableNonce: transaction => isDurableNonceTransaction(transactionValidator, transaction),

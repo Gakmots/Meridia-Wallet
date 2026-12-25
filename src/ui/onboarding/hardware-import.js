@@ -7,9 +7,6 @@ import { OnboardingStep, WalletImportType } from "./setup-state.js";
 const addressesPerPath = 20;
 const phases = { CONNECTION: "connecting", ADDRESSES: "retrieving_addresses", FAILED: "failed_to_connect" };
 const buttonLabels = { [phases.CONNECTION]: "Connecting...", [phases.ADDRESSES]: "Retrieving addresses...", [phases.FAILED]: "Reconnect" };
-const buttonClass = "transition-100 mt-4 flex h-11 w-full items-center justify-center rounded-xl font-semibold";
-const busyClass = "bg-zinc-800 text-zinc-400 cursor-pointer";
-const retryClass = "bg-primary-200 active:bg-primary-200/20 cursor-pointer text-zinc-950";
 
 function keystoneError(error) {
   if (typeof error === "string") return error;
@@ -133,7 +130,8 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
       const percentage = element("div", undefined, "%");
       progressHeader.append(element("div", undefined, "Progress"), percentage);
       status.append(progressHeader);
-      const button = element("button", buttonClass);
+      const button = element("wa-button", "mt-4 w-full");
+      button.variant = "brand";
       card.append(instructions, status, button);
 
       insert(card, createComponent(Heading, { title: device.title, previousStep: OnboardingStep.IMPORT_HARDWARE_WALLET }), instructions);
@@ -158,7 +156,6 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
         },
       }), null);
       createRenderEffect(() => {
-        button.className = `${buttonClass} ${phase() === phases.FAILED ? retryClass : busyClass}`;
         button.disabled = phase() === phases.CONNECTION;
       });
       return card;

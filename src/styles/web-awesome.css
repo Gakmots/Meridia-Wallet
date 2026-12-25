@@ -1,0 +1,81 @@
+@import "@awesome.me/webawesome/dist/styles/themes/default.css";
+@import "@awesome.me/webawesome/dist/styles/native.css";
+
+/* Keep the WA palette shared by the popup, side panel and standalone pages. */
+:root.wa-dark, .popover.wa-dark {
+  --wa-font-family-body: "Inter Variable", system-ui, sans-serif;
+  --wa-color-surface-default: #0b1a2b;
+  --wa-color-surface-raised: #142841;
+  --wa-color-surface-lowered: #0b1a2b;
+  --wa-color-surface-border: #354d6b;
+  --wa-color-text-normal: #eef4ff;
+  --wa-color-text-quiet: #a3b4ce;
+  --wa-color-brand-fill-loud: #7ae7d2;
+  --wa-color-brand-on-loud: #0b1a2b;
+  --wa-color-brand-fill-normal: #203854;
+  --wa-color-brand-on-normal: #7ae7d2;
+  --wa-color-neutral-fill-normal: #203854;
+  --wa-color-neutral-on-normal: #dce7fb;
+  --wa-color-focus: #7ae7d2;
+  --wa-form-control-border-radius: .75rem;
+  --wa-form-control-background-color: var(--wa-color-surface-raised);
+}
+
+wa-dialog {
+  --width: min(28rem, 95vw);
+  --spacing: 1rem;
+}
+
+wa-dialog::part(dialog), wa-dropdown::part(menu) {
+  background: var(--wa-color-surface-raised);
+  border: 1px solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-l);
+}
+
+wa-dialog::part(title) { font-size: 1rem; font-weight: 600; }
+wa-dialog::part(body) { min-width: 0; }
+wa-dialog::part(footer) { flex-wrap: wrap; }
+wa-dropdown::part(menu) {
+  min-width: 6rem;
+  max-height: min(65vh, 24rem);
+  overflow-y: auto;
+}
+wa-dropdown.wide-menu::part(menu) { width: min(24rem, calc(100vw - 2rem)); }
+wa-dropdown-item::part(dropdown-item) { padding: 0; white-space: normal; }
+wa-dropdown-item::part(label) { display: flex; flex: 1; min-width: 0; }
+
+wa-details { --spacing: 0; }
+wa-details::part(details) { background: transparent; border: none; }
+wa-details::part(header), wa-details::part(content), wa-tooltip::part(body) { padding: 0; }
+wa-details::part(icon) { display: none; }
+wa-details[open] .disclosure-icon { transform: rotate(180deg); }
+
+wa-switch { flex: none; --height: 1.25rem; --width: 2.25rem; }
+wa-progress-bar { --track-height: .5rem; }
+wa-button { min-width: 0; }
+wa-button::part(label) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  white-space: normal;
+}
+wa-toast { --width: min(28rem, calc(100vw - 2rem)); }
+wa-toast-item { overflow-wrap: anywhere; }
+wa-callout { font-size: .875rem; }
+wa-spinner { flex: none; }
+wa-skeleton { --color: var(--wa-color-surface-raised); }
+
+wa-card { --spacing: 1rem; }
+wa-card.asset-card { display: block; background: var(--wa-color-surface-raised); }
+wa-card.asset-card::part(body) { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+wa-card.setting-card { width: 100%; --spacing: .875rem; }
+wa-card.setting-card::part(body) { display: flex; flex-direction: row; align-items: center; gap: .75rem; }
+wa-button.settings-row { display: block; width: 100%; }
+wa-button.settings-row::part(button) { min-height: 3.5rem; height: auto; }
+wa-button.settings-row::part(label) { flex: 1; text-align: left; justify-content: start; gap: 1rem; }
+
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--wa-color-focus);
+  outline-offset: 2px;
+}

@@ -9,7 +9,7 @@ import { createKeyExportDialog } from "./key-export-dialog.js";
 import { createRenameAccountScreen } from "./rename-account.js";
 
 export function createAccountAndContactScreens({
-  PageHeader, AccountList, ScrollArea, Dialog, ShortAddress, Avatar, AddressTags, Menu, SortableList,
+  PageHeader, AccountList, ScrollArea, ShortAddress, Avatar, AddressTags, SortableList,
   ResolvedAddress, WalletClient, getTransform, isValidRecipient, recipientError,
   useWallet, useBack, useModal, useSettings, useClipboardFeedback, useContacts, useDragItem, useSortState,
   useBlockExplorer, useAddressCurve, useDomainResolution, useTokenPortfolio,
@@ -18,12 +18,12 @@ export function createAccountAndContactScreens({
     PageHeader, AccountList, ScrollArea, useLocation, useWallet,
   });
   const AccountKeyScreen = createAccountKeyScreen({
-    PageHeader, ConfirmExport: createKeyExportDialog({ Dialog, WalletClient, useModal }),
+    PageHeader, ConfirmExport: createKeyExportDialog({ WalletClient, useModal }),
     toBase58: value => Encoding.marshalBase58(Encoding.unmarshalBase64(value)),
     useBack, useParams, useWallet,
   });
   const AddressBookScreen = createAddressBook({
-    PageHeader, Avatar, AddressTags, Menu, ShortAddress, SortableList, WalletClient,
+    PageHeader, Avatar, AddressTags, ShortAddress, SortableList, WalletClient,
     getTransform, useClipboardFeedback, useContacts, useDragItem, useSortState,
     useBlockExplorer, useModal, useNavigate, useSearchParams, useWallet,
     bindDragHandle: (button, read) => spread(button, mergeProps({}, read), false, true),

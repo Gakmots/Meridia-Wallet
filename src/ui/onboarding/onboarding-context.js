@@ -11,7 +11,6 @@ import { jupiterLinks } from "../runtime/jupiter-links.js";
 import { BrandMark, browserApi, prefetchScreening, useBack, useModal, useWallet, WalletClient } from "../runtime/wallet-environment.js";
 import { createSpendingLimit } from "../settings/spending-limit.js";
 import { round } from "../vendor/collection-utils.js";
-import { Progress } from "../vendor/overlay-primitives.js";
 import { useQuery } from "../vendor/query.js";
 import { useSearchParams } from "../vendor/router.js";
 import { renderOnboardingCompletion, renderOnboardingFooter } from "./onboarding-completion.js";
@@ -77,9 +76,5 @@ const OnboardingFooter = () => renderOnboardingFooter({
   privacy: jupiterLinks.PRIVACY,
   support: jupiterLinks.SUPPORT,
 });
-
-Progress.Label;
-
-Progress.ValueLabel;
 
 export { ChooseExistingSeedPhrase, CreateWalletOptions, EditSpendingLimit, ImportSeedPhrase, ImportWalletOptions, OnboardingCompletion, OnboardingFooter, OnboardingHeading, OnboardingProvider, SeedPhraseWarning, SelectHardwareWallet, ShowNewSeedPhrase, addressesPerPath, useAutoApproveConfig, useOnboarding };

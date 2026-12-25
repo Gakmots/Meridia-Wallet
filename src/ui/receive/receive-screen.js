@@ -28,25 +28,25 @@ function networkConfirmation(label, approve) {
       <div><div class="mb-1 text-xs text-zinc-400">Receive on</div><div class="text-sm font-medium">Solana</div></div>
     </div>
     <div class="mb-4 text-center text-xs text-zinc-400">Only send to this address on <b>${label}</b>.</div>
-    <button type="button" class="bg-primary-200 active:bg-primary-200/80 h-10.5 w-full cursor-pointer rounded-xl px-3 text-sm font-semibold text-zinc-950"
-      @click=${approve}>Confirm ${label}</button>
+    <wa-button type="button" variant="brand" class="w-full"
+      @click=${approve}>Confirm ${label}</wa-button>
     <div class="mt-3 text-center text-xs leading-snug text-yellow-400">Only send a listed token on ${label}. Other tokens or networks can result in permanent loss of funds.</div>
   </div>`;
 }
 
 function loadingAddress() {
   return html`<div class="flex flex-1 flex-col items-center">
-    <div class="mt-8 size-40 animate-pulse rounded-2xl bg-zinc-800"></div>
-    <div class="mt-8 h-4 w-48 animate-pulse rounded bg-zinc-800"></div>
-    <div class="mt-4 h-12 w-64 animate-pulse rounded bg-zinc-800"></div>
+    <wa-skeleton effect="sheen" class="mt-8 size-40 rounded-2xl bg-zinc-800"></wa-skeleton>
+    <wa-skeleton effect="sheen" class="mt-8 h-4 w-48 rounded bg-zinc-800"></wa-skeleton>
+    <wa-skeleton effect="sheen" class="mt-4 h-12 w-64 rounded bg-zinc-800"></wa-skeleton>
   </div>`;
 }
 
 export function createReceiveScreen({
-  PageHeader, ChainIcon, DepositDetails, Menu, receiveAddressCopied, useBack, useClipboardFeedback,
+  PageHeader, ChainIcon, DepositDetails, receiveAddressCopied, useBack, useClipboardFeedback,
   useDepositAddresses, useDepositIcons, useDepositTokens, useMetrics, useSearchParams, useWallet,
 }) {
-  const NetworkSelector = createNetworkSelector({ Menu, ChainIcon });
+  const NetworkSelector = createNetworkSelector({ ChainIcon });
 
   return function ReceiveScreen() {
     const back = useBack();

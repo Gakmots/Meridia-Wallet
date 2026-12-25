@@ -7,7 +7,6 @@ import { WalletRoute } from "../wallet-routes.js";
 
 import { errorStyle, readOnlyWarning, recipientAddressWarning, warningStyle } from "./send-warnings.js";
 
-const presetStyle = "transition-100 ml-1 cursor-pointer rounded bg-zinc-800 p-1.5 text-xs leading-none font-semibold text-zinc-400 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50";
 
 function sendActivity(result) {
   return {
@@ -129,13 +128,13 @@ export function createSendScreen({
     return renderView(page, () => {
       const notice = warning();
       return html`${header}${legacyView(transactionDialog)}
-        <div class="space-y-3 rounded-xl bg-zinc-900 p-4">
+        <wa-card class="asset-card">
           <div class="flex items-center justify-between">
             <div class="text-zinc-400">Asset</div>
             <div class="flex items-center text-zinc-400">
               <div class="i-tabler:wallet mr-0.5 size-4.5"></div><div>${legacyView(balance)}</div>
-              <button class=${presetStyle} ?disabled=${isExecuting()} @click=${() => preset(true)}>Half</button>
-              <button class=${presetStyle} ?disabled=${isExecuting()} @click=${() => preset(false)}>Max</button>
+              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(true)}>Half</wa-button>
+              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(false)}>Max</wa-button>
             </div>
           </div>
           <div class="flex items-center gap-1">
@@ -148,7 +147,7 @@ export function createSendScreen({
               <div class="truncate text-right text-sm leading-4 text-zinc-500">${legacyView(fiat)}</div>
             </div>
           </div>
-        </div>
+        </wa-card>
         ${legacyView(recipientField)}<div class="flex-1"></div>
         ${typeof notice === "string" ? html`<div class=${warningStyle}>${notice}</div>` : legacyView(notice)}
         ${accountWarning() ? html`<div class=${warningStyle}>${legacyView(accountWarning())}</div>` : nothing}

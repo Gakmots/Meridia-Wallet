@@ -1,12 +1,12 @@
+import { disclosure } from "../components/disclosure.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { BalanceAmount } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
 import { ShortAddress } from "../components/short-address.js";
 import { TokenImage } from "../components/token-image.js";
-import { classList, createComponent, createRenderEffect, delegateEvents, For, insert, Match, onMount, Show, Switch, template } from "../extension-messenger.js";
+import { createComponent, createRenderEffect, delegateEvents, For, insert, Match, onMount, Show, Switch, template } from "../extension-messenger.js";
 import { PageHeader } from "../router/wallet-header.js";
 import { useBack } from "../runtime/wallet-environment.js";
-import { Collapsible } from "../vendor/overlay-primitives.js";
 import { useReclaim } from "./reclaim-context.js";
 import { reclaimViews } from "./reclaim-selection.js";
 
@@ -16,13 +16,13 @@ const loadingIndicator = template('<div class="flex items-center justify-center 
 
 const emptyNotice = template('<div class="flex flex-col items-center p-3"><div class="my-4 flex size-20 items-center justify-center rounded-full bg-linear-to-b from-zinc-800 to-zinc-950"><div class="flex size-12 items-center justify-center rounded-full bg-zinc-700"><div class="i-tabler:recycle size-7 text-zinc-400"></div></div></div><div class="mb-2 font-medium">Your eligible token accounts will appear here!</div><div class="text-center text-sm text-zinc-400">No SOL available to reclaim from your token accounts');
 
-const eligibleTokensSummary = template('<div class="flex w-full items-center gap-3"><button class="size-5 cursor-pointer"></button><div class=space-y-0.5><div class="text-sm leading-none font-semibold">Eligible Tokens</div><div class="text-sm leading-none text-zinc-400"> token<!> with reclaimable SOL</div></div><div class=flex-1></div><div class="w-24 space-y-0.5 text-right"><div class="text-sm font-semibold"></div></div><div class="i-tabler:chevron-down ui-expanded:rotate-180 size-5 text-zinc-500 transition-transform">');
+const eligibleTokensSummary = template('<div class="flex w-full items-center gap-3"><wa-checkbox aria-label="Select all eligible tokens"></wa-checkbox><div class=space-y-0.5><div class="text-sm leading-none font-semibold">Eligible Tokens</div><div class="text-sm leading-none text-zinc-400"> token<!> with reclaimable SOL</div></div><div class=flex-1></div><div class="w-24 space-y-0.5 text-right"><div class="text-sm font-semibold"></div></div><div class="i-tabler:chevron-down disclosure-icon size-5 text-zinc-500 transition-transform">');
 
 const selectionLayout = template('<div class="relative flex-1 bg-zinc-950"><div class="absolute inset-0 flex flex-col"><div class="min-h-0 flex-1 overflow-y-auto"><div class=p-4></div><div class="mb-4 px-4 text-sm leading-tight text-zinc-400">Recover SOL by closing eligible empty token accounts or reclaiming excess SOL from accounts that stay open. Your tokens stay in your wallet.</div><div></div></div><div class="space-y-4 px-4 py-3"><div class="flex items-center justify-between"><div><div class="leading-none font-medium">Estimated Reclaim</div><div class="text-sm text-zinc-400"> token<!> selected</div></div><div><div class="text-right leading-none font-medium"></div><div class="text-right text-zinc-400">');
 
 const verifiedIcon = template('<div class="i-tabler:rosette-discount-check text-primary-200 size-3.5 shrink-0">');
 
-const tokenRow = template('<button class="flex h-12 w-full cursor-pointer items-center gap-3 pr-4 pl-8 text-left hover:bg-zinc-900"><div class="size-5 shrink-0"></div><div class="min-w-0 space-y-0.5"><div class="flex items-center gap-1"><div class="truncate text-sm font-semibold text-zinc-300"></div></div><div class="text-xs text-zinc-400"></div></div><div class=flex-1></div><div class="text-sm font-medium text-zinc-400">');
+const tokenRow = template('<button class="flex h-12 w-full cursor-pointer items-center gap-3 pr-4 pl-8 text-left hover:bg-zinc-900"><wa-checkbox aria-hidden="true" inert></wa-checkbox><div class="min-w-0 space-y-0.5"><div class="flex items-center gap-1"><div class="truncate text-sm font-semibold text-zinc-300"></div></div><div class="text-xs text-zinc-400"></div></div><div class=flex-1></div><div class="text-sm font-medium text-zinc-400">');
 
 export function ReclaimSelection() {
   const goBack = useBack();
@@ -96,45 +96,36 @@ export function ReclaimSelection() {
 
 function EligibleTokens({ selection }) {
   const { reclaimableTokens, isAllSelected } = selection;
-  return createComponent(Collapsible, {
+  return disclosure({
     defaultOpen: true,
-    get children() {
-      return [
-        createComponent(Collapsible.Trigger, {
-          class: "flex h-15 w-full flex-1 cursor-pointer items-center gap-3 px-4 text-left hover:bg-zinc-900",
-          get children() {
-            const summary = eligibleTokensSummary();
-            const toggle = summary.firstChild;
-            const countColumn = toggle.nextSibling;
-            const countLabel = countColumn.firstChild.nextSibling;
-            const countText = countLabel.firstChild;
-            const countMarker = countText.nextSibling;
-            const amountLabel = countColumn.nextSibling.nextSibling.firstChild;
-            toggle.$$click = event => {
-              event.stopPropagation();
-              if (isAllSelected()) selection.deselectAll();
-              else selection.selectAll();
-            };
-            insert(countLabel, () => reclaimableTokens().length, countText);
-            insert(countLabel, () => reclaimableTokens().length > 1 ? "s" : "", countMarker);
-            insert(amountLabel, reclaimBalance(() =>
-              reclaimableTokens().reduce((sum, token) => sum + Number(token.reclaimableLamports ?? 0), 0) / 1e9
-            ));
-            renderCheckbox(toggle, isAllSelected);
-            return summary;
-          }
-        }),
-        createComponent(Collapsible.Content, {
-          class: "ui-expanded:animate-[collapsible-slide-down_100ms] animate-[collapsible-slide-up_100ms] overflow-hidden bg-zinc-900/30",
-          get children() {
-            return createComponent(For, {
-              get each() { return reclaimableTokens(); },
-              children: token => renderReclaimToken(token, selection)
-            });
-          }
-        })
-      ];
-    }
+    summaryClass: "flex h-15 w-full flex-1 cursor-pointer items-center gap-3 px-4 text-left hover:bg-zinc-900",
+    summary() {
+      const summary = eligibleTokensSummary();
+      const toggle = summary.firstChild;
+      const countColumn = toggle.nextSibling;
+      const countLabel = countColumn.firstChild.nextSibling;
+      const countText = countLabel.firstChild;
+      const countMarker = countText.nextSibling;
+      const amountLabel = countColumn.nextSibling.nextSibling.firstChild;
+      toggle.addEventListener("click", event => event.stopPropagation());
+      toggle.addEventListener("change", () => {
+        if (isAllSelected()) selection.deselectAll();
+        else selection.selectAll();
+      });
+      insert(countLabel, () => reclaimableTokens().length, countText);
+      insert(countLabel, () => reclaimableTokens().length > 1 ? "s" : "", countMarker);
+      insert(amountLabel, reclaimBalance(() =>
+        reclaimableTokens().reduce((sum, token) => sum + Number(token.reclaimableLamports ?? 0), 0) / 1e9
+      ));
+      createRenderEffect(() => { toggle.checked = isAllSelected(); });
+      return summary;
+    },
+    body() {
+      return createComponent(For, {
+        get each() { return reclaimableTokens(); },
+        children: token => renderReclaimToken(token, selection)
+      });
+    },
   });
 }
 
@@ -157,7 +148,10 @@ function renderReclaimToken(token, selection) {
   }), null);
   insert(addressLabel, createComponent(ShortAddress, { address: mint }));
   insert(amount, reclaimBalance(() => Number(reclaimableLamports ?? 0) / 1e9));
-  renderCheckbox(checkbox, () => selection.selectedTokenIds().includes(mint));
+  createRenderEffect(() => {
+    checkbox.checked = selection.selectedTokenIds().includes(mint);
+    row.setAttribute("aria-pressed", String(checkbox.checked));
+  });
   return row;
 }
 
@@ -168,13 +162,6 @@ function reclaimBalance(value) {
     showZero: true,
     override: { minimumFractionDigits: 3, maximumFractionDigits: 3 }
   });
-}
-
-function renderCheckbox(element, isSelected) {
-  createRenderEffect(previous => classList(element, {
-    "i-tabler:square-check-filled text-primary-200": isSelected(),
-    "i-tabler:square text-zinc-400": !isSelected()
-  }, previous));
 }
 
 delegateEvents(["click"]);

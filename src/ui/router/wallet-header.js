@@ -1,3 +1,4 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { isScreenedRoute } from "../accounts/address-screening.js";
 import { BlockedAddressNotice } from "../accounts/blocked-address-notice.js";
 import { AddressTags } from "../accounts/wallet-account-list.js";
@@ -10,7 +11,6 @@ import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";
 import { useViewModeSwitcher } from "../runtime/view-mode-switcher.js";
 import { BrandMark, ChangelogPrompt, isExpandedWallet, useBack, useScreening, useSettings, useWallet } from "../runtime/wallet-environment.js";
 import { mergeClasses } from "../vendor/classes.js";
-import { Menu } from "../vendor/overlay-primitives.js";
 import { useLocation, useNavigate } from "../vendor/router.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { WalletLoadingScreen } from "./wallet-loading-screen.js";
@@ -206,57 +206,48 @@ const WalletHeader = () => {
         searchControl.$$click = () => location.pathname === WalletRoute.SEARCH ? goBack() : navigate(WalletRoute.SEARCH);
         createRenderEffect(() => searchControl.classList.toggle("hidden", !showHeaderActions()));
         return searchControl;
-      })(), createComponent(Menu.Root, {
-        get children() {
-          return [createComponent(Menu.Trigger, {
-            "aria-label": isExpandedWallet ? "Wallet menu" : undefined,
-            class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
-            get classList() {
-              return {
-                hidden: !showHeaderActions()
-              };
+      })(), dropdown({
+        trigger: {
+          label: "Wallet menu",
+          class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
+          get classList() {
+            return {
+              hidden: !showHeaderActions()
+            };
+          },
+          get disabled() {
+            return !showHeaderActions();
+          },
+          get children() {
+            return menuIcon();
+          }
+        },
+        get items() {
+          return createComponent(For, {
+            get each() {
+              return menuItems();
             },
-            get disabled() {
-              return !showHeaderActions();
-            },
-            get children() {
-              return menuIcon();
-            }
-          }), createComponent(Menu.Portal, {
-            get children() {
-              return createComponent(Menu.Content, {
-                class: "z-100 rounded bg-zinc-900 text-base ring-1 ring-zinc-700",
-                get children() {
-                  return createComponent(For, {
-                    get each() {
-                      return menuItems();
-                    },
-                    children: ({
-                      title,
-                      icon,
-                      onClick
-                    }) => createComponent(Menu.Item, {
-                      as: "button",
-                      class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
-                      onClick,
-                      get children() {
-                        return [(() => {
-                          var itemIcon = menuItemIcon();
-                          createRenderEffect(() => className(itemIcon, mergeClasses(icon, "size-5")));
-                          return itemIcon;
-                        })(), (() => {
-                          var itemLabel = menuItemIcon();
-                          insert(itemLabel, title);
-                          return itemLabel;
-                        })()];
-                      }
-                    })
-                  });
-                }
-              });
-            }
-          })];
-        }
+            children: ({
+              title,
+              icon,
+              onClick
+            }) => menuItem({
+              class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
+              onSelect: onClick,
+              get children() {
+                return [(() => {
+                  var itemIcon = menuItemIcon();
+                  createRenderEffect(() => className(itemIcon, mergeClasses(icon, "size-5")));
+                  return itemIcon;
+                })(), (() => {
+                  var itemLabel = menuItemIcon();
+                  insert(itemLabel, title);
+                  return itemLabel;
+                })()];
+              }
+            })
+          });
+        },
       })]
     }), null);
     createRenderEffect(() => { header.inert = isSwitching(); });

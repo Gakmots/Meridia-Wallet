@@ -1,3 +1,4 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -11,16 +12,16 @@ const toolButton = "transition-100 relative flex size-11 cursor-pointer items-ce
 const listEnd = "border-t border-zinc-800 p-3 text-center text-zinc-500";
 
 const loadingRow = () => html`<div class="flex h-15 items-center gap-4 px-4">
-  <div class="size-8 animate-pulse rounded-full bg-zinc-900 ring-1 ring-zinc-800"></div>
-  <div class="flex flex-col items-start gap-1"><div class="h-4 w-12 animate-pulse rounded bg-zinc-900"></div>
-    <div class="h-3 w-24 animate-pulse rounded bg-zinc-900"></div></div>
+  <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-900 ring-1 ring-zinc-800"></wa-skeleton>
+  <div class="flex flex-col items-start gap-1"><wa-skeleton effect="sheen" class="h-4 w-12 rounded bg-zinc-900"></wa-skeleton>
+    <wa-skeleton effect="sheen" class="h-3 w-24 rounded bg-zinc-900"></wa-skeleton></div>
   <div class="flex-1"></div>
-  <div class="flex flex-col items-end gap-1"><div class="h-4 w-20 animate-pulse rounded bg-zinc-900"></div>
-    <div class="h-3 w-12 animate-pulse rounded bg-zinc-900"></div></div>
+  <div class="flex flex-col items-end gap-1"><wa-skeleton effect="sheen" class="h-4 w-20 rounded bg-zinc-900"></wa-skeleton>
+    <wa-skeleton effect="sheen" class="h-3 w-12 rounded bg-zinc-900"></wa-skeleton></div>
 </div>`;
 
 export function createTokenList({
-  Menu, Tooltip, Icon, Amount, CompactNumber, Percentage, Empty,
+  Tooltip, Icon, Amount, CompactNumber, Percentage, Empty,
   useTokenPortfolio, useNavigate, useSettings, useMetrics, rowMetric, homeMetric, onRamp, isAutoEarnLink, mask,
 }) {
   function currency(value, className) {
@@ -66,17 +67,6 @@ export function createTokenList({
       navigate(WalletRoute.ASSETS(token.id));
     }
 
-    function menuContent() {
-      const node = document.createElement("div");
-      node.className = "p-2.5";
-      return renderView(node, () => html`<div class="text-zinc-300">Minimum Value</div>
-        <div class="grid grid-cols-4 gap-1 rounded-md bg-zinc-950 p-1">
-          ${MINIMUMS.map(([label, value]) => html`<button class="transition-100 flex cursor-pointer justify-center rounded py-1 text-sm text-zinc-400
-            ${value === settings.holdingsValueFilter ? "bg-zinc-800 text-zinc-50" : "bg-zinc-950 hover:text-zinc-200"}"
-            @click=${() => updateUserSettings({ type: "setHoldingsValueFilter", value })}>${label}</button>`)}
-        </div>`);
-    }
-
     function HoldingsToolbar() {
       const value = currency(() => query.data?.totalValue ?? 0, "font-medium text-zinc-50");
       const excluded = currency(hiddenValue);
@@ -84,7 +74,7 @@ export function createTokenList({
       renderView(trigger, () => {
         trigger.className = `flex items-center cursor-pointer text-zinc-400 transition-100 group border-b border-zinc-500 border-dashed gap-1 ${tooltipOpen() ? "border-zinc-300" : ""}`;
         return html`<div>Holdings:</div>
-          ${!query.data ? html`<div class="h-5 w-20 animate-pulse rounded bg-zinc-800"></div>`
+          ${!query.data ? html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`
             : settings.showBalances ? legacyView(value) : html`<div class="text-zinc-400">${mask}</div>`}`;
       });
       const tip = document.createElement("div");
@@ -97,17 +87,15 @@ export function createTokenList({
       const filterIcon = document.createElement("div");
       renderView(filterIcon, () => html`<div class="i-tabler:filter-2-cog size-5"></div>
         ${settings.holdingsValueFilter !== 0 ? html`<div class="bg-primary-200 absolute top-1 right-1 size-2 rounded-full"></div>` : nothing}`);
-      const filter = createComponent(Menu.Root, {
-        get children() {
-          return [
-            createComponent(Menu.Trigger, { class: toolButton, children: filterIcon }),
-            createComponent(Menu.Portal, {
-              get children() { return createComponent(Menu.Content, {
-                class: "z-100 w-70 rounded bg-zinc-900 text-base shadow ring-1 ring-zinc-700", children: menuContent(),
-              }); },
-            }),
-          ];
+      const filter = dropdown({
+        trigger: {
+          label: "Minimum value", class: toolButton, children: filterIcon
         },
+        items: MINIMUMS.map(([label, value]) => menuItem({
+          children: label,
+          get classList() { return { "text-primary-200": value === settings.holdingsValueFilter }; },
+          onSelect: () => updateUserSettings({ type: "setHoldingsValueFilter", value }),
+        })),
       });
       const bar = document.createElement("div");
       return renderView(bar, () => {

@@ -1,3 +1,4 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, For, Show } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -15,19 +16,12 @@ const moneyPrecision = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const infoIcon = "i-tabler:info-circle size-3.5 flex-none text-zinc-400";
 const popupStyle = "mt-1.5 max-w-3xs rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs leading-snug ring-1 ring-zinc-700";
 
-export function createDepositDetails({ ChainIcon, Menu, TokenIcon, Tooltip, ShortAddress, QrCode, FormattedNumber }) {
+export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddress, QrCode, FormattedNumber }) {
   function acceptedToken(props, onSelect) {
-    return createComponent(Menu.Item, {
-      as: "div",
-      textValue: props.token.symbol,
+    return menuItem({
       class: "transition-100 flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-zinc-800",
       get classList() { return { "text-zinc-50": props.selected, "text-zinc-400": !props.selected }; },
       onSelect,
-      onPointerMove(event) {
-        const row = event.currentTarget.getBoundingClientRect();
-        const list = event.currentTarget.parentElement?.getBoundingClientRect();
-        if (list && (row.top < list.top || row.bottom > list.bottom)) event.preventDefault();
-      },
       get children() {
         const label = document.createElement("span");
         label.className = "min-w-0 flex-1 truncate text-left";
@@ -37,6 +31,7 @@ export function createDepositDetails({ ChainIcon, Menu, TokenIcon, Tooltip, Shor
         address.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") event.stopPropagation();
         });
+        address.addEventListener("click", event => event.stopPropagation());
         address.addEventListener("pointerup", event => event.stopPropagation());
         const shortAddress = ShortAddress({
           address: props.token.address,
@@ -70,31 +65,22 @@ export function createDepositDetails({ ChainIcon, Menu, TokenIcon, Tooltip, Shor
         display.className = "flex items-center gap-1.5 font-medium text-zinc-50";
         const label = tokenLabel(props);
         return renderView(display, () => html`${legacyView(label)}${props.tokensLoading
-          ? html`<div class="i-tabler:loader-2 size-4 shrink-0 animate-spin text-zinc-400"></div>` : nothing}`);
+          ? html`<wa-spinner label="Loading" class="size-4 shrink-0  text-zinc-400"></wa-spinner>` : nothing}`);
       },
       get children() {
-        return createComponent(Menu.Root, {
-          placement: "bottom-end",
-          gutter: 12,
-          get children() {
-            return [createComponent(Menu.Trigger, {
-              class: "transition-100 flex items-center gap-1.5 font-medium cursor-pointer text-zinc-50 hover:text-zinc-300",
-              get children() { return [...tokenLabel(props), icon("i-tabler:chevron-down size-4 shrink-0 text-zinc-500")]; },
-            }), createComponent(Menu.Portal, {
-              get children() {
-                return createComponent(Menu.Content, {
-                  class: "z-100 max-h-62 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-zinc-900 p-1 text-base ring-1 ring-zinc-700",
-                  get children() {
-                    return createComponent(For, {
-                      get each() { return props.tokens; },
-                      children: token => acceptedToken({
-                        token, get selected() { return props.token?.address === token.address; },
-                      }, () => props.onSelectToken(token.address)),
-                    });
-                  },
-                });
-              },
-            })];
+        return dropdown({
+          distance: 12,
+          trigger: {
+            class: "transition-100 flex items-center gap-1.5 font-medium cursor-pointer text-zinc-50 hover:text-zinc-300",
+            get children() { return [...tokenLabel(props), icon("i-tabler:chevron-down size-4 shrink-0 text-zinc-500")]; },
+          },
+          get items() {
+            return createComponent(For, {
+              get each() { return props.tokens; },
+              children: token => acceptedToken({
+                token, get selected() { return props.token?.address === token.address; },
+              }, () => props.onSelectToken(token.address)),
+            });
           },
         });
       },

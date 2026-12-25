@@ -11,7 +11,7 @@ const trendingLimit = 20;
 const queryDelayMs = 350;
 
 function spinner() {
-  return html`<div class="flex items-center justify-center py-10"><div class="i-tabler:loader-2 size-8 animate-spin text-zinc-500"></div></div>`;
+  return html`<div class="flex items-center justify-center py-10"><wa-spinner label="Loading" class="size-8  text-zinc-500"></wa-spinner></div>`;
 }
 
 export function createSearchScreen({

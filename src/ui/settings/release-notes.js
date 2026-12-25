@@ -1,4 +1,8 @@
 export const releaseNotes = [{
+  version: "1.26.0",
+  date: "2026-12-13",
+  changed: ["Updated the wallet interface with Web Awesome controls, a consistent dark theme and clearer keyboard focus."],
+}, {
   version: "1.25.1",
   date: "2026-12-10",
   changed: ["Updated the Meridia Wallet logo across the extension and connected apps, including a gray-blue logo for the locked wallet."],

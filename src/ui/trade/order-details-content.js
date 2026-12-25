@@ -114,9 +114,9 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
           <ul class="space-y-2">${legacyView(events())}</ul></div>` : nothing}
       </div>
       ${edit ? edit.actions : recurring ? cancelButton(props, state(), true) : html`<div class="flex gap-2">
-        ${canCancelOrder(state(), false) ? html`<button
-          class="transition-100 flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-zinc-800 py-2.5 font-semibold text-zinc-100 hover:bg-zinc-700"
-          @click=${props.onEnterEdit}><div class="i-tabler:pencil size-4"></div>Edit</button>` : nothing}
+        ${canCancelOrder(state(), false) ? html`<wa-button
+          appearance="filled" class="flex-1"
+          @click=${props.onEnterEdit}><div class="i-tabler:pencil size-4"></div>Edit</wa-button>` : nothing}
         ${cancelButton(props, state(), false)}</div>`}`;
     });
   }

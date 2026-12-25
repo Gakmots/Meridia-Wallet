@@ -20,8 +20,8 @@ function emptyState(tab, addContact) {
     <div class="mb-2 font-medium">No addresses yet</div>
     <div class="text-center text-sm leading-4 text-zinc-400">${tab.empty}</div>
     <div class="mt-8 w-full space-y-2">${tab.value === "saved" ? html`
-      <button class="bg-primary-200 active:bg-primary-200/80 transition-100 group relative w-full cursor-pointer rounded-md py-2.5 font-semibold text-zinc-950"
-        @click=${addContact}><div>Save New Address</div><div class="i-tabler:plus transition-200 absolute top-1/2 right-3 size-5 -translate-y-1/2 group-hover:rotate-90"></div></button>` : nothing}</div>
+      <wa-button variant="brand" class="group relative w-full"
+        @click=${addContact}><div>Save New Address</div><div class="i-tabler:plus transition-200 absolute top-1/2 right-3 size-5 -translate-y-1/2 group-hover:rotate-90"></div></wa-button>` : nothing}</div>
   </div>`;
 }
 

@@ -54,8 +54,8 @@ export function createAssetTrades({ Amount, RelativeTime, ShortAddress, useQuery
           ${query.isLoading ? Array.from({ length: 5 }, () => html`<tr>
             <td class="h-15 px-4"><div class=${pulse}></div></td>
             <td class="h-15 pr-4"><div class="flex justify-end"><div class=${pulse}></div></div></td>
-            <td class="h-15"><div class="flex flex-col items-end space-y-1"><div class=${pulse}></div><div class="h-3 w-12 animate-pulse rounded bg-zinc-800"></div></div></td>
-            <td class="h-15 px-4"><div class="flex justify-end"><div class="size-4 animate-pulse rounded bg-zinc-800"></div></div></td>
+            <td class="h-15"><div class="flex flex-col items-end space-y-1"><div class=${pulse}></div><wa-skeleton effect="sheen" class="h-3 w-12 rounded bg-zinc-800"></wa-skeleton></div></td>
+            <td class="h-15 px-4"><div class="flex justify-end"><wa-skeleton effect="sheen" class="size-4 rounded bg-zinc-800"></wa-skeleton></div></td>
           </tr>`) : query.data?.activity.length === 0
             ? html`<tr><td class="h-45 w-full text-center text-sm font-semibold tracking-wider text-zinc-500" colspan="4">NO TRADES YET</td></tr>`
             : legacyView(rows())}

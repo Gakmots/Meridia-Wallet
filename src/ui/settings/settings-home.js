@@ -10,12 +10,13 @@ function preferenceStatus(enabled, label = enabled ? "Enabled" : "Disabled") {
 }
 
 function settingsRow({ title, icon, activate, status, disabled }) {
-  const interaction = disabled ? "" : " group hover:bg-zinc-800/75 hover:text-zinc-50 cursor-pointer";
-  return html`<button type="button" ?disabled=${disabled}
-    class="transition-100 flex h-14 w-full items-center gap-4 rounded-xl bg-zinc-900 px-4 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50${interaction}"
-    @click=${activate}><div class="size-5 flex-none ${icon}"></div><div class="min-w-0 text-left">${title}</div><div class="mx--4 flex-1"></div>${status
-      ? html`<div class="transition-100 rounded-md bg-zinc-800 px-2 py-1 text-sm shadow group-hover:translate-x-1 group-hover:bg-zinc-700/75">${status}</div>`
-      : html`<div class="i-tabler:chevron-right transition-100 size-5 text-zinc-600 group-hover:translate-x-1 group-hover:text-zinc-50"></div>`}</button>`;
+  return html`<wa-button appearance="filled" class="settings-row" ?disabled=${disabled} @click=${activate}>
+    <span class="size-5 flex-none ${icon}"></span>
+    <span class="min-w-0 flex-1">${title}</span>
+    ${status
+      ? html`<span><wa-badge appearance="filled">${status}</wa-badge></span>`
+      : html`<span class="i-tabler:chevron-right size-5 text-zinc-500"></span>`}
+  </wa-button>`;
 }
 
 function settingsSection(title, rows) {

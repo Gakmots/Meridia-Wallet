@@ -30,7 +30,7 @@ export async function registerBiometrics(request, onStatus) {
 
 export const SettingsToggle = props => renderSettingsToggle(props, mergeClasses);
 
-const biometricsCard = template('<div class="w-full space-y-3 rounded-xl bg-zinc-900 p-6"><p class="leading-5 text-zinc-400">Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.</p><button class="bg-primary-200 active:bg-primary-200/80 transition-100 w-full cursor-pointer rounded-xl p-2.5 font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50">Continue</button></div>');
+const biometricsCard = template('<div class="w-full space-y-3 rounded-xl bg-zinc-900 p-6"><p class="leading-5 text-zinc-400">Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.</p><button class="wa-brand w-full">Continue</button></div>');
 
 export function JupiterSyncBiometrics() {
   const { setStep, syncPassword, setSyncPassword } = useOnboarding();

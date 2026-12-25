@@ -1,6 +1,6 @@
 import { html } from "../vendor/lit-html.js";
-import { createComponent, createSignal, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
+import { createSignal, onMount } from "../runtime/solid-reactivity.js";
+import { walletDialog } from "../components/dialog.js";
 import { renderView } from "../runtime/render-view.js";
 
 const passwordField = "password-input";
@@ -10,7 +10,7 @@ const keyWarnings = [
   "Jupiter will never ask you for your keys",
 ];
 
-export function createKeyExportDialog({ Dialog, WalletClient, useModal }) {
+export function createKeyExportDialog({ WalletClient, useModal }) {
   return function KeyExportDialog(props) {
     const { alert } = useModal();
     const [open, setOpen] = createSignal(true);
@@ -41,19 +41,6 @@ export function createKeyExportDialog({ Dialog, WalletClient, useModal }) {
     }
 
     function dialogContent() {
-      const title = createComponent(Dialog.Title, {
-        class: "font-semibold", get children() { return props.title ?? "Confirm Password"; },
-      });
-      const closeIcon = document.createElement("div");
-      closeIcon.className = "i-tabler:x size-5";
-      const close = createComponent(Dialog.CloseButton, {
-        class: "transition-100 -m-2 cursor-pointer rounded-md bg-zinc-900 p-2 text-zinc-500 hover:bg-zinc-950 hover:text-zinc-200",
-        children: closeIcon,
-      });
-      const heading = document.createElement("div");
-      heading.className = "flex items-center justify-between border-b border-zinc-700 p-4";
-      renderView(heading, () => html`${legacyView(title)}${legacyView(close)}`);
-
       const notice = document.createElement("div");
       notice.className = "leading-5 text-zinc-400";
       notice.textContent = "On the next screen, your private key and seed phrase will be revealed.";
@@ -68,32 +55,23 @@ export function createKeyExportDialog({ Dialog, WalletClient, useModal }) {
         <input class="focus:ring-primary-200 transition-100 w-full rounded-md bg-zinc-800 p-3 ring-1 ring-zinc-700 outline-none"
           placeholder="Confirm password to continue" type="password" id=${passwordField} name=${passwordField} autocomplete="current-password">
         <div class="mt-3 flex justify-between gap-3">
-          <button class="transition-100 flex-1 cursor-pointer rounded-md bg-zinc-800 p-2.5 font-semibold active:bg-zinc-800/75"
+          <button class="wa-neutral wa-filled flex-1"
             type="reset" @click=${props.onExit}>Cancel</button>
-          <button class="transition-100 flex-1 cursor-pointer rounded-md bg-red-500 p-2.5 font-semibold active:bg-red-700"
+          <button class="wa-danger flex-1"
             type="submit" ?disabled=${submitting()}>Reveal</button>
         </div>`);
 
-      return [heading, createComponent(Dialog.Description, { class: "space-y-4 p-4", children: [notice, warnings, form] })];
+      const content = document.createElement("div");
+      content.className = "space-y-4";
+      content.append(notice, warnings, form);
+      return content;
     }
 
-    return createComponent(Dialog, {
-      get open() { return open(); },
-      onOpenChange: requested => { if (!requested) props.onExit(); },
-      get children() {
-        return createComponent(Dialog.Portal, {
-          get children() {
-            const overlay = createComponent(Dialog.Overlay, { class: "fixed inset-0 backdrop-blur" });
-            const content = createComponent(Dialog.Content, {
-              class: "max-w-95vw w-md rounded-md bg-zinc-900 ring-1 ring-zinc-700",
-              get children() { return dialogContent(); },
-            });
-            const wrapper = document.createElement("div");
-            wrapper.className = "fixed inset-0 flex items-center justify-center";
-            return [overlay, renderView(wrapper, () => legacyView(content))];
-          },
-        });
-      },
+    return walletDialog({
+      when: open,
+      title: () => props.title ?? "Confirm Password",
+      body: dialogContent,
+      close: props.onExit,
     });
   };
 }

@@ -119,7 +119,7 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
       label: "Win streak", tip: "Current run of trading days with positive realised PnL (resets on any trading day at or below $0)",
     });
     const best = createComponent(StatLabel, { label: "Best", tip: "Longest run of trading days with positive realised PnL" });
-    const streakValue = value => calendar.isPending ? html`<div class="h-2.5 w-5 animate-pulse rounded bg-zinc-800"></div>`
+    const streakValue = value => calendar.isPending ? html`<wa-skeleton effect="sheen" class="h-2.5 w-5 rounded bg-zinc-800"></wa-skeleton>`
       : html`<span class="font-medium text-zinc-50">${value === undefined ? dash : `${value}d`}</span>`;
 
     const panel = document.createElement("div");
@@ -136,7 +136,7 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
       <div class="mt-1 transition-[height] duration-150" style=${`height:${12 + 17 * weekCount()}px`}>${legacyView(body())}</div>
       <div class="mt-1 flex items-center justify-between text-xs text-zinc-400">
         <div class="flex items-center gap-1">${legacyView(realised)}
-          ${calendar.isPending ? html`<div class="h-2.5 w-10 animate-pulse rounded bg-zinc-800"></div>`
+          ${calendar.isPending ? html`<wa-skeleton effect="sheen" class="h-2.5 w-10 rounded bg-zinc-800"></wa-skeleton>`
             : html`<span class="font-medium whitespace-nowrap ${pnlColor(total()) || "text-zinc-50"}">${calendar.data ? formatPnl(total()) : dash}</span>`}
         </div>
         <div class="flex items-center gap-1">${legacyView(streak)}${streakValue(calendar.data?.currentStreak)}

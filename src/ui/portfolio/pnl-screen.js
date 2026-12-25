@@ -12,7 +12,7 @@ const amountPulse = "animate-pulse rounded bg-zinc-800";
 function skeleton() {
   return html`<tr>
     <td class="flex h-15 items-center gap-2 px-4">
-      <div class="size-8 animate-pulse rounded-full bg-zinc-800"></div>
+      <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-800"></wa-skeleton>
       <div class="space-y-1"><div class="h-4 w-16 ${amountPulse}"></div><div class="h-3 w-16 ${amountPulse}"></div></div>
     </td>
     <td class="h-15"><div class="flex flex-col items-end space-y-1"><div class="h-4 w-16 ${amountPulse}"></div><div class="h-3 w-12 ${amountPulse}"></div></div></td>

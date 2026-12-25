@@ -36,8 +36,8 @@ export function createManageWalletsScreen({ PageHeader, AccountList, ScrollArea,
     return renderView(page, () => html`<div class="p-4">${header}</div>${legacyView(area)}
       ${picking() ? nothing : html`
         <div class="absolute bottom-0 left-0 w-full border-t border-zinc-700 bg-zinc-950 p-4">
-          <button class="transition-100 group relative h-10 w-full cursor-pointer rounded-xl bg-zinc-800 font-semibold text-zinc-300 active:bg-zinc-800/75"
-            @click=${addWallet}><div>Add New Wallet</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></button>
+          <wa-button appearance="filled" class="group relative w-full"
+            @click=${addWallet}><div>Add New Wallet</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></wa-button>
         </div>`}`);
   };
 }

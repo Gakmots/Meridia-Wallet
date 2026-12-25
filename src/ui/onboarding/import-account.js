@@ -43,7 +43,7 @@ export function createAccountImportScreens({
       <form @submit=${submit}>
         <textarea class=${textareaClass} placeholder="Enter your private key here" name=${keyInput}
           spellcheck="false" autocomplete="off"></textarea>
-        <button class="bg-primary-200 active:bg-primary-200/80 transition-100 mt-3 w-full cursor-pointer rounded-xl p-2.5 font-semibold text-zinc-950">Next</button>
+        <button class="wa-brand mt-3 w-full">Next</button>
       </form>`);
   }
 
@@ -75,7 +75,7 @@ export function createAccountImportScreens({
 
     return importPage(Heading, "Watch Address", steps.IMPORT_TYPE, heading => {
       const disabled = query.isLoading || query.isError;
-      const status = query.isLoading ? html`<div class="i-tabler:loader-2 size-5 animate-spin"></div>`
+      const status = query.isLoading ? html`<wa-spinner label="Loading" class="size-5"></wa-spinner>`
         : query.isError ? html`<span>Invalid Domain</span>`
           : result() ? html`<div class="flex gap-1">Watch ${legacyView(result())}</div>` : "Next";
       return html`${heading}

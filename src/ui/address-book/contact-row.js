@@ -1,3 +1,4 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createRenderEffect } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -26,7 +27,7 @@ function menuChild(icon, title) {
 }
 
 export function createContactRow({
-  Avatar, AddressTags, Menu, ShortAddress, WalletClient, getTransform, useClipboardFeedback,
+  Avatar, AddressTags, ShortAddress, WalletClient, getTransform, useClipboardFeedback,
   bindDragHandle, useDragItem, useSortState, useBlockExplorer, useModal, useNavigate, useSearchParams, useWallet,
 }) {
   function actionsMenu({ contact, activeTab, contacts }) {
@@ -52,38 +53,29 @@ export function createContactRow({
       });
     }
 
-    return createComponent(Menu.Root, {
-      get children() {
-        return [createComponent(Menu.Trigger, {
-          class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
-          "aria-label": "Address actions",
-          onClick: event => event.stopImmediatePropagation(),
-          get children() { return menuChild("i-tabler:dots-vertical"); },
-        }), createComponent(Menu.Portal, {
-          get children() {
-            return createComponent(Menu.Content, {
-              class: "z-100 rounded bg-zinc-900 text-base ring-1 ring-zinc-700",
-              get children() {
-                const item = (title, icon, run, danger = false, disabled = false) => createComponent(Menu.Item, {
-                  as: "button", disabled, class: "flex w-full items-center gap-3 rounded p-3",
-                  classList: { "text-red-500": danger, "cursor-pointer hover:bg-zinc-800": !disabled, "cursor-not-allowed opacity-50": disabled },
-                  onClick(event) { event.stopImmediatePropagation(); if (!disabled) run(); },
-                  get children() { return menuChild(icon, title); },
-                });
-                const tab = activeTab();
-                const saved = alreadySaved();
-                return [
-                  item("View on Explorer", "i-tabler:external-link", () => openExplorer({ type: "address", value: address() })),
-                  tab === "saved" && item("Edit Address", "i-tabler:edit",
-                    () => navigate(contactEditorRoute(address(), "edit", contact.label))),
-                  tab === "recent" && item("Save Address", saved ? "i-tabler:bookmark-filled" : "i-tabler:bookmark-plus",
-                    () => navigate(contactEditorRoute(address())), false, saved),
-                  tab !== "my-wallets" && item("Delete Address", "i-tabler:trash-x", deleteContact, true),
-                ];
-              },
-            });
-          },
-        })];
+    return dropdown({
+      trigger: {
+        class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
+        label: "Address actions",
+        get children() { return menuChild("i-tabler:dots-vertical"); },
+      },
+      get items() {
+        const item = (title, icon, run, danger = false, disabled = false) => menuItem({
+          disabled, class: "flex w-full items-center gap-3 rounded p-3",
+          classList: { "text-red-500": danger, "cursor-pointer hover:bg-zinc-800": !disabled, "cursor-not-allowed opacity-50": disabled },
+          onSelect: run,
+          get children() { return menuChild(icon, title); },
+        });
+        const tab = activeTab();
+        const saved = alreadySaved();
+        return [
+          item("View on Explorer", "i-tabler:external-link", () => openExplorer({ type: "address", value: address() })),
+          tab === "saved" && item("Edit Address", "i-tabler:edit",
+            () => navigate(contactEditorRoute(address(), "edit", contact.label))),
+          tab === "recent" && item("Save Address", saved ? "i-tabler:bookmark-filled" : "i-tabler:bookmark-plus",
+            () => navigate(contactEditorRoute(address())), false, saved),
+          tab !== "my-wallets" && item("Delete Address", "i-tabler:trash-x", deleteContact, true),
+        ];
       },
     });
   }

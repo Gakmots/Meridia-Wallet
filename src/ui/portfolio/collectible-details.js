@@ -58,8 +58,8 @@ export function createCollectibleDetails({
 
     function sendAction() {
       if (selectedAccount()?.type === "readonly") return nothing;
-      if (canSend()) return html`<button class="bg-primary-200 active:bg-primary-200/80 transition-100 flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold text-zinc-950"
-        @click=${send}><div class="i-tabler:send size-5"></div><div>Send</div></button>`;
+      if (canSend()) return html`<wa-button variant="brand" class="w-full"
+        @click=${send}><div class="i-tabler:send size-5"></div><div>Send</div></wa-button>`;
       if (query.isError) return html`<div class="flex items-center justify-center gap-2 rounded-xl bg-zinc-800/50 py-3 text-center text-sm text-zinc-400">
         <span>Couldn't verify whether this NFT can be sent.</span>
         <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>Retry</button></div>`;

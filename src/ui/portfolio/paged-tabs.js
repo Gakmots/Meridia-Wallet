@@ -11,7 +11,7 @@ const grid = "grid grid-cols-2 gap-3 p-3";
 
 function pagination(query, end) {
   if (query.isFetching) {
-    return html`<div class=${footerClass}><div class="i-tabler:loader-2 size-5 animate-spin"></div><div>Loading more...</div></div>`;
+    return html`<div class=${footerClass}><wa-spinner label="Loading" class="size-5"></wa-spinner><div>Loading more...</div></div>`;
   }
   if (!query.hasNextPage) return html`<div class=${footerClass}><div>${end}</div></div>`;
   return html`<button class="flex w-full cursor-pointer items-center justify-center gap-2 border-t border-zinc-800 bg-zinc-800 p-3 font-medium active:bg-zinc-800/75"
@@ -106,12 +106,12 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
       if (query.isError && !query.data) return html`<div class="space-y-3 p-4 text-center text-sm text-zinc-400">
         <div>Unable to load activity. Please try again.</div>
         <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>Try again</button></div>`;
-      if (!query.data) return html`<div class="flex h-12 items-center px-4"><div class="h-5 w-32 animate-pulse rounded bg-zinc-900"></div></div>
+      if (!query.data) return html`<div class="flex h-12 items-center px-4"><wa-skeleton effect="sheen" class="h-5 w-32 rounded bg-zinc-900"></wa-skeleton></div>
         ${Array.from({ length: 10 }, () => html`<div class="flex h-15 items-center gap-3 px-4">
-          <div class="size-8 animate-pulse rounded-full bg-zinc-900 ring-1 ring-zinc-800"></div>
-          <div class="space-y-1"><div class="h-4 w-24 animate-pulse rounded bg-zinc-900"></div>
-            <div class="h-3 w-16 animate-pulse rounded bg-zinc-900"></div></div>
-          <div class="flex-1"></div><div class="h-4 w-24 animate-pulse rounded bg-zinc-900"></div>
+          <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-900 ring-1 ring-zinc-800"></wa-skeleton>
+          <div class="space-y-1"><wa-skeleton effect="sheen" class="h-4 w-24 rounded bg-zinc-900"></wa-skeleton>
+            <wa-skeleton effect="sheen" class="h-3 w-16 rounded bg-zinc-900"></wa-skeleton></div>
+          <div class="flex-1"></div><wa-skeleton effect="sheen" class="h-4 w-24 rounded bg-zinc-900"></wa-skeleton>
         </div>`)}`;
       if (transactions().length === 0) return legacyView(empty());
       return html`<div class="divide-y divide-zinc-800">${legacyView(days())}</div>${pagination(query, "No more activity")}`;
@@ -172,7 +172,7 @@ export function createCollectiblesTab({ Image, Empty, useWallet, useInfiniteQuer
       get children() { return createComponent(Empty, { type: "nft" }); },
     });
     return renderTab(props, () => {
-      if (query.isLoading) return html`<div class=${grid}>${Array.from({ length: 6 }, () => html`<div class="aspect-square animate-pulse rounded-xl bg-zinc-900"></div>`)}</div>`;
+      if (query.isLoading) return html`<div class=${grid}>${Array.from({ length: 6 }, () => html`<wa-skeleton effect="sheen" class="aspect-square rounded-xl bg-zinc-900"></wa-skeleton>`)}</div>`;
       if (!query.data?.pages.at(0)?.items.length) return legacyView(empty());
       return html`<div class=${grid}>${legacyView(tiles())}</div>${pagination(query, "No more NFTs")}`;
     });

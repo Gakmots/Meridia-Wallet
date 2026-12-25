@@ -3,7 +3,7 @@ import { presetIcons } from "@unocss/preset-icons";
 import { presetWind4 } from "@unocss/preset-wind4";
 
 const signalColors = {
-  primary: { 100: "#e9facd", 200: "#c7f284", 500: "#7bc41e" },
+  primary: { 100: "#c7f9ef", 200: "var(--wa-color-brand-fill-loud)", 500: "#37b8a6" },
   green: {
     300: "oklch(84.5% 0.143 164.978)",
     400: "oklch(76.5% 0.177 163.223)",
@@ -35,14 +35,4 @@ export const walletStyleConfig = {
     colors: signalColors,
     font: { sans: '"Inter Variable", sans-serif' },
   },
-  variants: [
-    matcher => {
-      const prefix = "ui-expanded:";
-      if (!matcher.startsWith(prefix)) return;
-      return {
-        matcher: matcher.slice(prefix.length),
-        selector: selector => `${selector}[data-expanded], :where([data-expanded]) ${selector}`,
-      };
-    },
-  ],
 };

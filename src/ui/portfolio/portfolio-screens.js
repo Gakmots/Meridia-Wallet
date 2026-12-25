@@ -23,8 +23,8 @@ import { createTransactionDetails } from "./transaction-details.js";
 import { createWalletHome } from "./wallet-home.js";
 
 export function createPortfolioScreens({
-  TokenImage, BalanceAmount, CompactNumber, Percentage, ShortAddress, Dialog, ScrollArea, Tooltip,
-  Menu, Collapsible, PageHeader, ChangeAmount, Avatar, PrivateBalance, StatLabel,
+  TokenImage, BalanceAmount, CompactNumber, Percentage, ShortAddress, ScrollArea, Tooltip,
+  PageHeader, ChangeAmount, Avatar, PrivateBalance, StatLabel,
   jupiterLinks, displaySymbols, walletEvents, wellKnownTokens, balanceMask, isAutoEarnLink,
   portfolioRangeStorage, portfolioCalloutStorage, isExpandedWallet, WalletClient, WalletApi, AssetDataApi,
   useWallet, useModal, useSettings, useMetrics, useBack, useBlockExplorer, useAmounts, useClipboardFeedback,
@@ -50,7 +50,7 @@ export function createPortfolioScreens({
     useNavigate, onRamp, lendUrl: source => jupiterLinks.LEND(source),
   });
   const TransactionDetails = createTransactionDetails({
-    Dialog, Image: TokenImage, ShortAddress, ChangeAmount, ScrollArea,
+    Image: TokenImage, ShortAddress, ChangeAmount, ScrollArea,
     dash, tokenClickEvent: walletEvents.TOKEN_ROW_CLICKED,
     useBlockExplorer, useMetrics, useNavigate, useSearchParams,
   });
@@ -64,13 +64,13 @@ export function createPortfolioScreens({
     useScroll: useWindowScroll, useNavigate,
   });
   const DefiTab = createDefiTab({
-    Image: TokenImage, Tooltip, Collapsible, CompactNumber, Percentage, Empty: PortfolioEmptyState,
+    Image: TokenImage, Tooltip, CompactNumber, Percentage, Empty: PortfolioEmptyState,
     useDeFiPortfolio, useSettings, useWallet, useMetrics, useNavigate,
     portfolioUrl: (address, source) => jupiterLinks.PORTFOLIO(address, source), decorateUrl: decorateJupiterUrl,
     expandedEvent: walletEvents.DEFI_POSITION_EXPANDED, mask: balanceMask, dash,
   });
   const TokenList = createTokenList({
-    Menu, Tooltip, Icon: TokenImage, Amount: BalanceAmount, CompactNumber, Percentage, Empty: PortfolioEmptyState,
+    Tooltip, Icon: TokenImage, Amount: BalanceAmount, CompactNumber, Percentage, Empty: PortfolioEmptyState,
     useTokenPortfolio, useNavigate, useSettings, useMetrics, rowMetric: walletEvents.TOKEN_ROW_CLICKED,
     homeMetric: walletEvents.HOME_ACTION_CLICKED, onRamp, isAutoEarnLink, mask: balanceMask,
   });
@@ -106,7 +106,7 @@ export function createPortfolioScreens({
   });
 
   const PortfolioHistoryChart = createPortfolioHistoryChart({
-    Menu, Tooltip, rangeMetric: walletEvents.NET_WORTH_CHART_RANGE_SELECTED, useMetrics, useWallet,
+    Tooltip, rangeMetric: walletEvents.NET_WORTH_CHART_RANGE_SELECTED, useMetrics, useWallet,
   });
   const CollectibleDetailsScreen = createCollectibleDetails({
     PageHeader, Image: TokenImage, ShortAddress,

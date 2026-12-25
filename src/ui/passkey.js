@@ -1,9 +1,10 @@
+import "./vendor/web-awesome.js";
 import { encodeBase64 } from "../shared/passkey-prf.js";
 import { extensionMessenger } from "./runtime/extension-transport.js";
 import { WebAuthnPrf } from "./webauthn-prf.js";
 
 const root = document.getElementById("root");
-const panel = document.createElement("div");
+const panel = document.createElement("wa-card");
 panel.className = "space-y-4 p-6 text-center";
 
 const icon = document.createElement("div");

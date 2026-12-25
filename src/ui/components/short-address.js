@@ -1,5 +1,4 @@
 import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";
-import { delegateEvents } from "../runtime/dom-events.js";
 import { classList, spread } from "../runtime/dom-properties.js";
 import { insert } from "../runtime/dom-slots.js";
 import { Show, createComponent, createMemo, createRenderEffect, mergeProps, splitProps } from "../runtime/solid-reactivity.js";
@@ -30,7 +29,6 @@ export function ShortAddress(props) {
     return icon;
   }
 
-  delegateEvents(["click"]);
   return createComponent(Tooltip, {
     gutter: 2,
     get placement() { return options.tooltipPlacement; },
@@ -40,7 +38,8 @@ export function ShortAddress(props) {
       const label = document.createElement("div");
       button.className = copyButtonClass;
       label.className = "text-left";
-      button.$$click = copy;
+      button.type = "button";
+      button.addEventListener("click", copy);
       insert(label, () => options.address);
       button.append(label, copyIcon());
       return button;

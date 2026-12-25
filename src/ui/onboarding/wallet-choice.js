@@ -3,7 +3,6 @@ import { renderView } from "../runtime/render-view.js";
 
 const CARD_STYLE = "hover:ring-primary-200 transition-100 w-full cursor-pointer rounded-xl bg-zinc-800 p-3 ring-1 ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:ring-zinc-800";
 const PANEL_STYLE = "w-full space-y-3 rounded-xl bg-zinc-900 p-6";
-const CONTINUE_STYLE = "bg-primary-200 active:bg-primary-200/80 transition-100 w-full cursor-pointer rounded-xl py-2.5 font-semibold text-zinc-950";
 
 function panel() {
   const element = document.createElement("div");
@@ -13,7 +12,7 @@ function panel() {
 
 function choice(option, index, creation) {
   const recommended = creation && index === 0;
-  const layout = creation ? "relative" : "flex items-center justify-center gap-3";
+  const layout = creation ? "space-y-2 text-left" : "flex items-center justify-center gap-3";
   const descriptionStyle = creation ? "text-sm leading-tight text-zinc-400" : "text-sm text-zinc-400";
   const content = html`
     <div class="bg-primary-200/10 flex size-10 rounded-full items-center justify-center">
@@ -28,9 +27,7 @@ function choice(option, index, creation) {
     <button class="${CARD_STYLE} ${layout}" ?disabled=${!!option.disabled} @click=${option.select}>
       ${creation ? html`
         <div>${recommended ? html`
-          <div class="text-primary-200 bg-primary-200/10 absolute top-0 right-0 rounded-tr-xl rounded-bl-xl px-2 py-0.5 text-xs font-medium">
-            Recommended
-          </div>` : nothing}</div>
+          <wa-badge variant="brand" appearance="filled">Recommended</wa-badge>` : nothing}</div>
         <div class="flex items-center justify-center gap-3">${content}</div>
       ` : content}
     </button>
@@ -56,7 +53,7 @@ export function renderSeedPhraseWarning({ heading, continueToPhrase }) {
         <li>View your seed phrase in a private area and do not let anyone see it</li>
       </ul>
     </div>
-    <button class="transition-100 active:bg-primary-200/80 bg-primary-200 mt-2 w-full cursor-pointer rounded-xl p-2.5 font-semibold text-zinc-950" @click=${continueToPhrase}>Reveal Seed Phrase</button>
+    <wa-button variant="brand" class="mt-2 w-full" @click=${continueToPhrase}>Reveal Seed Phrase</wa-button>
   `);
 }
 
@@ -83,12 +80,12 @@ export function renderNewSeedPhrase({ heading, phrase, copy, copied, continueToW
         <div class="size-5.5 ${copied() ? "i-tabler:copy-check-filled text-zinc-100" : "i-tabler:copy"}"></div>
       </div>
     </button>
-    <button class="${CONTINUE_STYLE} relative" @click=${continueToWallet}>
+    <wa-button variant="brand" class="relative w-full" @click=${continueToWallet}>
       <div>Continue</div>
       <div class="absolute top-0 right-3 flex h-full items-center justify-center">
         <div class="i-tabler:arrow-right size-5.5"></div>
       </div>
-    </button>
+    </wa-button>
   `);
 }
 

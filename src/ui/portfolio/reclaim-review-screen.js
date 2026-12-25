@@ -1,3 +1,4 @@
+import { disclosure } from "../components/disclosure.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { BalanceAmount } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
@@ -5,7 +6,6 @@ import { ShortAddress } from "../components/short-address.js";
 import { batch, classList, createComponent, createMemo, createRenderEffect, createSignal, delegateEvents, For, insert, Match, memo, onMount, Show, Switch, template } from "../extension-messenger.js";
 import { startOwnedTimer } from "../runtime/owned-browser-effects.js";
 import { useBlockExplorer, useMetrics, useWallet, WalletClient, walletEventTypes } from "../runtime/wallet-environment.js";
-import { Collapsible } from "../vendor/overlay-primitives.js";
 import { useNavigate } from "../vendor/router.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { useInvalidatePortfolio } from "./invalidate-portfolio.js";
@@ -41,7 +41,7 @@ const explorerLinkRow = template('<div class="flex items-center justify-between 
 
 const accountActionsLabel = template('<div class=space-y-0.5><div class="text-sm font-medium">Accounts to reclaim</div><div class="text-xs text-zinc-400"> partial · <!> close');
 
-const accountsToggleLabel = template('<div class="flex items-center gap-2"><div class="text-sm font-medium"></div><div class="i-tabler:chevron-down transition-100 ui-expanded:rotate-180 size-4 text-zinc-400">');
+const accountsToggleLabel = template('<div class="flex items-center gap-2"><div class="text-sm font-medium"></div><div class="i-tabler:chevron-down transition-100 disclosure-icon size-4 text-zinc-400">');
 
 const reclaimAccountsList = template('<div class="divide-y divide-zinc-800 border-t border-zinc-800">');
 
@@ -424,70 +424,64 @@ const ReclaimReview = () => {
       },
       children: activeQuote => (() => {
         var breakdown = accountBreakdown();
-        insert(breakdown, createComponent(Collapsible, {
+        insert(breakdown, disclosure({
           class: "overflow-hidden rounded-xl bg-zinc-900",
-          get children() {
-            return [createComponent(Collapsible.Trigger, {
-              class: "transition-100 flex h-13 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-zinc-800/50",
-              get children() {
-                return [(() => {
-                  var actions = accountActionsLabel(),
-                    actionsTitle = actions.firstChild,
-                    actionTotals = actionsTitle.nextSibling,
-                    partialText = actionTotals.firstChild,
-                    closedMarker = partialText.nextSibling;
-
-                  insert(actionTotals, () => actionCounts().partial, partialText);
-                  insert(actionTotals, () => actionCounts().close, closedMarker);
-                  return actions;
-                })(), (() => {
-                  var toggleLabel = accountsToggleLabel(),
-                    toggleCount = toggleLabel.firstChild;
-                  insert(toggleCount, () => activeQuote().accounts.length);
-                  return toggleLabel;
-                })()];
-              }
-            }), createComponent(Collapsible.Content, {
-              class: "ui-expanded:animate-[collapsible-slide-down_100ms] animate-[collapsible-slide-up_100ms] overflow-hidden",
-              get children() {
-                var accountsList = reclaimAccountsList();
-                insert(accountsList, createComponent(For, {
-                  get each() {
-                    return activeQuote().accounts;
-                  },
-                  children: account => (() => {
-                    var row = reclaimAccountRow(),
-                      tokenColumn = row.firstChild,
-                      tokenLabel = tokenColumn.firstChild,
-                      addressLabel = tokenLabel.nextSibling,
-                      actionColumn = tokenColumn.nextSibling,
-                      actionBadge = actionColumn.firstChild;
-                    insert(tokenLabel, () => displayedTokens().find(token => token.id === account.mint)?.symbol || account.mint.slice(0, 4));
-                    insert(addressLabel, createComponent(ShortAddress, {
-                      get address() {
-                        return account.account;
-                      }
-                    }));
-                    insert(actionBadge, () => account.action === "close" ? "Close account" : "Partial reclaim");
-                    insert(actionColumn, createComponent(Show, {
-                      get when() {
-                        return account.action === "excess";
-                      },
-                      get children() {
-                        return staysOpenLabel();
-                      }
-                    }), null);
-                    createRenderEffect(previousClasses => classList(actionBadge, {
-                      "bg-primary-200/10 text-primary-200": account.action === "excess",
-                      "bg-zinc-800 text-zinc-300": account.action === "close"
-                    }, previousClasses));
-                    return row;
-                  })()
+          summaryClass: "transition-100 flex h-13 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-zinc-800/50",
+          summary() {
+            return [(() => {
+              var actions = accountActionsLabel(),
+                actionsTitle = actions.firstChild,
+                actionTotals = actionsTitle.nextSibling,
+                partialText = actionTotals.firstChild,
+                closedMarker = partialText.nextSibling;
+        
+              insert(actionTotals, () => actionCounts().partial, partialText);
+              insert(actionTotals, () => actionCounts().close, closedMarker);
+              return actions;
+            })(), (() => {
+              var toggleLabel = accountsToggleLabel(),
+                toggleCount = toggleLabel.firstChild;
+              insert(toggleCount, () => activeQuote().accounts.length);
+              return toggleLabel;
+            })()];
+          },
+          body() {
+            var accountsList = reclaimAccountsList();
+            insert(accountsList, createComponent(For, {
+              get each() {
+                return activeQuote().accounts;
+              },
+              children: account => (() => {
+                var row = reclaimAccountRow(),
+                  tokenColumn = row.firstChild,
+                  tokenLabel = tokenColumn.firstChild,
+                  addressLabel = tokenLabel.nextSibling,
+                  actionColumn = tokenColumn.nextSibling,
+                  actionBadge = actionColumn.firstChild;
+                insert(tokenLabel, () => displayedTokens().find(token => token.id === account.mint)?.symbol || account.mint.slice(0, 4));
+                insert(addressLabel, createComponent(ShortAddress, {
+                  get address() {
+                    return account.account;
+                  }
                 }));
-                return accountsList;
-              }
-            })];
-          }
+                insert(actionBadge, () => account.action === "close" ? "Close account" : "Partial reclaim");
+                insert(actionColumn, createComponent(Show, {
+                  get when() {
+                    return account.action === "excess";
+                  },
+                  get children() {
+                    return staysOpenLabel();
+                  }
+                }), null);
+                createRenderEffect(previousClasses => classList(actionBadge, {
+                  "bg-primary-200/10 text-primary-200": account.action === "excess",
+                  "bg-zinc-800 text-zinc-300": account.action === "close"
+                }, previousClasses));
+                return row;
+              })()
+            }));
+            return accountsList;
+          },
         }), null);
         insert(breakdown, createComponent(Show, {
           get when() {

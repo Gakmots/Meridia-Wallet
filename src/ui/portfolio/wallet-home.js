@@ -1,3 +1,4 @@
+import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
@@ -6,6 +7,7 @@ import { DesktopAccountIdentity, desktopAccountBalance, renderDesktopDashboard }
 import { WalletRoute } from "../wallet-routes.js";
 
 const tabs = new Map([["Tokens", "tokens"], ["DeFi", "defi"], ["NFTs", "nfts"], ["Activity", "activity"]]);
+const tabOptions = [...tabs.keys()].map(label => [label, label]);
 const pnlPeriods = {
   "24h": { period: "1d", label: "1D PnL" }, "7d": { period: "7d", label: "1W PnL" },
   "30d": { period: "30d", label: "1M PnL" }, "90d": { period: "total", label: "All-time PnL" },
@@ -141,13 +143,13 @@ export function createWalletHome({
     ];
 
     function balanceValue() {
-      if (tokens.isLoading || defi.isLoading) return html`<div class="h-9 w-44 animate-pulse rounded bg-zinc-800"></div>`;
+      if (tokens.isLoading || defi.isLoading) return html`<wa-skeleton effect="sheen" class="h-9 w-44 rounded bg-zinc-800"></wa-skeleton>`;
       if (!settings.showBalances) return balanceMask;
       return html`<div class="flex items-center gap-1">${legacyView(amount)}${tokens.isFetching || defi.isFetching
         ? html`<div class="i-tabler:loader size-4 animate-spin text-zinc-400"></div>` : nothing}</div>`;
     }
     function changeValue() {
-      if (pnl.isLoading || !currentPeriod()) return html`<div class="h-5 w-20 animate-pulse rounded bg-zinc-800"></div>`;
+      if (pnl.isLoading || !currentPeriod()) return html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`;
       if (!settings.showBalances) return balanceMask;
       return pnl.data ? legacyView(periodChange) : emptyValue;
     }
@@ -185,11 +187,7 @@ export function createWalletHome({
         ${legacyView(banners())}
       </div>
       <div class="mx-0.1 sticky top-0 z-10 flex h-12 items-center border-b border-zinc-800 bg-zinc-900${desktopClass("desktop-portfolio-tabs")}">
-        <div class="flex items-center gap-2 px-3">${[...tabs.keys()].map(label => html`
-          <button type="button" aria-pressed=${String(tab() === label)}
-            class="transition-100 flex h-12 w-18 cursor-pointer items-center justify-center border-t-4 border-t-transparent px-2 text-center font-medium ${tab() === label
-              ? "border-b-2 border-b-primary-200" : "text-zinc-500 hover:text-zinc-300 border-b-2 border-b-transparent"}"
-            @click=${() => selectTab(label)}>${label}</button>`)}</div>
+        <div class="px-3">${choiceGroup("Portfolio", tabOptions, tab(), selectTab)}</div>
       </div>
       ${legacyView(panels)}`;
     });

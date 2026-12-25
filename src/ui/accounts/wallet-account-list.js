@@ -1,3 +1,4 @@
+import { dropdown, menuItem } from "../components/dropdown.js";
 import { balanceMask } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
 import { ShortAddress } from "../components/short-address.js";
@@ -7,7 +8,6 @@ import { KeystoneIcon, LedgerIcon } from "../hardware/device-icons.js";
 import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";
 import { useBlockExplorer, useModal, useSettings, useWallet, WalletClient, walletStorage } from "../runtime/wallet-environment.js";
 import { mergeClasses } from "../vendor/classes.js";
-import { Menu } from "../vendor/overlay-primitives.js";
 import { useQuery } from "../vendor/query.js";
 import { useNavigate } from "../vendor/router.js";
 import { transformStyle as getTransform, createSortable as useDragItem, useDragDropContext as useSortState } from "../vendor/sortable.js";
@@ -86,63 +86,49 @@ const AccountMenu = props => {
       },
       isHidden: accounts().length === 1
     }]);
-  return createComponent(Menu.Root, {
-    get children() {
-      return [createComponent(Menu.Trigger, {
-        class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
-        onClick: event => {
-          event.stopImmediatePropagation();
+  return dropdown({
+    trigger: {
+      label: "Wallet actions",
+      class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
+      get children() {
+        return accountMenuIcon();
+      }
+    },
+    get items() {
+      return createComponent(For, {
+        get each() {
+          return menuItems();
         },
-        get children() {
-          return accountMenuIcon();
-        }
-      }), createComponent(Menu.Portal, {
-        get children() {
-          return createComponent(Menu.Content, {
-            class: "z-100 rounded bg-zinc-900 text-base ring-1 ring-zinc-700",
-            get children() {
-              return createComponent(For, {
-                get each() {
-                  return menuItems();
-                },
-                children: ({
-                  title,
-                  icon,
-                  onClick,
-                  isHidden
-                }) => createComponent(Show, {
-                  when: !isHidden,
-                  get children() {
-                    return createComponent(Menu.Item, {
-                      as: "button",
-                      class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
-                      classList: {
-                        "text-red-500": title === "Delete Wallet"
-                      },
-                      onClick: event => {
-                        event.stopImmediatePropagation();
-                        onClick();
-                      },
-                      get children() {
-                        return [(() => {
-                          var itemIcon = menuRowIcon();
-                          createRenderEffect(() => className(itemIcon, mergeClasses(icon, "size-5")));
-                          return itemIcon;
-                        })(), (() => {
-                          var itemLabel = menuRowIcon();
-                          insert(itemLabel, title);
-                          return itemLabel;
-                        })()];
-                      }
-                    });
-                  }
-                })
-              });
-            }
-          });
-        }
-      })];
-    }
+        children: ({
+          title,
+          icon,
+          onClick,
+          isHidden
+        }) => createComponent(Show, {
+          when: !isHidden,
+          get children() {
+            return menuItem({
+              class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
+              classList: {
+                "text-red-500": title === "Delete Wallet"
+              },
+              onSelect: onClick,
+              get children() {
+                return [(() => {
+                  var itemIcon = menuRowIcon();
+                  createRenderEffect(() => className(itemIcon, mergeClasses(icon, "size-5")));
+                  return itemIcon;
+                })(), (() => {
+                  var itemLabel = menuRowIcon();
+                  insert(itemLabel, title);
+                  return itemLabel;
+                })()];
+              }
+            });
+          }
+        })
+      });
+    },
   });
 };
 

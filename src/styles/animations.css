@@ -7,24 +7,6 @@
   }
 }
 
-@keyframes collapsible-slide-down {
-  from {
-    height: 0;
-  }
-  to {
-    height: var(--kb-collapsible-content-height);
-  }
-}
-
-@keyframes collapsible-slide-up {
-  from {
-    height: var(--kb-collapsible-content-height);
-  }
-  to {
-    height: 0;
-  }
-}
-
 @keyframes fadeInUp {
   from {
     opacity: 0;

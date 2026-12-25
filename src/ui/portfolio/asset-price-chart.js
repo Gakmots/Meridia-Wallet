@@ -88,7 +88,7 @@ export function createAssetPriceChart({ NumberDisplay, fetchCandles, tokenUrl, u
             <div class="size-1 rounded-full bg-zinc-600"></div><div>${formatDate(hover()?.time ?? new Date(), range())}</div></div>
           <div>${legacyView(price)}</div>
         </div>
-        ${status() === "loading" ? html`<div class="absolute inset-0 z-10 flex h-48 w-full items-center justify-center bg-zinc-950"><div class="i-tabler:loader-2 size-10 animate-spin bg-zinc-500"></div></div>`
+        ${status() === "loading" ? html`<div class="absolute inset-0 z-10 flex h-48 w-full items-center justify-center bg-zinc-950"><wa-spinner label="Loading" class="size-10  bg-zinc-500"></wa-spinner></div>`
           : status() === "no-data" ? html`<div class="absolute inset-0 z-10 flex h-48 w-full items-center justify-center bg-zinc-950 text-sm font-semibold tracking-wider text-zinc-500">NO DATA</div>` : nothing}
       </div>
       <div class="grid grid-cols-6 p-1">${Object.keys(ranges).map(next => html`<button

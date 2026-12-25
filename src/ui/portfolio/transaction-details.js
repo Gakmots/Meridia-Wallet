@@ -1,5 +1,6 @@
+import { walletDialog } from "../components/dialog.js";
 import { html, nothing } from "../vendor/lit-html.js";
-import { createComponent, For, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, For } from "../runtime/solid-reactivity.js";
 import { legacyView } from "../runtime/legacy-view.js";
 import { renderView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
@@ -17,14 +18,8 @@ export function repeatSwapRoute(transaction, source) {
   return `${WalletRoute.SWAP}?${query}`;
 }
 
-function icon(name) {
-  const node = document.createElement("div");
-  node.className = name;
-  return node;
-}
-
 export function createTransactionDetails({
-  Dialog, Image, ShortAddress, ChangeAmount, ScrollArea, dash, tokenClickEvent, useBlockExplorer,
+  Image, ShortAddress, ChangeAmount, ScrollArea, dash, tokenClickEvent, useBlockExplorer,
   useMetrics, useNavigate, useSearchParams,
 }) {
   return function TransactionDetails(props) {
@@ -56,10 +51,6 @@ export function createTransactionDetails({
       const image = createComponent(Image, {
         get src() { return read().platformImage; }, class: "mt-8 mb-4 size-16 shrink-0", hd: true,
       });
-      const close = createComponent(Dialog.CloseButton, {
-        class: "transition-100 absolute top-0 right-0 m-2 cursor-pointer rounded-md p-2 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200",
-        get children() { return icon("i-tabler:x size-5"); },
-      });
       const signature = createComponent(ShortAddress, {
         get address() { return read().signature; }, copyOnTriggerClick: true,
         class: "cursor-pointer border-b border-dashed border-zinc-500 font-medium",
@@ -69,14 +60,14 @@ export function createTransactionDetails({
         class: "min-h-0", gradientClass: "from-zinc-950/0 to-zinc-950", get children() { return changes(); },
       });
       const view = document.createElement("div");
-      view.className = "contents";
+      view.className = "flex min-h-0 flex-col items-center";
       const itemClass = "flex items-center justify-between px-4 py-3";
       return renderView(view, () => {
         const transaction = read();
         const success = transaction.status === "success";
         const repeat = !props.hideSwapAgain && repeatSwapRoute(transaction, search.source);
-        return html`${legacyView(close)}${legacyView(image)}
-          <div class="text-2xl font-semibold">${transaction.type}</div><div class="font-medium text-zinc-400">${transaction.platform}</div>
+        return html`${legacyView(image)}
+          <div class="font-medium text-zinc-400">${transaction.platform}</div>
           <div class="mt-6 flex min-h-0 w-full flex-col divide-y divide-zinc-800 rounded-b-xl bg-zinc-950">
             <div class=${itemClass}><div class="text-zinc-400">Date</div><div class="font-medium">${new Date(transaction.timestamp).toLocaleString()}</div></div>
             <div class="flex min-h-0 flex-col"><div class="flex items-center justify-between px-4 pt-3 ${transaction.balanceChanges.length === 0 ? "pb-3" : ""}">
@@ -86,40 +77,20 @@ export function createTransactionDetails({
               <div class="font-medium ${success ? "text-green-400" : transaction.status === "revert" ? "text-red-400" : ""}">${success ? "Successful" : "Failed"}</div></div>
             <div class=${itemClass}><div class="text-zinc-400">Signature</div>${legacyView(signature)}</div>
             <div class="flex items-center gap-2 px-4 py-3">
-              <button class="transition-100 flex h-10.5 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl bg-zinc-800 font-semibold text-zinc-100 hover:bg-zinc-700"
-                @click=${() => openExplorer({ type: "tx", value: transaction.signature })}><div class="i-tabler:external-link size-5"></div>View Txn</button>
-              ${repeat ? html`<button class="bg-primary-200 active:bg-primary-200/80 transition-100 h-10.5 flex-1 cursor-pointer rounded-xl font-semibold text-zinc-950"
-                @click=${() => { props.onClose(); navigate(repeat); }}>Swap Again</button>` : nothing}
+              <wa-button appearance="filled" class="flex-1"
+                @click=${() => openExplorer({ type: "tx", value: transaction.signature })}><div class="i-tabler:external-link size-5"></div>View Txn</wa-button>
+              ${repeat ? html`<wa-button variant="brand" class="flex-1"
+                @click=${() => { props.onClose(); navigate(repeat); }}>Swap Again</wa-button>` : nothing}
             </div>
           </div>`;
       });
     }
 
-    return createComponent(Dialog, {
-      get open() { return !!props.transaction; },
-      onOpenChange(open) { if (!open) props.onClose(); },
-      get children() {
-        return createComponent(Dialog.Portal, {
-          get children() {
-            const overlay = createComponent(Dialog.Overlay, { class: "fixed inset-0 z-100 backdrop-blur" });
-            const panel = document.createElement("div");
-            panel.className = "fixed inset-0 z-101 flex items-center justify-center";
-            const content = createComponent(Dialog.Content, {
-              class: "max-w-95vw max-h-95vh flex w-md flex-col rounded-xl bg-zinc-900 ring-1 ring-zinc-700",
-              get children() {
-                return createComponent(Show, {
-                  get when() { return props.transaction; },
-                  children: transaction => createComponent(Dialog.Description, {
-                    class: "relative flex min-h-0 flex-col items-center justify-center",
-                    get children() { return transactionBody(transaction); },
-                  }),
-                });
-              },
-            });
-            return [overlay, renderView(panel, () => legacyView(content))];
-          },
-        });
-      },
+    return walletDialog({
+      when: () => props.transaction,
+      title: transaction => transaction.type,
+      body: transactionBody,
+      close: props.onClose,
     });
   };
 }

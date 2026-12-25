@@ -7,7 +7,7 @@ import {
   formatPriceInput, limitOrderDetails, limitOrderTypes, maximumTrailingPct, minimumOrderUsd, minimumTrailingPct,
   priceMetrics, tradeSide, triggerPresets,
 } from "./limit-order-options.js";
-import { assetPair, tradeErrorClass, tradeForm, tradeWarningClass, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
+import { assetPair, tradeForm, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
 
 const { LIMIT, OCO, OTOCO, TSL } = limitOrderTypes;
 const triggerBox = "space-y-3 rounded-xl bg-zinc-900 p-4";
@@ -247,10 +247,10 @@ export function createLimitOrderForm({
       <div class="flex gap-2"><div class="min-w-0 flex-1">${legacyView(typeMenu)}</div><div class="min-w-0 flex-1">${legacyView(expiry)}</div></div>
       ${assets}${legacyView(trailing())}${legacyView(entry())}${legacyView(bracket())}
       <div class="mt-auto space-y-4">${explanation()}
-        ${readOnly() ? html`<div class=${tradeWarningClass}>This wallet is read-only and cannot place orders.</div>` : legacyView(warning())}
-        ${!swap.isQuoteLoading() && order.quoteError() ? html`<div class="${tradeErrorClass} space-y-2">${order.quoteError()}</div>` : nothing}
-        ${lowSol() ? html`<div class=${tradeWarningClass}>We recommend having at least ${minimumSol} SOL for any limit order transaction.</div>` : nothing}
-        ${order.persistentSubmitError() ? html`<div class=${tradeErrorClass}>${order.persistentSubmitError()}</div>` : nothing}
+        ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : legacyView(warning())}
+        ${!swap.isQuoteLoading() && order.quoteError() ? html`<wa-callout variant="danger">${order.quoteError()}</wa-callout>` : nothing}
+        ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any limit order transaction.</wa-callout>` : nothing}
+        ${order.persistentSubmitError() ? html`<wa-callout variant="danger">${order.persistentSubmitError()}</wa-callout>` : nothing}
         ${legacyView(recent)}${legacyView(actions)}
       </div>`);
   };

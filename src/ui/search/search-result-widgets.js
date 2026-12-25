@@ -7,7 +7,7 @@ import { insert } from "../runtime/dom-slots.js";
 import { jupiterLinks } from "../runtime/jupiter-links.js";
 import { For, Show, createComponent, createMemo, createRenderEffect } from "../runtime/solid-reactivity.js";
 import { mergeClasses } from "../vendor/classes.js";
-import { SwitchControl } from "../vendor/overlay-primitives.js";
+import { renderSwitch } from "../settings-toggle.js";
 import { useQuery } from "../vendor/query.js";
 import { useNavigate } from "../vendor/router.js";
 import { http } from "../../shared/http.js";
@@ -16,8 +16,6 @@ import { openSearchHistoryEntry } from "./result-url.js";
 
 const rowClass = "flex h-15 w-full cursor-pointer items-center gap-4 px-4 hover:bg-zinc-900";
 const titleClass = "truncate pb-0.5 text-sm leading-none font-semibold";
-const switchClass = "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent shadow-sm transition-shadow data-[disabled]:cursor-not-allowed transition-property-[box-shadow,color,background-color] ring-1 ring-zinc-800 bg-zinc-700 data-[checked]:bg-primary-200/20 hover:ring-primary-200 data-[disabled]:hover:ring-zinc-800";
-const switchThumbClass = "pointer-events-none block h-4 w-4 translate-x-0 rounded-full shadow-lg transition-transform data-[checked]:translate-x-4 bg-zinc-400 data-[checked]:bg-primary-200";
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -76,16 +74,11 @@ export function SearchLinkResult(props) {
 export function VerifiedSearchSwitch(props) {
   const label = element("div", "flex items-center gap-1 text-xs text-zinc-500");
   label.append(element("div", "i-tabler:rosette-discount-check size-3.5"), element("span", undefined, "Verified"));
-  insert(label, createComponent(SwitchControl, {
+  label.append(renderSwitch({
+    title: "Verified tokens only",
     get checked() { return props.checked; },
-    get onChange() { return props.onChange; },
-    get children() {
-      return [createComponent(SwitchControl.Input, {}), createComponent(SwitchControl.Control, {
-        class: `${switchClass} scale-75`,
-        get children() { return createComponent(SwitchControl.Thumb, { class: switchThumbClass }); },
-      })];
-    },
-  }), null);
+    onChange: checked => props.onChange(checked),
+  }));
   return label;
 }
 
