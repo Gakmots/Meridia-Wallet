@@ -1,8 +1,7 @@
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { assetPair, tradeForm, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
 import { periodSeconds, recurringOrderLimits } from "./recurring-order-state.js";
 
@@ -77,7 +76,7 @@ export function createRecurringOrderForm({
 
     const estimated = createComponent(Amount, { showZero: true, get value() { return outPerOrder() ?? 0; } });
     const estimate = renderView(document.createElement("div"), () => html`
-      <div class="truncate text-2xl font-semibold ${outPerOrder() ? "" : "text-zinc-500"}">${legacyView(estimated)}</div>
+      <div class="truncate text-2xl font-semibold ${outPerOrder() ? "" : "text-zinc-500"}">${resolveView(estimated)}</div>
       <div class="text-sm leading-4 text-zinc-500">per order</div>`);
     const assets = assetPair({
       swap, portfolio, SellCard, BuyCard, labels: ["Spending", "Receiving"], input, setInput, disabled: order.isSubmitting,
@@ -111,24 +110,24 @@ export function createRecurringOrderForm({
       const quote = swap.quote();
       const issue = !swap.isQuoteLoading() && quote?.errorCode !== 1 && quote?.error;
       const showSchedule = order.amountPerOrder() !== null && order.orderCountNumber() && duration() && swap.sellAsset() && swap.buyAsset();
-      return html`${legacyView(header)}${assets}
+      return html`${resolveView(header)}${assets}
         <div class="space-y-3 rounded-xl bg-zinc-900 p-4">
           <div class="text-sm text-zinc-400">Schedule</div>
-          <div class="flex items-center gap-2">${legacyView(count)}<span class="flex-none text-sm text-zinc-400">orders over</span>
-            ${legacyView(interval)}${legacyView(period)}</div>
+          <div class="flex items-center gap-2">${resolveView(count)}<span class="flex-none text-sm text-zinc-400">orders over</span>
+            ${resolveView(interval)}${resolveView(period)}</div>
           ${!order.isOrderCountValid() && order.orderCountInput().trim() ? html`<div class="text-xs text-yellow-400">
             Orders must be between ${recurringOrderLimits.minOrders} and ${recurringOrderLimits.maxOrders}.</div>` : nothing}
           ${!order.isIntervalValid() && order.intervalInput().trim() ? html`<div class="text-xs text-yellow-400">Interval cannot exceed 1 year.</div>` : nothing}
           ${showSchedule ? html`<div class="border-t border-zinc-800 pt-1 text-xs text-zinc-500">
-            ${legacyView(amount)} ${swap.sellAsset().symbol} every ${order.intervalNumber()} ${order.period()}${(order.intervalNumber() ?? 1) > 1 ? "s" : ""}
+            ${resolveView(amount)} ${swap.sellAsset().symbol} every ${order.intervalNumber()} ${order.period()}${(order.intervalNumber() ?? 1) > 1 ? "s" : ""}
             (${order.orderCountNumber()} orders over ${duration()})</div>` : nothing}
         </div>
         <div class="mt-auto space-y-4">
-          ${selectedAccount()?.type === "readonly" ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : legacyView(notice())}
+          ${selectedAccount()?.type === "readonly" ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : resolveView(notice())}
           ${issue ? html`<wa-callout variant="danger">${issue}</wa-callout>` : nothing}
           ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any DCA order transaction.</wa-callout>` : nothing}
           ${order.submitError() ? html`<wa-callout variant="danger">${order.submitError()}</wa-callout>` : nothing}
-          ${legacyView(recent)}${legacyView(controls)}
+          ${resolveView(recent)}${resolveView(controls)}
         </div>`;
     });
   };

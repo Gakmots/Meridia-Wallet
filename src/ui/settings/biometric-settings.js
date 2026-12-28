@@ -1,18 +1,16 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createSignal } from "../runtime/solid-reactivity.js";
 import { WalletRoute } from "../wallet-routes.js";
-import { checkmark, renderSettingsPage } from "./settings-layout.js";
+import { preferenceRow, renderSettingsPage } from "./settings-layout.js";
 
 const passwordField = "password-input";
 const waitingForBiometrics = "Waiting for biometrics...";
 
-function biometricOption({ enable, selected, disabled, interactive, choose, progress }) {
-  const tone = selected ? "ring-1 ring-primary-200 text-zinc-50" : "text-zinc-400";
-  const hover = interactive ? " hover:bg-zinc-800/75 hover:text-zinc-50 cursor-pointer" : "";
-  const icon = enable ? "i-tabler:fingerprint text-green-400" : "i-tabler:fingerprint-off text-red-400";
-  return html`<button class="transition-100 flex w-full items-center gap-4 rounded-xl bg-zinc-900 px-4 py-4 disabled:cursor-not-allowed disabled:opacity-50 ${tone}${hover}"
-    ?disabled=${disabled} @click=${choose}><div class="size-5 ${icon}"></div><div>${enable ? "Enable" : "Disable"}</div><div class="flex-1"></div>${progress
-      ? html`<div class="text-sm text-zinc-400">${progress}</div>` : nothing}${checkmark(selected)}</button>`;
+function biometricOption({ enable, ...props }) {
+  return preferenceRow({
+    ...props, label: enable ? "Enable" : "Disable",
+    icon: enable ? "i-tabler:fingerprint text-green-400" : "i-tabler:fingerprint-off text-red-400",
+  });
 }
 
 function passwordPrompt({ disable, submitting, progress, error, cancel, clearError, submit }) {
@@ -65,7 +63,7 @@ export function createBiometricSigningScreen({ PageHeader, WalletClient, useSett
         <p class="leading-tight text-zinc-400">Use your enrolled passkey to verify each software-wallet signing request. Auto Approve and Auto Earn are paused while this is enabled.</p>
         <div class="space-y-2">
           ${biometricOption({
-            enable: true, selected: enabled, disabled: busy(), interactive: !busy() && !enabled,
+            enable: true, selected: enabled, disabled: busy(),
             choose: () => {
               if (enabled) return;
               if (isBiometricEnabled()) void change(true);
@@ -74,7 +72,7 @@ export function createBiometricSigningScreen({ PageHeader, WalletClient, useSett
             progress: busy() && !enabled ? waitingForBiometrics : null,
           })}
           ${biometricOption({
-            enable: false, selected: !enabled, disabled: busy(), interactive: !busy() && enabled,
+            enable: false, selected: !enabled, disabled: busy(),
             choose: () => { if (enabled) setShowPassword(true); },
           })}
         </div>
@@ -165,12 +163,12 @@ export function createBiometricSettings({ PageHeader, WalletClient, registerBiom
       return html`${header}
         <div class="space-y-2">
           ${biometricOption({
-            enable: true, selected: enabled, disabled: submitting || !supported, interactive: !submitting && supported,
+            enable: true, selected: enabled, disabled: submitting || !supported,
             choose: () => { if (!enabled) chooseMode("enable"); },
             progress: submitting && !enabled ? progress() : null,
           })}
           ${biometricOption({
-            enable: false, selected: !enabled, disabled: submitting, interactive: !submitting,
+            enable: false, selected: !enabled, disabled: submitting,
             choose: () => { if (enabled) chooseMode("disable"); },
           })}
         </div>

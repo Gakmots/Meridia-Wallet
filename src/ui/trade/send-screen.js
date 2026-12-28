@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { WalletRoute } from "../wallet-routes.js";
 
@@ -127,12 +126,12 @@ export function createSendScreen({
     page.className = "flex flex-1 flex-col space-y-4 p-4";
     return renderView(page, () => {
       const notice = warning();
-      return html`${header}${legacyView(transactionDialog)}
+      return html`${header}${resolveView(transactionDialog)}
         <wa-card class="asset-card">
           <div class="flex items-center justify-between">
             <div class="text-zinc-400">Asset</div>
             <div class="flex items-center text-zinc-400">
-              <div class="i-tabler:wallet mr-0.5 size-4.5"></div><div>${legacyView(balance)}</div>
+              <div class="i-tabler:wallet mr-0.5 size-4.5"></div><div>${resolveView(balance)}</div>
               <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(true)}>Half</wa-button>
               <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(false)}>Max</wa-button>
             </div>
@@ -140,18 +139,18 @@ export function createSendScreen({
           <div class="flex items-center gap-1">
             <button class="hover:ring-primary-200 transition-100 group flex flex-none cursor-pointer items-center rounded-full bg-zinc-800 p-1.5 ring-1 ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:ring-zinc-800"
               ?disabled=${isExecuting()} @click=${() => setView(views.ASSET)}>
-              ${legacyView(icon)}<div class="ml-2 max-w-24 truncate font-semibold">${selectedAsset().symbol || selectedAsset().id.slice(0, 4)}</div>
+              ${resolveView(icon)}<div class="ml-2 max-w-24 truncate font-semibold">${selectedAsset().symbol || selectedAsset().id.slice(0, 4)}</div>
               <div class="i-tabler:chevron-down transition-100 mx-1 size-5 text-zinc-500 group-hover:text-zinc-300"></div>
             </button>
-            <div class="min-w-0 flex-1">${legacyView(amountField)}
-              <div class="truncate text-right text-sm leading-4 text-zinc-500">${legacyView(fiat)}</div>
+            <div class="min-w-0 flex-1">${resolveView(amountField)}
+              <div class="truncate text-right text-sm leading-4 text-zinc-500">${resolveView(fiat)}</div>
             </div>
           </div>
         </wa-card>
-        ${legacyView(recipientField)}<div class="flex-1"></div>
-        ${typeof notice === "string" ? html`<div class=${warningStyle}>${notice}</div>` : legacyView(notice)}
-        ${accountWarning() ? html`<div class=${warningStyle}>${legacyView(accountWarning())}</div>` : nothing}
-        ${legacyView(notices)}
+        ${resolveView(recipientField)}<div class="flex-1"></div>
+        ${typeof notice === "string" ? html`<div class=${warningStyle}>${notice}</div>` : resolveView(notice)}
+        ${accountWarning() ? html`<div class=${warningStyle}>${resolveView(accountWarning())}</div>` : nothing}
+        ${resolveView(notices)}
         ${executeError() ? html`<div class=${errorStyle}>${executeError()}</div>` : nothing}
         ${buttons}`;
     });

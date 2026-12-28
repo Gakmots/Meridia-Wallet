@@ -1,8 +1,7 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { Mutex } from "../../background/vendor/concurrency.js";
 import { createComponent, createMemo, createResource, createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { hasNonzeroTokens } from "./portfolio-queries.js";
 
 const bannerCacheAge = 10 * 60_000;
@@ -78,8 +77,8 @@ export function createPortfolioCallouts({ Image, Amount, useWallet, useModal, us
     return renderView(node, () => rows.map(({ airdrop, logo, amount }) => html`
       <button class="transition-100 group flex w-full items-center gap-3 px-4 py-3 ${airdrop.link ? "hover:bg-zinc-800 cursor-pointer" : ""}"
         @click=${() => openHttps(airdrop.link, url => decorate(url, { surface: "airdrop_slot" }))}>
-        ${legacyView(logo)}<div class="flex-1 text-left"><div class="leading-tight font-medium">${airdrop.platform.label}</div>
-          ${amount ? html`<div class="text-sm text-zinc-300">${legacyView(amount)}</div>` : nothing}</div>
+        ${resolveView(logo)}<div class="flex-1 text-left"><div class="leading-tight font-medium">${airdrop.platform.label}</div>
+          ${amount ? html`<div class="text-sm text-zinc-300">${resolveView(amount)}</div>` : nothing}</div>
         <div class="flex items-center gap-1 ${airdrop.link ? "text-primary-200" : "text-zinc-500"}"><span class="text-sm font-medium">Claim</span>
           <div class="i-tabler:arrow-up-right size-4 ${airdrop.link ? "group-hover:translate-x-1 group-hover:translate-y--1 transition-100" : ""}"></div></div></button>`));
   }

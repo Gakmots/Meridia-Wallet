@@ -2,15 +2,23 @@ export function createApprovalWindowManager({
   browser, storage: ExtensionStorage, messenger: RuntimeMessenger, WalletSettings, WalletEncryption,
   isExtensionUrl, isExtensionPage, isOpera, navigationIntent,
 }) {
-  const sidePanelWindowIds = ExtensionStorage.defineItem("session:side_panel_window_ids", {
-      fallback: []
-    }),
-    browserWithSidebar = browser,
-    APPROVAL_WIDTH = 400,
-    APPROVAL_HEIGHT = 600,
-    WINDOW_PADDING = 20,
-    PASSKEY_WIDTH = 400,
-    PASSKEY_HEIGHT = 200;
+  const sidePanelWindowIds = ExtensionStorage.defineItem("session:side_panel_window_ids", { fallback: [] });
+  const WINDOW_PADDING = 20;
+
+  async function openPopup(url, width, height, extra = {}) {
+    const active = await browser.windows.getCurrent();
+    const left = Math.max(0, (active.left ?? 0) + (active.width ?? 0) - width);
+    const options = {
+      url, type: "popup", focused: true, ...extra,
+      width: width + WINDOW_PADDING, height: height + WINDOW_PADDING,
+    };
+    try {
+      return await browser.windows.create({ ...options, left });
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("Invalid value for bounds.")) throw error;
+      return browser.windows.create(options);
+    }
+  }
 
   return class ApprovalWindowManager {
     static #approvalWindowId;
@@ -18,63 +26,81 @@ export function createApprovalWindowManager({
     static #restorePanels = Promise.resolve();
     static #pendingApproval = null;
     static #finishPasskey = null;
-    static #openingPasskey = !1;
+    static #openingPasskey = false;
     static isPasskeyPopupSender(sender) {
       return isExtensionPage(sender) && new URL(sender.url).pathname === "/passkey.html";
     }
+
     static async isSidePanelOpen() {
-      return browser.runtime.getContexts ? (await browser.runtime.getContexts({
-        contextTypes: ["SIDE_PANEL"]
-      })).length > 0 : !1;
+      if (!browser.runtime.getContexts) return false;
+      const panels = await browser.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] });
+      return panels.length > 0;
     }
+
     static persistsSidePanelWindowIds() {
-      return typeof browser.sidePanel < "u" && browserWithSidebar.sidePanel.onClosed !== void 0;
+      return browser.sidePanel?.onClosed !== undefined;
     }
+
     static restoreSidePanelWindowIds() {
-      this.persistsSidePanelWindowIds() && (this.#restorePanels = sidePanelWindowIds.getValue().catch(e => (console.error("Failed to restore side panel windows", e), [])).then(e => {
-        e.forEach(n => this.#openPanelWindows.add(n));
-      }));
+      if (!this.persistsSidePanelWindowIds()) return;
+      this.#restorePanels = sidePanelWindowIds.getValue()
+        .then(ids => ids.forEach(id => this.#openPanelWindows.add(id)))
+        .catch(error => console.error("Failed to restore side panel windows", error));
     }
+
     static trackSidePanel(windowId, isOpen) {
-      const updateTracking = () => isOpen ? this.#openPanelWindows.add(windowId) : this.#openPanelWindows.delete(windowId);
-      updateTracking(), this.persistsSidePanelWindowIds() && this.#restorePanels.then(() => (updateTracking(), sidePanelWindowIds.setValue([...this.#openPanelWindows]))).catch(s => {
-        console.error("Failed to persist side panel windows", s);
-      });
+      const update = () => {
+        if (isOpen) this.#openPanelWindows.add(windowId);
+        else this.#openPanelWindows.delete(windowId);
+      };
+      update();
+      if (!this.persistsSidePanelWindowIds()) return;
+      // Replay changes that arrived while the saved IDs were being read.
+      this.#restorePanels = this.#restorePanels.then(() => {
+        update();
+        return sidePanelWindowIds.setValue([...this.#openPanelWindows]);
+      }).catch(error => console.error("Failed to persist side panel windows", error));
     }
+
     static async isSidePanelOpenInWindow(windowId) {
-      if (await this.#restorePanels, this.#openPanelWindows.has(windowId)) return !0;
-      if (!browser.runtime.getContexts) return !1;
+      await this.#restorePanels;
+      if (this.#openPanelWindows.has(windowId)) return true;
+      if (!browser.runtime.getContexts) return false;
       try {
         return (await browser.runtime.getContexts({
           contextTypes: ["SIDE_PANEL"]
-        })).some(r => r.windowId === windowId);
+        })).some(panel => panel.windowId === windowId);
       } catch {
-        return !1;
+        return false;
       }
     }
+
     static async navigateSidePanel(requestId, origin, path, account) {
       await RuntimeMessenger.sendMessage("navigateToApproval", {
-        requestId: requestId,
-        origin: origin,
-        path: path,
+        requestId,
+        origin,
+        path,
         account,
       });
     }
+
     static async notifyApprovalCompletion(requestId) {
       try {
         await RuntimeMessenger.sendMessage("approvalCompleted", {
-          requestId: requestId
+          requestId
         });
       } catch {}
     }
+
     static async notifyAutoEarnDeposit(address, mints) {
       try {
         await RuntimeMessenger.sendMessage("autoEarnDeposited", {
-          address: address,
-          mints: mints
+          address,
+          mints
         });
       } catch {}
     }
+
     static async notifyAccountListChanged(followAddress) {
       try {
         await RuntimeMessenger.sendMessage("accountListChanged", { followAddress });
@@ -82,54 +108,38 @@ export function createApprovalWindowManager({
         console.warn("Failed to notify open wallet views of an account list change", e);
       }
     }
+
     static async notifyWalletLockStateChanged() {
       try {
         await RuntimeMessenger.sendMessage("walletLockStateChanged", {});
       } catch {}
     }
+
     static async closeSidePanelInWindow(windowId) {
       try {
-        typeof browser.sidePanel < "u" && windowId !== void 0 ? await browserWithSidebar.sidePanel.close({
-          windowId: windowId
-        }) : browserWithSidebar.sidebarAction && (await browserWithSidebar.sidebarAction.close());
+        if (browser.sidePanel && windowId !== undefined) await browser.sidePanel.close({ windowId });
+        else await browser.sidebarAction?.close();
       } catch {}
     }
+
     static async createApprovalWindow(requestId, origin, path, account) {
       if (this.#approvalWindowId) try {
         await browser.windows.remove(this.#approvalWindowId);
       } catch {}
-      const query = new URLSearchParams({
-          id: requestId,
-          origin: origin,
-          ...(account && { account }),
-        }).toString(),
-        activeWindow = await browser.windows.getCurrent(),
-        options = {
-          url: `popup.html#${path}?${query}`,
-          type: "popup",
-          incognito: !1,
-          focused: !0,
-          width: APPROVAL_WIDTH + WINDOW_PADDING,
-          height: APPROVAL_HEIGHT + WINDOW_PADDING
-        };
-      let popup;
-      try {
-        popup = await browser.windows.create({
-          ...options,
-          left: Math.max(0, (activeWindow.left ?? 0) + (activeWindow.width ?? 0) - APPROVAL_WIDTH)
-        });
-      } catch (c) {
-        if (c instanceof Error && c.message.includes("Invalid value for bounds.")) popup = await browser.windows.create(options);else throw c;
-      }
+      const query = new URLSearchParams({ id: requestId, origin, ...(account && { account }) });
+      const popup = await openPopup(`popup.html#${path}?${query}`, 400, 600, { incognito: false });
       if (!popup?.id) throw new Error("Failed to open popup for approval");
-      return this.#approvalWindowId = popup.id, popup.id;
+      this.#approvalWindowId = popup.id;
+      return popup.id;
     }
+
     static selectionChanged(address, approvalId) {
       const pending = this.#pendingApproval;
       if (!pending?.connection || pending.connection.account === address) return;
       if (approvalId === pending.connection.requestId) pending.connection.account = address;
       else pending.cancel({ isApproved: false });
     }
+
     static approvalHandler(requestId, page, validate, signal, finish, connection) {
       let validating = false;
       return async ({ data, sender }) => {
@@ -159,6 +169,7 @@ export function createApprovalWindowManager({
         return {};
       };
     }
+
     static async waitForUserApproval(requestId, windowId, timeoutSeconds, outlivesPanel, validate, connection) {
       return new Promise(resolveApproval => {
         const active = new AbortController();
@@ -177,7 +188,7 @@ export function createApprovalWindowManager({
         };
         const onWindowRemoved = closedWindowId => {
           closedWindowId === windowId && finish({
-            isApproved: !1
+            isApproved: false
           });
         };
         browser.windows.onRemoved.addListener(onWindowRemoved);
@@ -192,6 +203,7 @@ export function createApprovalWindowManager({
         };
       });
     }
+
     static async waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate, connection) {
       return new Promise(resolveApproval => {
         const active = new AbortController();
@@ -210,7 +222,7 @@ export function createApprovalWindowManager({
         };
         const onWindowRemoved = closedWindowId => {
           this.#openPanelWindows.has(closedWindowId) && finish({
-            isApproved: !1
+            isApproved: false
           });
         };
         browser.windows.onRemoved.addListener(onWindowRemoved);
@@ -220,111 +232,78 @@ export function createApprovalWindowManager({
         const timer = setTimeout(() => finish({ isApproved: false }), timeoutSeconds * 1e3);
         this.#pendingApproval = {
           cancel: finish,
-          outlivesPanel: !1,
+          outlivesPanel: false,
           connection
         };
       });
     }
+
     static async runPasskeyPopup({ verify = false } = {}) {
       if (this.#openingPasskey || this.#finishPasskey) return {
-        success: !1,
+        success: false,
         error: "A biometric popup is already in progress"
       };
-      this.#openingPasskey = !0;
+      this.#openingPasskey = true;
       try {
-        const requestId = crypto.randomUUID(),
-          query = new URLSearchParams({
-            requestId: requestId,
-            ...(verify && { mode: "verify" }),
-          }),
-          url = `${browser.runtime.getURL("/passkey.html")}?${query.toString()}`,
-          activeWindow = await browser.windows.getCurrent(),
-          options = {
-            url: url,
-            type: "popup",
-            focused: !0,
-            width: PASSKEY_WIDTH + WINDOW_PADDING,
-            height: PASSKEY_HEIGHT + WINDOW_PADDING
-          };
-        let popup;
-        try {
-          popup = await browser.windows.create({
-            ...options,
-            left: Math.max(0, (activeWindow.left ?? 0) + (activeWindow.width ?? 0) - PASSKEY_WIDTH)
-          });
-        } catch (resolvePopup) {
-          if (resolvePopup instanceof Error && resolvePopup.message.includes("Invalid value for bounds.")) popup = await browser.windows.create(options);else throw resolvePopup;
-        }
-        return popup?.id ? await new Promise(resolvePopup => {
-          const finish = f => {
-              this.#finishPasskey = null, removeResultHandler(), clearTimeout(timer), browser.windows.onRemoved.removeListener(onWindowRemoved), browser.windows.remove(popup.id).catch(p => {
-                console.error("Failed to close passkey window", p);
-              }), resolvePopup(f);
-            },
-            onWindowRemoved = f => {
-              f === popup.id && finish({
-                success: !1,
-                error: "Biometric window was closed",
-                cancelled: !0
-              });
-            };
-          browser.windows.onRemoved.addListener(onWindowRemoved);
-          const removeResultHandler = RuntimeMessenger.onMessage("passkeyPopupResult", ({
-              data: data,
-              sender: sender
-            }) => {
-              if (!this.isPasskeyPopupSender(sender) || data.requestId !== requestId ||
-                  (sender.tab?.windowId !== undefined && sender.tab.windowId !== popup.id)) return {};
-              const {
-                requestId: y,
-                ...g
-              } = data;
-              return finish(g), {};
-            }),
-            timer = setTimeout(() => {
-              finish({
-                success: !1,
-                error: "Biometric prompt timed out"
-              });
-            }, 6e4);
-          this.#finishPasskey = finish;
-        }) : {
-          success: !1,
-          error: "Failed to open biometric window"
-        };
+        const requestId = crypto.randomUUID();
+        const query = new URLSearchParams({ requestId, ...(verify && { mode: "verify" }) });
+        const popup = await openPopup(`${browser.runtime.getURL("/passkey.html")}?${query}`, 400, 200);
+        if (!popup?.id) return { success: false, error: "Failed to open biometric window" };
+        return await this.waitForPasskey(requestId, popup.id);
       } finally {
-        this.#openingPasskey = !1;
+        this.#openingPasskey = false;
       }
     }
+
+    static waitForPasskey(requestId, windowId) {
+      return new Promise(resolve => {
+        const finish = result => {
+          if (this.#finishPasskey !== finish) return;
+          this.#finishPasskey = null;
+          removeResultHandler();
+          clearTimeout(timer);
+          browser.windows.onRemoved.removeListener(onWindowRemoved);
+          if (!closed) browser.windows.remove(windowId).catch(error => console.error("Failed to close passkey window", error));
+          resolve(result);
+        };
+        let closed = false;
+        const onWindowRemoved = id => {
+          if (id !== windowId) return;
+          closed = true;
+          finish({ success: false, error: "Biometric window was closed", cancelled: true });
+        };
+        const removeResultHandler = RuntimeMessenger.onMessage("passkeyPopupResult", ({ data, sender }) => {
+          if (!this.isPasskeyPopupSender(sender) || data?.requestId !== requestId) return {};
+          if (sender.tab?.windowId !== undefined && sender.tab.windowId !== windowId) return {};
+          const { requestId: receivedId, ...result } = data;
+          finish(result);
+          return {};
+        });
+        const timer = setTimeout(() => finish({ success: false, error: "Biometric prompt timed out" }), 60_000);
+        browser.windows.onRemoved.addListener(onWindowRemoved);
+        this.#finishPasskey = finish;
+      });
+    }
+
     static cancelPendingPasskeyPopup() {
-      this.#finishPasskey && this.#finishPasskey({
-        success: !1,
+      this.#finishPasskey?.({
+        success: false,
         error: "Biometric prompt cancelled",
-        cancelled: !0
+        cancelled: true
       });
     }
+
     static async updateIcon(locked) {
-      locked ? await browser.action.setIcon({
-        path: {
-          16: "/icon/16-locked.png",
-          32: "/icon/32-locked.png",
-          48: "/icon/48-locked.png",
-          128: "/icon/128-locked.png"
-        }
-      }) : await browser.action.setIcon({
-        path: {
-          16: "/icon/16.png",
-          32: "/icon/32.png",
-          48: "/icon/48.png",
-          128: "/icon/128.png"
-        }
-      });
+      const suffix = locked ? "-locked" : "";
+      const path = Object.fromEntries([16, 32, 48, 128].map(size => [size, `/icon/${size}${suffix}.png`]));
+      await browser.action.setIcon({ path });
     }
+
     static async init() {
       this.restoreSidePanelWindowIds();
       browser.windows.onRemoved.addListener(windowId => this.trackSidePanel(windowId, false));
       if (typeof browser.sidePanel !== "undefined") {
-        browserWithSidebar.sidePanel.onClosed?.addListener(({ windowId }) => this.trackSidePanel(windowId, false));
+        browser.sidePanel.onClosed?.addListener(({ windowId }) => this.trackSidePanel(windowId, false));
       }
       browser.runtime.onConnect.addListener(port => {
         if (port.name !== "panel" || !isExtensionPage(port.sender)) return;
@@ -344,6 +323,7 @@ export function createApprovalWindowManager({
       const { uiMode } = await WalletSettings.get();
       await ApprovalWindowManager.setUiMode(uiMode);
     }
+
     static async setUiMode(mode, windowId) {
       if (isOpera() && mode === "sidepanel") mode = "popup";
       this.#pendingApproval?.cancel({ isApproved: false });
@@ -371,22 +351,26 @@ export function createApprovalWindowManager({
         current: updatedSettings.current.uiMode
       };
     }
+
     static openSidePanelInWindow(windowId) {
       if (typeof browser.sidePanel !== "undefined") this.openSidePanelChrome(windowId);
-      else if (browserWithSidebar.sidebarAction) this.openSidebarFirefox(windowId);
+      else if (browser.sidebarAction) this.openSidebarFirefox(windowId);
     }
+
     static cancelPanelApproval() {
       this.#pendingApproval?.outlivesPanel || this.#pendingApproval?.cancel({
-        isApproved: !1
+        isApproved: false
       });
     }
+
     static openSidebarFirefox(windowId) {
       this.cancelPanelApproval();
-      browserWithSidebar.sidebarAction.toggle()
-        .then(() => browserWithSidebar.sidebarAction.isOpen({ windowId }))
+      browser.sidebarAction.toggle()
+        .then(() => browser.sidebarAction.isOpen({ windowId }))
         .then(isOpen => this.trackSidePanel(windowId, isOpen))
         .catch(() => console.warn("[BrowserManager] Firefox sidebar toggle failed"));
     }
+
     static openSidePanelChrome(windowId) {
       this.cancelPanelApproval();
       if (this.#openPanelWindows.has(windowId)) {
@@ -406,64 +390,57 @@ export function createApprovalWindowManager({
         console.error(`[BrowserManager] Failed to open side panel in window ${windowId}:`, error);
       });
     }
+
     static async createContextWindow(path, windowId) {
-      if (windowId !== void 0 ? await this.isSidePanelOpenInWindow(windowId) : await this.isSidePanelOpen()) try {
-        return await RuntimeMessenger.sendMessage("tickerNavigationIntentReady", {
-          path: path
-        }), {
-          ok: !0,
-          surface: "sidepanel"
-        };
-      } catch {}
-      return await navigationIntent.set(path), (await this.tryOpenPopup()) ? {
-        ok: !0,
-        surface: "popup"
-      } : (await navigationIntent.clear(), {
-        ok: !1,
-        surface: "popup"
-      });
+      const inPanel = windowId === undefined ? await this.isSidePanelOpen() : await this.isSidePanelOpenInWindow(windowId);
+      if (inPanel) {
+        try {
+          await RuntimeMessenger.sendMessage("tickerNavigationIntentReady", { path });
+          return { ok: true, surface: "sidepanel" };
+        } catch {
+          // The panel may have closed before navigation completed.
+        }
+      }
+      await navigationIntent.set(path);
+      const ok = await this.tryOpenPopup();
+      if (!ok) await navigationIntent.clear();
+      return { ok, surface: "popup" };
     }
+
     static async tryOpenPopup() {
       try {
-        return await browser.action.openPopup(), !0;
+        await browser.action.openPopup();
+        return true;
       } catch {}
       const originalPopup = await browser.action.getPopup({});
       await browser.action.setPopup({
         popup: "popup.html"
       });
       try {
-        return await browser.action.openPopup(), !0;
+        await browser.action.openPopup();
+        return true;
       } catch {
-        return !1;
+        return false;
       } finally {
         await browser.action.setPopup({
           popup: originalPopup
         });
       }
     }
+
     static async promptForUserApproval({
-      requestId: requestId,
-      origin: origin,
-      path: path,
-      timeoutSeconds: timeoutSeconds = 300,
-      forcePopup: forcePopup = !1,
-      validate,
-      account
+      requestId, origin, path, timeoutSeconds = 300, forcePopup = false, validate, account,
     }) {
-      this.#pendingApproval?.cancel({
-        isApproved: !1
-      });
-      const {
-          uiMode: uiMode
-        } = await WalletSettings.get(),
-        canUseSidePanel = !forcePopup && uiMode === "sidepanel" && (await this.isSidePanelOpen()),
-        requiresPopupWhileLocked = canUseSidePanel && !isExtensionUrl(origin) && !(await WalletEncryption.get());
+      this.#pendingApproval?.cancel({ isApproved: false });
+      const { uiMode } = await WalletSettings.get();
+      const canUseSidePanel = !forcePopup && uiMode === "sidepanel" && await this.isSidePanelOpen();
+      const requiresPopupWhileLocked = canUseSidePanel && !isExtensionUrl(origin) && !(await WalletEncryption.get());
       const connection = account ? { requestId, account } : null;
       if (canUseSidePanel && !requiresPopupWhileLocked) try {
         await this.navigateSidePanel(requestId, origin, path, account);
         return this.waitForUserApprovalFromSidePanel(requestId, timeoutSeconds, validate, connection);
-      } catch (u) {
-        console.warn("[BrowserManager] Sidepanel navigation failed, using popup:", u);
+      } catch (error) {
+        console.warn("[BrowserManager] Sidepanel navigation failed, using popup:", error);
       }
       const windowId = await this.createApprovalWindow(requestId, origin, path, account);
       return this.waitForUserApproval(requestId, windowId, timeoutSeconds, requiresPopupWhileLocked, validate, connection);

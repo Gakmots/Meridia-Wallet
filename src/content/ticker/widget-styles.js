@@ -1,6 +1,6 @@
 // Only native WA styles enter the closed shadow tree. Never register custom
 // elements or attach a global stylesheet in a connected website.
-import walletStyles from "../../../assets/web-awesome.css";
+import tickerStyles from "../../../assets/ticker.css";
 
 export const badgeStyles = `
   .badge {
@@ -35,7 +35,7 @@ export const badgeStyles = `
   }
 `;
 
-export const popoverStyles = walletStyles + `
+export const popoverStyles = tickerStyles + `
   .popover {
     background: #0b1a2b;
     border: 1px solid rgba(255, 255, 255, 0.1);

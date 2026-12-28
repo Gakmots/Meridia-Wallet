@@ -1,7 +1,6 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { orderActions, useOrderTokens } from "./order-list.js";
 
@@ -97,6 +96,6 @@ export function createOrderDetailsScreen({
 
     const element = document.createElement("div");
     element.className = "flex flex-1 flex-col p-4";
-    return renderView(element, () => html`${legacyView(header)}${legacyView(detail())}`);
+    return renderView(element, () => html`${resolveView(header)}${resolveView(detail())}`);
   };
 }

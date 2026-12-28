@@ -1,8 +1,7 @@
 import { walletDialog } from "../components/dialog.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 export function repeatSwapRoute(transaction, source) {
@@ -42,9 +41,9 @@ export function createTransactionDetails({
         props.onClose();
         navigate(WalletRoute.ASSETS(change.id));
       });
-      return renderView(button, () => html`${legacyView(image)}
+      return renderView(button, () => html`${resolveView(image)}
         <div class="min-w-0 truncate font-semibold">${change.symbol || change.id.slice(0, 4)}</div><div class="flex-1"></div>
-        <div class="text-right font-medium ${change.amount < 0 ? "text-red-400" : change.amount > 0 ? "text-green-400" : ""}">${legacyView(amount)}</div>`);
+        <div class="text-right font-medium ${change.amount < 0 ? "text-red-400" : change.amount > 0 ? "text-green-400" : ""}">${resolveView(amount)}</div>`);
     }
 
     function transactionBody(read) {
@@ -66,16 +65,16 @@ export function createTransactionDetails({
         const transaction = read();
         const success = transaction.status === "success";
         const repeat = !props.hideSwapAgain && repeatSwapRoute(transaction, search.source);
-        return html`${legacyView(image)}
+        return html`${resolveView(image)}
           <div class="font-medium text-zinc-400">${transaction.platform}</div>
           <div class="mt-6 flex min-h-0 w-full flex-col divide-y divide-zinc-800 rounded-b-xl bg-zinc-950">
             <div class=${itemClass}><div class="text-zinc-400">Date</div><div class="font-medium">${new Date(transaction.timestamp).toLocaleString()}</div></div>
             <div class="flex min-h-0 flex-col"><div class="flex items-center justify-between px-4 pt-3 ${transaction.balanceChanges.length === 0 ? "pb-3" : ""}">
               <div class="text-zinc-400">Balance Changes</div><div class="text-zinc-400">${transaction.balanceChanges.length === 0 ? dash : ""}</div></div>
-              ${legacyView(scroll)}</div>
+              ${resolveView(scroll)}</div>
             <div class=${itemClass}><div class="text-zinc-400">Status</div>
               <div class="font-medium ${success ? "text-green-400" : transaction.status === "revert" ? "text-red-400" : ""}">${success ? "Successful" : "Failed"}</div></div>
-            <div class=${itemClass}><div class="text-zinc-400">Signature</div>${legacyView(signature)}</div>
+            <div class=${itemClass}><div class="text-zinc-400">Signature</div>${resolveView(signature)}</div>
             <div class="flex items-center gap-2 px-4 py-3">
               <wa-button appearance="filled" class="flex-1"
                 @click=${() => openExplorer({ type: "tx", value: transaction.signature })}><div class="i-tabler:external-link size-5"></div>View Txn</wa-button>

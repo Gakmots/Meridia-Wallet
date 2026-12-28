@@ -1,14 +1,13 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createSignal, Show, Switch, Match } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 const DEFAULT_SOL_PRICE = 200;
 const ASSOCIATED_ACCOUNT_FEE_LAMPORTS = 1_488_440;
 const LAMPORTS_PER_SOL = 1_000_000_000;
 const twoDecimals = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
-const placeholder = width => html`<div class="h-5 ${width} animate-pulse rounded bg-zinc-800"></div>`;
+const placeholder = width => html`<wa-skeleton effect="sheen" class="h-5 ${width}"></wa-skeleton>`;
 const symbol = asset => asset?.symbol || asset?.id.slice(0, 4);
 
 export function walletFeeLamports(quote, accounts, nativeMint) {
@@ -40,7 +39,7 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
               const asset = buyAsset();
               const threshold = quote()?.otherAmountThreshold;
               const value = asset?.decimals && threshold ? fromChainAmount(threshold, asset.decimals, asset.scaledUiMultiplier) : minus;
-              return html`<div class="flex min-w-0 items-center gap-1.5">${legacyView(image)}
+              return html`<div class="flex min-w-0 items-center gap-1.5">${resolveView(image)}
                 <div class="flex min-w-0 gap-1"><div class="flex-none">${value}</div><div class="min-w-0 truncate">${symbol(asset)}</div></div></div>`;
             });
           },
@@ -83,8 +82,8 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
                   suffix: " SOL", override: { minimumFractionDigits: 2, maximumFractionDigits: 6 }, showZero: true,
                 });
                 return renderView(document.createElement("div"), () => props.showFeeSol
-                  ? html`<div class="flex flex-col items-end">${legacyView(usd)}${legacyView(sol)}</div>`
-                  : html`<div class="flex items-center gap-1.5"><div class="i-tabler:gas-station scale-110 text-zinc-400"></div>${legacyView(usd)}</div>`);
+                  ? html`<div class="flex flex-col items-end">${resolveView(usd)}${resolveView(sol)}</div>`
+                  : html`<div class="flex items-center gap-1.5"><div class="i-tabler:gas-station scale-110 text-zinc-400"></div>${resolveView(usd)}</div>`);
               },
             }),
           }),
@@ -94,7 +93,7 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
     const node = document.createElement("span");
     return renderView(node, () => {
       node.className = props.class ?? "";
-      return legacyView(content);
+      return resolveView(content);
     });
   }
 
@@ -156,7 +155,7 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
 
     return renderView(document.createElement("span"), () => html`<button
       class=${classes("hover:text-primary-200 cursor-pointer transition-100 flex min-w-0 items-center gap-1", props.class, props.classList)}
-      @click=${flip}>1<span class="max-w-24 flex-none truncate">${symbol(inverse() ? props.buyAsset : props.sellAsset)}</span>&asymp;${legacyView(value)}
+      @click=${flip}>1<span class="max-w-24 flex-none truncate">${symbol(inverse() ? props.buyAsset : props.sellAsset)}</span>&asymp;${resolveView(value)}
       <span class="max-w-24 flex-none truncate">${symbol(inverse() ? props.sellAsset : props.buyAsset)}</span></button>`);
   }
 

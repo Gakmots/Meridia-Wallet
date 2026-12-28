@@ -25,19 +25,19 @@ export function renderSettingsPage(PageHeader, title, renderContent, onBack = un
   return renderView(page, () => renderContent(header));
 }
 
-export function checkmark(selected, hiddenFromAT = false) {
-  return html`<div class="bg-primary-200/15 transition-100 flex size-6 items-center justify-center rounded-full${selected ? "" : " opacity-0"}"
-    aria-hidden=${hiddenFromAT ? "true" : nothing}><div class="i-tabler:check text-primary-200 size-4"></div></div>`;
+export function preferenceRow({ label, icon, selected, disabled, choose, progress }) {
+  const graphic = typeof icon === "string" ? html`<span class="size-5 ${icon}"></span>` : icon;
+  return html`<wa-button class="settings-row" variant=${selected ? "brand" : "neutral"}
+    appearance=${selected ? "outlined" : "filled"} aria-pressed=${String(selected)}
+    ?disabled=${disabled} @click=${choose}>
+    ${graphic}<span class="flex-1">${label}</span>
+    ${progress ? html`<span class="text-sm text-zinc-400">${progress}</span>` : nothing}
+    ${selected ? html`<span aria-hidden="true" class="i-tabler:check size-4"></span>` : nothing}
+  </wa-button>`;
 }
 
-export function preferenceOptions({ options, selectedValue, change, saving, explicitType = false }) {
-  return options.map(({ label, icon, value }) => {
-    const selected = value === selectedValue;
-    const tone = selected ? "ring-1 ring-primary-200 text-zinc-50" : "text-zinc-400";
-    const disabledStyle = explicitType ? " disabled:cursor-not-allowed disabled:opacity-50" : "";
-    return html`<button type=${explicitType ? "button" : nothing}
-      class="transition-100 group flex w-full cursor-pointer items-center gap-4 rounded-xl bg-zinc-900 px-4 py-4 hover:bg-zinc-800/75 hover:text-zinc-50${disabledStyle} ${tone}"
-      aria-pressed=${explicitType ? String(selected) : nothing} ?disabled=${saving} @click=${() => change(value)}
-      ><div class="size-5 ${icon}"></div><div>${label}</div><div class="flex-1"></div>${checkmark(selected, explicitType)}</button>`;
-  });
+export function preferenceOptions({ options, selectedValue, change, saving = false }) {
+  return options.map(({ label, icon, value }) => preferenceRow({
+    label, icon, selected: value === selectedValue, disabled: saving, choose: () => change(value),
+  }));
 }

@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { batch, createComponent, createEffect, createSignal, on, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { formatPercentInput, relativePriceControls } from "./limit-order-controls.js";
 import {
   formatPriceInput, limitOrderDetails, limitOrderTypes, maximumTrailingPct, minimumOrderUsd, minimumTrailingPct,
@@ -73,7 +72,7 @@ export function createLimitOrderForm({
       && swap.sellAsset().id !== swap.buyAsset().id && !swap.isQuoteLoading() && swap.quote() !== null && !disabled();
 
     const estimated = createComponent(Amount, { get value() { return order.displayOutputAmount() ?? 0; }, showZero: true });
-    const estimate = node(() => html`<div class="truncate text-2xl font-semibold ${order.displayOutputAmount() ? "" : "text-zinc-500"}">${legacyView(estimated)}</div>`);
+    const estimate = node(() => html`<div class="truncate text-2xl font-semibold ${order.displayOutputAmount() ? "" : "text-zinc-500"}">${resolveView(estimated)}</div>`);
     const assets = assetPair({
       swap, portfolio, SellCard, BuyCard, labels: ["Allocate", "To Buy"], input, setInput, disabled,
       useBalance: fraction => fillBalance(fraction, setInput),
@@ -136,11 +135,11 @@ export function createLimitOrderForm({
                   title=${available ? nothing : "MCap unavailable for this asset"} ?disabled=${!available} @click=${() => order.setMetric(metric)}>${label}</button>`;
               })}
             </div></div>
-          </div>${legacyView(entry)}
+          </div>${resolveView(entry)}
           <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
             <button class="transition-100 flex flex-none cursor-pointer items-baseline gap-2 text-left hover:text-zinc-300"
               title="Set to market" ?disabled=${disabled() || !order.marketValue()} @click=${order.setTriggerPriceToMarket}>
-              <span>Market:</span><span class="text-sm text-zinc-300">${legacyView(market)}</span></button>
+              <span>Market:</span><span class="text-sm text-zinc-300">${resolveView(market)}</span></button>
             <div class="flex items-center gap-1">${percent}</div>
           </div>
           ${order.priceVarianceBad() ? html`<div class=${caution}>Trigger price is too close to market (within 1%).</div>` : nothing}
@@ -161,12 +160,12 @@ export function createLimitOrderForm({
       return node(() => html`
         <div class="flex min-h-7 items-center justify-between gap-2">
           <div class="flex min-w-0 items-center gap-1.5 text-sm text-zinc-300"><div class="i-tabler:trending-down size-4 flex-none text-red-400"></div>
-            <span class="flex-none whitespace-nowrap">Trailing Sell when</span><span class="truncate text-zinc-500">${symbol()}</span></div>${legacyView(slip)}</div>
+            <span class="flex-none whitespace-nowrap">Trailing Sell when</span><span class="truncate text-zinc-500">${symbol()}</span></div>${resolveView(slip)}</div>
         <div class="flex items-end justify-between gap-3"><div class="flex flex-none flex-col gap-0.5">
           <span class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">Trail distance</span><span class="text-sm text-zinc-300">% below peak</span></div>
-          <div class="flex min-w-0 items-center justify-end">${legacyView(field)}<span class="text-2xl font-semibold text-zinc-500">%</span></div></div>
+          <div class="flex min-w-0 items-center justify-end">${resolveView(field)}<span class="text-2xl font-semibold text-zinc-500">%</span></div></div>
         <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
-          <div class="flex flex-none items-baseline gap-2"><span>Market:</span><span class="text-sm text-zinc-300">${legacyView(market)}</span></div>
+          <div class="flex flex-none items-baseline gap-2"><span>Market:</span><span class="text-sm text-zinc-300">${resolveView(market)}</span></div>
           <input type="range" step="0.5" min=${minimumTrailingPct} max=${maximumTrailingPct} .value=${String(slider())} ?disabled=${disabled()}
             class="accent-primary-200 w-40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50" @input=${event => order.setTrailingPctInput(Number(event.currentTarget.value).toFixed(1))}>
         </div>
@@ -174,7 +173,7 @@ export function createLimitOrderForm({
         ${order.triggerMintViolation() ? html`<div class=${caution}>${order.triggerMintViolation()}</div>` : nothing}
         ${order.trailingPctValue() !== null && order.trailingStopPriceUsd() !== null ? html`<div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
           <span class="flex-none">${formatPercentInput(order.trailingPctValue())}% below current market price is</span>
-          <span class="text-right text-sm font-semibold text-zinc-100">${legacyView(stop)}</span></div>` : nothing}`, triggerBox);
+          <span class="text-right text-sm font-semibold text-zinc-100">${resolveView(stop)}</span></div>` : nothing}`, triggerBox);
     }
 
     function bracketPanel() {
@@ -193,7 +192,7 @@ export function createLimitOrderForm({
           slippageLabel: "Auto", slippageControl: slip,
         });
       });
-      return node(() => html`${legacyView(rows)}
+      return node(() => html`${resolveView(rows)}
         ${[order.bracketViolation(), order.triggerMintViolation()].map(issue => issue
           ? html`<div class="px-1 pt-1 text-xs text-yellow-400">${issue}</div>` : nothing)}`, "space-y-2");
     }
@@ -224,13 +223,13 @@ export function createLimitOrderForm({
           The stop price automatically follows ${symbol()} upward as the market climbs to lock in your profits.<br>Your set slippage applies. ${to} returned may differ from estimates.`;
       } else if (isOco()) {
         if (!pairValid) return nothing;
-        sentence = html`Sell ${amount} ${from} when ${symbol()} goes <span class="text-primary-200">above ${legacyView(takeProfit)}</span>
-          or <span class="text-red-400">below ${legacyView(stopLoss)}</span>. ${uncertainty}`;
+        sentence = html`Sell ${amount} ${from} when ${symbol()} goes <span class="text-primary-200">above ${resolveView(takeProfit)}</span>
+          or <span class="text-red-400">below ${resolveView(stopLoss)}</span>. ${uncertainty}`;
       } else {
         if (order.triggerPriceUsd() === null || (isOto() && !pairValid)) return nothing;
-        sentence = html`${verb} when ${symbol()} goes <span class=${highlight}>${condition ?? "to"} ${legacyView(triggerPrice)}</span>.
-          ${isOto() ? html`Once filled, automatically <span class="text-primary-200">take profit at ${legacyView(takeProfit)}</span>
-            or <span class="text-red-400">stop loss at ${legacyView(stopLoss)}</span>. ${uncertainty}` : html`${to} returned may differ from estimates.`}`;
+        sentence = html`${verb} when ${symbol()} goes <span class=${highlight}>${condition ?? "to"} ${resolveView(triggerPrice)}</span>.
+          ${isOto() ? html`Once filled, automatically <span class="text-primary-200">take profit at ${resolveView(takeProfit)}</span>
+            or <span class="text-red-400">stop loss at ${resolveView(stopLoss)}</span>. ${uncertainty}` : html`${to} returned may differ from estimates.`}`;
       }
       return html`<div class="rounded-xl bg-zinc-900/60 px-4 py-3 text-xs leading-relaxed text-zinc-400 ring-1 ring-zinc-800">${sentence}</div>`;
     }
@@ -243,15 +242,15 @@ export function createLimitOrderForm({
       onCancelClick: () => back(), onApproveClick: () => order.submit(), cancelTitle: "Back", get approveTitle() { return title(); },
       get isApproveDisabled() { return !canSubmit(); }, get isApproveLoading() { return disabled(); }, omitBottomSpacer: !isPopup,
     });
-    return tradeForm(() => html`${legacyView(header)}
-      <div class="flex gap-2"><div class="min-w-0 flex-1">${legacyView(typeMenu)}</div><div class="min-w-0 flex-1">${legacyView(expiry)}</div></div>
-      ${assets}${legacyView(trailing())}${legacyView(entry())}${legacyView(bracket())}
+    return tradeForm(() => html`${resolveView(header)}
+      <div class="flex gap-2"><div class="min-w-0 flex-1">${resolveView(typeMenu)}</div><div class="min-w-0 flex-1">${resolveView(expiry)}</div></div>
+      ${assets}${resolveView(trailing())}${resolveView(entry())}${resolveView(bracket())}
       <div class="mt-auto space-y-4">${explanation()}
-        ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : legacyView(warning())}
+        ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : resolveView(warning())}
         ${!swap.isQuoteLoading() && order.quoteError() ? html`<wa-callout variant="danger">${order.quoteError()}</wa-callout>` : nothing}
         ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any limit order transaction.</wa-callout>` : nothing}
         ${order.persistentSubmitError() ? html`<wa-callout variant="danger">${order.persistentSubmitError()}</wa-callout>` : nothing}
-        ${legacyView(recent)}${legacyView(actions)}
+        ${resolveView(recent)}${resolveView(actions)}
       </div>`);
   };
 }

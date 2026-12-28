@@ -1,7 +1,6 @@
 import { html, nothing, render } from "../vendor/lit-html.js";
 import { Show, createComponent, createEffect, createMemo, createSignal, onCleanup } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { calendarDays, monthsBetween, offsetMonth, realisedPnlSeries, utcMonth } from "./calendar-days.js";
 import { PnlCalendarChart } from "./pnl-calendar-chart.js";
 
@@ -133,14 +132,14 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
         ${props.month !== currentMonth() ? html`<button class="transition-100 ml-1 cursor-pointer rounded bg-zinc-800 p-1.5 text-xs leading-none font-semibold text-zinc-400 hover:text-zinc-100"
           @click=${() => changeMonth(currentMonth())}>Today</button>` : nothing}
       </div>
-      <div class="mt-1 transition-[height] duration-150" style=${`height:${12 + 17 * weekCount()}px`}>${legacyView(body())}</div>
+      <div class="mt-1 transition-[height] duration-150" style=${`height:${12 + 17 * weekCount()}px`}>${resolveView(body())}</div>
       <div class="mt-1 flex items-center justify-between text-xs text-zinc-400">
-        <div class="flex items-center gap-1">${legacyView(realised)}
+        <div class="flex items-center gap-1">${resolveView(realised)}
           ${calendar.isPending ? html`<wa-skeleton effect="sheen" class="h-2.5 w-10 rounded bg-zinc-800"></wa-skeleton>`
             : html`<span class="font-medium whitespace-nowrap ${pnlColor(total()) || "text-zinc-50"}">${calendar.data ? formatPnl(total()) : dash}</span>`}
         </div>
-        <div class="flex items-center gap-1">${legacyView(streak)}${streakValue(calendar.data?.currentStreak)}
-          <span class="text-zinc-600">·</span>${legacyView(best)}${streakValue(calendar.data?.longestStreak)}
+        <div class="flex items-center gap-1">${resolveView(streak)}${streakValue(calendar.data?.currentStreak)}
+          <span class="text-zinc-600">·</span>${resolveView(best)}${streakValue(calendar.data?.longestStreak)}
         </div>
       </div>
     `);

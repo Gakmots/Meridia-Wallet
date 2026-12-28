@@ -1,9 +1,10 @@
-import { disclosure } from "../components/disclosure.js";
+import { html, nothing } from "../vendor/lit-html.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { BalanceAmount } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
 import { ShortAddress } from "../components/short-address.js";
-import { batch, classList, createComponent, createMemo, createRenderEffect, createSignal, delegateEvents, For, insert, Match, memo, onMount, Show, Switch, template } from "../extension-messenger.js";
+import { batch, createComponent, createMemo, createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { startOwnedTimer } from "../runtime/owned-browser-effects.js";
 import { useBlockExplorer, useMetrics, useWallet, WalletClient, walletEventTypes } from "../runtime/wallet-environment.js";
 import { useNavigate } from "../vendor/router.js";
@@ -15,45 +16,55 @@ import { useReclaimQuote } from "./reclaim-quote.js";
 import { reclaimViews } from "./reclaim-selection.js";
 import { reclaimChangedMints, signHardwareReclaims } from "./reclaim-signing.js";
 
-const accountCountLabel = template("<div>");
+function sol(value, minimumFractionDigits = 6) {
+  return resolveView(createComponent(BalanceAmount, {
+    value, suffix: " SOL", showZero: true,
+    override: { minimumFractionDigits, maximumFractionDigits: 6 },
+  }));
+}
 
-const proceedsLayout = template('<div class="flex flex-col items-end"><div class="leading-4 text-zinc-50">');
+function usd(value) {
+  return resolveView(createComponent(CompactNumber, { value, type: "compact", prefix: "$" }));
+}
 
-const quotePlaceholder = template('<div class="h-6 w-24 animate-pulse rounded bg-zinc-800">');
+function summaryRow(title, value) {
+  return html`<div class="flex h-13 items-center justify-between px-4">
+    <span class="text-zinc-400">${title}</span><div class="font-medium">${value}</div>
+  </div>`;
+}
 
-const costLayout = template('<div class="flex flex-col items-end">');
+function reclaimDetails(quote, tokens, counts) {
+  const symbols = new Map(tokens.map(token => [token.id, token.symbol]));
+  return html`<div class="mb-4 space-y-3">
+    <wa-details class="overflow-hidden rounded-xl bg-zinc-900">
+      <div slot="summary" class="flex h-13 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left">
+        <div class="space-y-0.5"><div class="text-sm font-medium">Accounts to reclaim</div>
+          <div class="text-xs text-zinc-400">${counts.partial} partial · ${counts.close} close</div>
+        </div>
+        <div class="flex items-center gap-2">${quote.accounts.length}
+          <span class="i-tabler:chevron-down disclosure-icon size-4 text-zinc-400"></span>
+        </div>
+      </div>
+      <div class="divide-y divide-zinc-800 border-t border-zinc-800">
+        ${quote.accounts.map(({ account, mint, action }) => html`
+          <div class="flex h-13 items-center justify-between gap-3 px-4 text-sm">
+            <div class="min-w-0"><div class="truncate font-medium">${symbols.get(mint) || mint.slice(0, 4)}</div>
+              <div class="text-zinc-400">${resolveView(createComponent(ShortAddress, { address: account }))}</div>
+            </div>
+            <div class="shrink-0 space-y-1 text-right">
+              <wa-badge appearance="filled" variant=${action === "excess" ? "brand" : "neutral"}>
+                ${action === "close" ? "Close account" : "Partial reclaim"}
+              </wa-badge>
+              ${action === "excess" ? html`<div class="text-xs text-zinc-400">Account stays open</div>` : nothing}
+            </div>
+          </div>`)}
+      </div>
+    </wa-details>
+    ${quote.skippedMints?.length ? html`<div class="text-sm text-zinc-400">Some selected accounts were skipped. Only the accounts in this list are included.</div>` : nothing}
+  </div>`;
+}
 
-const sendingIcon = template('<div class="bg-primary-200/10 flex size-16 items-center justify-center rounded-full"><div class="i-tabler:loader-2 text-primary-200 size-10 animate-spin">');
-
-const successIcon = template('<div class="flex size-16 items-center justify-center rounded-full bg-green-400/10"><div class="i-tabler:check size-10 text-green-400">');
-
-const errorIcon = template('<div class="flex size-16 items-center justify-center rounded-full bg-red-400/10"><div class="i-tabler:x size-10 text-red-400">');
-
-const reclaimIcon = template('<div class="bg-primary-200/10 flex size-16 items-center justify-center rounded-full"><div class="i-tabler:recycle text-primary-200 size-10">');
-
-const irreversibleNotice = template('<div class="rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800">This action cannot be reversed, please check the details carefully before proceeding.');
-
-const reviewLayout = template('<div class="flex flex-1 flex-col p-4 pb-8"><div class="mb-5 flex flex-col items-center justify-center"><div class=my-6></div><div class="text-2xl font-semibold"></div><div class="mt-2 font-medium text-zinc-400"></div></div><div class="mb-4 divide-y divide-zinc-800 overflow-hidden rounded-xl bg-zinc-900"></div><div class=flex-1>');
-
-const summaryRow = template('<div class="flex h-13 items-center justify-between px-4"><div class=text-zinc-400></div><div class=font-medium>');
-
-const explorerLinkRow = template('<div class="flex items-center justify-between px-4 py-3"><div class=text-zinc-400></div><button class="text-primary-200 group flex cursor-pointer items-center font-medium"><div class="i-tabler:external-link mr-1 size-4.5">');
-
-const accountActionsLabel = template('<div class=space-y-0.5><div class="text-sm font-medium">Accounts to reclaim</div><div class="text-xs text-zinc-400"> partial · <!> close');
-
-const accountsToggleLabel = template('<div class="flex items-center gap-2"><div class="text-sm font-medium"></div><div class="i-tabler:chevron-down transition-100 disclosure-icon size-4 text-zinc-400">');
-
-const reclaimAccountsList = template('<div class="divide-y divide-zinc-800 border-t border-zinc-800">');
-
-const skippedAccountsNotice = template('<div class="text-sm text-zinc-400">Some selected accounts were skipped. Only the accounts in this list are included.');
-
-const accountBreakdown = template('<div class="mb-4 space-y-3">');
-
-const staysOpenLabel = template('<div class="text-xs text-zinc-400">Account stays open');
-
-const reclaimAccountRow = template('<div class="flex h-13 items-center justify-between gap-3 px-4 text-sm"><div class=min-w-0><div class="truncate font-medium"></div><div class=text-zinc-400></div></div><div class="shrink-0 space-y-1 text-right"><div class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium">');
-
-const ReclaimReview = () => {
+export function ReclaimReview() {
   const { setView, selectedTokens, solPrice } = useReclaim();
   const { selectedAccount } = useWallet();
   const { openExplorer } = useBlockExplorer();
@@ -184,344 +195,69 @@ const ReclaimReview = () => {
       if (shouldInvalidate) invalidatePortfolio(signerAddress, { mints: changedMints });
     }
   }
-  const summary = createMemo(() => {
-    const activeQuote = quote(),
-      accountCount = activeQuote?.accounts.length,
-      proceedsSol = totalSol(),
-      proceedsUsd = activeQuote?.netReclaimedUsdAmount ?? totalSol() * solPrice(),
-      gasUsd = activeQuote ? activeQuote.gasCostUsdAmount ?? Number(activeQuote.gasCostLamports ?? 0) / 1e9 * solPrice() : null,
-      gasSol = activeQuote ? Number(activeQuote.gasCostLamports ?? 0) / 1e9 : null,
-      partiallyReclaimed = stage() === "tx_error" && isPartial();
-    return [{
-      title: "Accounts",
-      value: (() => {
-        var label = accountCountLabel();
-        insert(label, (() => {
-          var partial = memo(() => !!isPartial());
-          return () => partial() ? `${completedAccounts()} of ${accountCount} reclaimed` : accountCount ?? "—";
-        })());
-        return label;
-      })()
-    }, {
-      title: "Net Reclaim",
-      value: createComponent(Switch, {
-        get children() {
-          return [createComponent(Match, {
-            when: partiallyReclaimed,
-            children: "—"
-          }), createComponent(Match, {
-            when: gasUsd !== null,
-            get children() {
-              var proceeds = proceedsLayout(),
-                solLabel = proceeds.firstChild;
-              insert(solLabel, createComponent(BalanceAmount, {
-                value: proceedsSol,
-                suffix: " SOL",
-                showZero: true,
-                override: {
-                  minimumFractionDigits: 6,
-                  maximumFractionDigits: 6
-                }
-              }));
-              insert(proceeds, createComponent(CompactNumber, {
-                class: "text-sm font-normal text-zinc-400",
-                type: "compact",
-                value: proceedsUsd,
-                prefix: "$"
-              }), null);
-              return proceeds;
-            }
-          }), createComponent(Match, {
-            when: true,
-            get children() {
-              return quotePlaceholder();
-            }
-          })];
-        }
-      })
-    }, {
-      title: "Network Fee",
-      value: createComponent(Switch, {
-        get children() {
-          return [createComponent(Match, {
-            when: partiallyReclaimed,
-            children: "—"
-          }), createComponent(Match, {
-            when: gasUsd !== null,
-            get children() {
-              var cost = costLayout();
-              insert(cost, createComponent(CompactNumber, {
-                class: "leading-4 text-zinc-50",
-                type: "compact",
-                value: gasUsd ?? 0,
-                prefix: "$"
-              }), null);
-              insert(cost, createComponent(BalanceAmount, {
-                class: "text-sm font-normal text-zinc-400",
-                value: gasSol ?? 0,
-                suffix: " SOL",
-                override: {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 6
-                },
-                showZero: true
-              }), null);
-              return cost;
-            }
-          }), createComponent(Match, {
-            when: true,
-            get children() {
-              return quotePlaceholder();
-            }
-          })];
-        }
-      })
-    }];
+
+  function totals(activeQuote, partialFailure) {
+    const count = activeQuote?.accounts.length;
+    const accounts = isPartial() ? `${completedAccounts()} of ${count} reclaimed` : count ?? "—";
+    const amount = (primary, secondary) => {
+      if (partialFailure) return "—";
+      if (!activeQuote) return html`<wa-skeleton effect="sheen" class="h-6 w-24"></wa-skeleton>`;
+      return html`<div class="text-right">${primary()}<div class="text-sm font-normal text-zinc-400">${secondary()}</div></div>`;
+    };
+    const gas = Number(activeQuote?.gasCostLamports ?? 0) / 1e9;
+    return html`
+      ${summaryRow("Accounts", accounts)}
+      ${summaryRow("Net Reclaim", amount(() => sol(totalSol()), () => usd(activeQuote.netReclaimedUsdAmount ?? totalSol() * solPrice())))}
+      ${summaryRow("Network Fee", amount(() => usd(activeQuote.gasCostUsdAmount ?? gas * solPrice()), () => sol(gas, 2)))}
+      ${signatures().map((signature, index) => summaryRow(
+        signatures().length > 1 ? `Transaction ${index + 1}` : "Transaction",
+        html`<div class="flex items-center text-primary-200">
+          <button type="button" aria-label="Open transaction" class="i-tabler:external-link mr-1 size-4.5"
+            @click=${() => openExplorer({ type: "tx", value: signature })}></button>
+          ${resolveView(createComponent(ShortAddress, {
+            address: signature, class: "border-b border-dashed",
+            onClick: () => openExplorer({ type: "tx", value: signature }),
+          }))}
+        </div>`))}
+    `;
+  }
+
+  const buttons = createComponent(ApprovalButtons, {
+    get onCancelClick() {
+      return stage() === "tx_success" ? () => navigate(WalletRoute.HOME) : () => setView(reclaimViews.SELECT);
+    },
+    onApproveClick: submitReclaim,
+    get cancelTitle() { return stage() === "tx_success" ? "Close" : "Back"; },
+    approveTitle: "Reclaim SOL",
+    get isApproveDisabled() { return stage() !== "simulation_success" || !canApprove(); },
+    get isApproveLoading() { return isRefreshing() && !canApprove(); },
   });
-  return (() => {
-    var screen = reviewLayout(),
-      status = screen.firstChild,
-      statusIcon = status.firstChild,
-      statusTitle = statusIcon.nextSibling,
-      statusDescription = statusTitle.nextSibling,
-      summaryArea = status.nextSibling,
-      footerSpacer = summaryArea.nextSibling;
-    insert(statusIcon, createComponent(Switch, {
-      get children() {
-        return [createComponent(Match, {
-          get when() {
-            return stage() === "tx_sending";
-          },
-          get children() {
-            return sendingIcon();
-          }
-        }), createComponent(Match, {
-          get when() {
-            return stage() === "tx_success";
-          },
-          get children() {
-            return successIcon();
-          }
-        }), createComponent(Match, {
-          get when() {
-            return stage() === "simulation_error" || stage() === "tx_error";
-          },
-          get children() {
-            return errorIcon();
-          }
-        }), createComponent(Match, {
-          when: true,
-          get children() {
-            return reclaimIcon();
-          }
-        })];
-      }
-    }));
-    insert(statusTitle, createComponent(Switch, {
-      get children() {
-        return [createComponent(Match, {
-          get when() {
-            return stage() === "tx_sending";
-          },
-          children: "Reclaiming..."
-        }), createComponent(Match, {
-          get when() {
-            return memo(() => stage() === "tx_error")() && (completedAccounts() ?? 0) > 0;
-          },
-          children: "Partially Reclaimed SOL"
-        }), createComponent(Match, {
-          get when() {
-            return stage() === "tx_success";
-          },
-          children: "SOL Reclaimed"
-        }), createComponent(Match, {
-          get when() {
-            return stage() === "simulation_error" || stage() === "tx_error";
-          },
-          children: "Failed to Reclaim SOL"
-        }), createComponent(Match, {
-          when: true,
-          children: "Reclaim SOL"
-        })];
-      }
-    }));
-    insert(statusDescription, createComponent(Switch, {
-      get children() {
-        return [createComponent(Match, {
-          get when() {
-            return stage() === "simulation_error" || stage() === "tx_error";
-          },
-          get children() {
-            return error() ?? "An error occurred";
-          }
-        }), createComponent(Match, {
-          when: true,
-          get children() {
-            return createComponent(Show, {
-              get when() {
-                return quote();
-              },
-              fallback: "Preparing reclaim...",
-              children: activeQuote => [memo(() => activeQuote().accounts.length), " account", memo(() => activeQuote().accounts.length === 1 ? "" : "s"), " ·", " ", createComponent(BalanceAmount, {
-                get value() {
-                  return totalSol();
-                },
-                suffix: " SOL",
-                showZero: true,
-                override: {
-                  minimumFractionDigits: 6,
-                  maximumFractionDigits: 6
-                }
-              })]
-            });
-          }
-        })];
-      }
-    }));
-    insert(summaryArea, createComponent(For, {
-      get each() {
-        return summary();
-      },
-      children: ({
-        title,
-        value
-      }) => (() => {
-        var row = summaryRow(),
-          titleCell = row.firstChild,
-          valueCell = titleCell.nextSibling;
-        insert(titleCell, title);
-        insert(valueCell, value);
-        return row;
-      })()
-    }), null);
-    insert(summaryArea, createComponent(For, {
-      get each() {
-        return signatures();
-      },
-      children: (signature, index) => (() => {
-        var row = explorerLinkRow(),
-          titleCell = row.firstChild,
-          explorerButton = titleCell.nextSibling;
-
-        insert(titleCell, (() => {
-          var hasMultipleSignatures = memo(() => signatures().length > 1);
-          return () => hasMultipleSignatures() ? `Transaction ${index() + 1}` : "Transaction";
-        })());
-        explorerButton.$$click = () => openExplorer({
-          type: "tx",
-          value: signature
-        });
-        insert(explorerButton, createComponent(ShortAddress, {
-          address: signature,
-          class: "border-b border-dashed group-hover:border-solid"
-        }), null);
-        return row;
-      })()
-    }), null);
-    insert(screen, createComponent(Show, {
-      get when() {
-        return quote();
-      },
-      children: activeQuote => (() => {
-        var breakdown = accountBreakdown();
-        insert(breakdown, disclosure({
-          class: "overflow-hidden rounded-xl bg-zinc-900",
-          summaryClass: "transition-100 flex h-13 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left hover:bg-zinc-800/50",
-          summary() {
-            return [(() => {
-              var actions = accountActionsLabel(),
-                actionsTitle = actions.firstChild,
-                actionTotals = actionsTitle.nextSibling,
-                partialText = actionTotals.firstChild,
-                closedMarker = partialText.nextSibling;
-        
-              insert(actionTotals, () => actionCounts().partial, partialText);
-              insert(actionTotals, () => actionCounts().close, closedMarker);
-              return actions;
-            })(), (() => {
-              var toggleLabel = accountsToggleLabel(),
-                toggleCount = toggleLabel.firstChild;
-              insert(toggleCount, () => activeQuote().accounts.length);
-              return toggleLabel;
-            })()];
-          },
-          body() {
-            var accountsList = reclaimAccountsList();
-            insert(accountsList, createComponent(For, {
-              get each() {
-                return activeQuote().accounts;
-              },
-              children: account => (() => {
-                var row = reclaimAccountRow(),
-                  tokenColumn = row.firstChild,
-                  tokenLabel = tokenColumn.firstChild,
-                  addressLabel = tokenLabel.nextSibling,
-                  actionColumn = tokenColumn.nextSibling,
-                  actionBadge = actionColumn.firstChild;
-                insert(tokenLabel, () => displayedTokens().find(token => token.id === account.mint)?.symbol || account.mint.slice(0, 4));
-                insert(addressLabel, createComponent(ShortAddress, {
-                  get address() {
-                    return account.account;
-                  }
-                }));
-                insert(actionBadge, () => account.action === "close" ? "Close account" : "Partial reclaim");
-                insert(actionColumn, createComponent(Show, {
-                  get when() {
-                    return account.action === "excess";
-                  },
-                  get children() {
-                    return staysOpenLabel();
-                  }
-                }), null);
-                createRenderEffect(previousClasses => classList(actionBadge, {
-                  "bg-primary-200/10 text-primary-200": account.action === "excess",
-                  "bg-zinc-800 text-zinc-300": account.action === "close"
-                }, previousClasses));
-                return row;
-              })()
-            }));
-            return accountsList;
-          },
-        }), null);
-        insert(breakdown, createComponent(Show, {
-          get when() {
-            return activeQuote().skippedMints?.length;
-          },
-          get children() {
-            return skippedAccountsNotice();
-          }
-        }), null);
-        return breakdown;
-      })()
-    }), footerSpacer);
-    insert(screen, createComponent(Show, {
-      get when() {
-        return memo(() => stage() !== "tx_success")() && stage() !== "tx_error";
-      },
-      get children() {
-        return irreversibleNotice();
-      }
-    }), null);
-    insert(screen, createComponent(ApprovalButtons, {
-      get onCancelClick() {
-        return stage() === "tx_success" ? () => navigate(WalletRoute.HOME) : () => setView(reclaimViews.SELECT);
-      },
-      onApproveClick: submitReclaim,
-      get cancelTitle() {
-        return stage() === "tx_success" ? "Close" : "Back";
-      },
-      approveTitle: "Reclaim SOL",
-      get isApproveDisabled() {
-        return stage() !== "simulation_success" || !canApprove();
-      },
-      get isApproveLoading() {
-        return memo(() => !!isRefreshing())() && !canApprove();
-      }
-    }), null);
-    return screen;
-  })();
-};
-
-delegateEvents(["click"]);
-
-export { ReclaimReview };
+  const screen = document.createElement("div");
+  screen.className = "flex flex-1 flex-col p-4 pb-8";
+  return renderView(screen, () => {
+    const current = stage();
+    const activeQuote = quote();
+    const failed = current === "tx_error" || current === "simulation_error";
+    const done = current === "tx_success";
+    const partial = current === "tx_error" && (completedAccounts() ?? 0) > 0;
+    const title = partial ? "Partially Reclaimed SOL" : failed ? "Failed to Reclaim SOL"
+      : done ? "SOL Reclaimed" : current === "tx_sending" ? "Reclaiming..." : "Reclaim SOL";
+    const icon = failed ? "i-tabler:x text-red-400" : done ? "i-tabler:check text-green-400" : "i-tabler:recycle text-primary-200";
+    const count = activeQuote?.accounts.length;
+    return html`
+      <div class="mb-5 flex flex-col items-center justify-center">
+        <div class="my-6">${current === "tx_sending" ? html`<wa-spinner label="Reclaiming"></wa-spinner>`
+          : html`<div class="size-10 ${icon}"></div>`}</div>
+        <div class="text-2xl font-semibold">${title}</div>
+        <div class="mt-2 font-medium text-zinc-400">${failed ? error() ?? "An error occurred"
+          : activeQuote ? html`${count} account${count === 1 ? "" : "s"} · ${sol(totalSol())}` : "Preparing reclaim..."}</div>
+      </div>
+      <div class="mb-4 divide-y divide-zinc-800 overflow-hidden rounded-xl bg-zinc-900">
+        ${totals(activeQuote, current === "tx_error" && isPartial())}
+      </div>
+      ${activeQuote ? reclaimDetails(activeQuote, displayedTokens(), actionCounts()) : nothing}
+      <div class="flex-1"></div>
+      ${done || current === "tx_error" ? nothing : html`<wa-callout variant="warning">This action cannot be reversed, please check the details carefully before proceeding.</wa-callout>`}
+      ${resolveView(buttons)}`;
+  });
+}

@@ -1,8 +1,7 @@
 import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { swapModeLabels, swapModes, swapViews } from "./swap-state.js";
 
@@ -45,7 +44,7 @@ export function createSwapFormParts({
       return renderView(node, () => {
         const issue = props.tokenAccount.issue();
         node.className = `flex items-center ${issue ? "text-yellow-400" : "text-zinc-400"}`;
-        return html`<div class="mr-0.5 size-4.5 ${issue ? "i-tabler:alert-triangle" : "i-tabler:wallet"}"></div>${legacyView(amount)}`;
+        return html`<div class="mr-0.5 size-4.5 ${issue ? "i-tabler:alert-triangle" : "i-tabler:wallet"}"></div>${resolveView(amount)}`;
       });
     }
     return createComponent(Show, {
@@ -58,7 +57,7 @@ export function createSwapFormParts({
             const node = document.createElement("div");
             node.className = "mt-1.5 max-w-64 rounded-md bg-zinc-900 px-2.5 py-1.5 text-sm text-yellow-400 ring-1 ring-zinc-700";
             const warning = createComponent(TokenAccountWarning, { get tokenAccount() { return props.tokenAccount; } });
-            return renderView(node, () => legacyView(warning));
+            return renderView(node, () => resolveView(warning));
           },
         });
       },
@@ -73,17 +72,17 @@ export function createSwapFormParts({
     root.className = "asset-card";
     return renderView(root, () => html`
       <div class="flex items-center justify-between"><div class="text-zinc-400">${props.label}</div>
-        ${props.isBalanceFetched ? html`<div class="flex items-center">${legacyView(indicator)}
+        ${props.isBalanceFetched ? html`<div class="flex items-center">${resolveView(indicator)}
           ${props.onBalanceClick ? ["Half", "Max"].map(label => html`<wa-button class="ml-1" size="xs" appearance="filled"
             ?disabled=${!props.balance || props.disabled} @click=${() => props.onBalanceClick(label.toLowerCase())}>${label}</wa-button>`) : nothing}</div>`
           : html`<wa-skeleton effect="sheen" class="h-5 ${input ? "w-32" : "w-20"}"></wa-skeleton>`}</div>
       <div class="flex items-center gap-1"><div class="flex h-14 flex-col items-start justify-center">
         <button class=${pickStyle} ?disabled=${props.disabled} @click=${props.onAssetClick}>
-          ${props.asset ? html`${legacyView(logo)}<div class="ml-2 max-w-24 truncate font-semibold">${props.asset.symbol || props.asset.id.slice(0, 4)}</div>`
+          ${props.asset ? html`${resolveView(logo)}<div class="ml-2 max-w-24 truncate font-semibold">${props.asset.symbol || props.asset.id.slice(0, 4)}</div>`
             : html`<wa-skeleton effect="sheen" class="size-7 rounded-full bg-zinc-700"></wa-skeleton><wa-skeleton effect="sheen" class="ml-2 h-5 w-12 rounded bg-zinc-700"></wa-skeleton>`}
           <div class="i-tabler:chevron-down transition-100 mx-1 size-5 text-zinc-500 group-hover:text-zinc-300"></div></button>
-        ${legacyView(risk)}</div>
-        <div class="flex h-14 min-w-0 flex-1 flex-col justify-center gap-1 ${input ? "" : "text-right"}">${legacyView(props.children)}</div></div>`);
+        ${resolveView(risk)}</div>
+        <div class="flex h-14 min-w-0 flex-1 flex-col justify-center gap-1 ${input ? "" : "text-right"}">${resolveView(props.children)}</div></div>`);
   }
 
   function SellCard(props) {
@@ -97,7 +96,7 @@ export function createSwapFormParts({
     });
     const amount = document.createElement("div");
     amount.className = "truncate text-right text-sm leading-4 text-zinc-500";
-    renderView(amount, () => legacyView(usd));
+    renderView(amount, () => resolveView(usd));
     const card = Object.create(props, { children: { value: [field, amount] } });
     return assetCard(card, true);
   }
@@ -130,7 +129,7 @@ export function assetPair({ swap, portfolio, SellCard, BuyCard, labels, input, s
   const button = swapPairButton(disabled, flip);
   const node = document.createElement("div");
   node.className = "space-y-1";
-  return renderView(node, () => html`${legacyView(selling)}${button}${legacyView(buying)}`);
+  return renderView(node, () => html`${resolveView(selling)}${button}${resolveView(buying)}`);
 }
 
 export function useTradeAmount({ swap, portfolio, fromChainAmount, nativeMint, reserve = 0n, blankZero = false }) {

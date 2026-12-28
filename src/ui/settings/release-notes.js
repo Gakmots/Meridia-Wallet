@@ -1,4 +1,12 @@
 export const releaseNotes = [{
+  version: "1.26.1",
+  date: "2026-12-13",
+  changed: [
+    "Fixed session duration layout, address copying and keyboard selection in Reclaim SOL.",
+    "Improved search focus, settings cards and order controls in narrow side panels.",
+    "Simplified shared Web Awesome components and added reproducible release packaging.",
+  ],
+}, {
   version: "1.26.0",
   date: "2026-12-13",
   changed: ["Updated the wallet interface with Web Awesome controls, a consistent dark theme and clearer keyboard focus."],

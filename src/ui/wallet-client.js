@@ -1,4 +1,4 @@
-import { extensionMessenger } from "./extension-messenger.js";
+import { extensionMessenger } from "./runtime/extension-transport.js";
 import { SigningPromptCancelled } from "./signing-passphrase-sheet.js";
 import { WalletRoute } from "./wallet-routes.js";
 
@@ -302,8 +302,9 @@ export function createWalletClient({
     static onTickerNavigationIntentReady(listener) {
       this.#tickerNavigationListener = listener;
       if (this.#pendingTickerRoute) {
-        const n = this.#pendingTickerRoute;
-        this.#pendingTickerRoute = null, listener(n);
+        const route = this.#pendingTickerRoute;
+        this.#pendingTickerRoute = null;
+        listener(route);
       }
     }
     static onAccountListChanged(listener) {

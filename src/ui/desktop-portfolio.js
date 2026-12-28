@@ -1,13 +1,12 @@
 import { For, Show, createComponent, createRenderEffect } from "./runtime/solid-reactivity.js";
-import { legacyView } from "./runtime/legacy-view.js";
-import { renderView } from "./runtime/render-view.js";
+import { renderView, resolveView } from "./runtime/render-view.js";
 
 export const EXPANDED_WALLET_PAGE = "/wallet.html";
 
 export function desktopElement(tag, className, content) {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  if (content !== undefined) renderView(element, () => legacyView(content));
+  if (content !== undefined) renderView(element, () => resolveView(content));
   return element;
 }
 

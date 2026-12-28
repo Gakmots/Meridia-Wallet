@@ -1,8 +1,7 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { AreaSeries, createChart } from "../vendor/charting.js";
 import { createComponent, createEffect, createSignal, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 const ranges = {
   "1H": { interval: "30_SECOND", candles: 120 },
@@ -86,7 +85,7 @@ export function createAssetPriceChart({ NumberDisplay, fetchCandles, tokenUrl, u
         <div class="absolute top-0 z-10 ml-2 p-2 text-sm leading-none text-zinc-400">
           <div class="flex items-center gap-1.5"><div class="flex"><div class="max-w-40 truncate pb-0.5">${props.symbol}</div>/USD</div>
             <div class="size-1 rounded-full bg-zinc-600"></div><div>${formatDate(hover()?.time ?? new Date(), range())}</div></div>
-          <div>${legacyView(price)}</div>
+          <div>${resolveView(price)}</div>
         </div>
         ${status() === "loading" ? html`<div class="absolute inset-0 z-10 flex h-48 w-full items-center justify-center bg-zinc-950"><wa-spinner label="Loading" class="size-10  bg-zinc-500"></wa-spinner></div>`
           : status() === "no-data" ? html`<div class="absolute inset-0 z-10 flex h-48 w-full items-center justify-center bg-zinc-950 text-sm font-semibold tracking-wider text-zinc-500">NO DATA</div>` : nothing}

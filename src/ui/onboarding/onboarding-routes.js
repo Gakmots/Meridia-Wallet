@@ -1,3 +1,5 @@
+import { html } from "../vendor/lit-html.js";
+import { renderView } from "../runtime/render-view.js";
 import { isAddress as isSolanaAddress } from "../../shared/solana-kit.js";
 import { BlockedAddressNotice } from "../accounts/blocked-address-notice.js";
 import { createAutoApprovePanel, createRecommendedSettingsStep } from "../auto-approve-panel.js";
@@ -5,7 +7,7 @@ import { BalanceAmount } from "../components/amount-display.js";
 import { ScrollArea } from "../components/scroll-area.js";
 import { ShortAddress } from "../components/short-address.js";
 import { Avatar } from "../components/wallet-avatar.js";
-import { createComponent, createMemo, createRenderEffect, delegateEvents, For, insert, onMount, Show, template } from "../extension-messenger.js";
+import { createComponent, createMemo, onMount, Show } from "../runtime/solid-reactivity.js";
 import { useDomainResolution, WalletApi } from "../runtime/wallet-data.js";
 import { KeystoneWallet, LedgerWallet } from "../runtime/wallet-devices.js";
 import { prefetchScreening, screenAddresses, useMetrics, useModal, WalletClient } from "../runtime/wallet-environment.js";
@@ -50,7 +52,6 @@ const WelcomeScreen = () => {
   });
 };
 
-delegateEvents(["click"]);
 
 const ChooseWalletAddresses = createConfirmAddresses({
   Heading: OnboardingHeading, ScrollArea, Avatar, ShortAddress, Amount: BalanceAmount,
@@ -66,7 +67,6 @@ const AutoApprovePanel = createAutoApprovePanel({
   formatSpendingLimit,
 });
 
-delegateEvents(["click"]);
 
 const RecommendedSettingsStep = createRecommendedSettingsStep({
   useOnboarding,
@@ -76,44 +76,25 @@ const RecommendedSettingsStep = createRecommendedSettingsStep({
   finalStep: OnboardingStep.FINAL_STEP,
 });
 
-delegateEvents(["click"]);
 
-const stepDots = template('<div class="mt-3 flex items-center justify-center gap-1.5">');
-
-const stepDot = template('<div class="h-2 w-2 rounded-full">');
-
-const OnboardingProgress = () => {
-  const {
-      step
-    } = useOnboarding(),
-    activeStepIndex = createMemo(() => step() === OnboardingStep.IMPORT_TYPE || step() === OnboardingStep.CREATE_TYPE ? 1 : step().startsWith("import-") || step().startsWith("create-") || step().startsWith("jupiter-sync-") || step() === OnboardingStep.EXISTING_SEED_PHRASE ? 2 : step().startsWith("shared-") ? 3 : 0);
-  return createComponent(Show, {
-    get when() {
-      return activeStepIndex() !== 0;
-    },
-    get children() {
-      var indicators = stepDots();
-      insert(indicators, createComponent(For, {
-        each: [1, 2, 3],
-        children: index => (() => {
-          var indicator = stepDot();
-          createRenderEffect(previous => {
-            var isCurrent = index === activeStepIndex(),
-              isOther = index !== activeStepIndex();
-            isCurrent !== previous.e && indicator.classList.toggle("bg-primary-200", previous.e = isCurrent);
-            isOther !== previous.t && indicator.classList.toggle("bg-zinc-600", previous.t = isOther);
-            return previous;
-          }, {
-            e: undefined,
-            t: undefined
-          });
-          return indicator;
-        })()
-      }));
-      return indicators;
-    }
+function OnboardingProgress() {
+  const { step } = useOnboarding();
+  const active = createMemo(() => {
+    const current = step();
+    if (current === OnboardingStep.IMPORT_TYPE || current === OnboardingStep.CREATE_TYPE) return 1;
+    if (/^(import-|create-|jupiter-sync-)/.test(current) || current === OnboardingStep.EXISTING_SEED_PHRASE) return 2;
+    return current.startsWith("shared-") ? 3 : 0;
   });
-};
+  return createComponent(Show, {
+    get when() { return active() > 0; },
+    get children() {
+      const dots = document.createElement("div");
+      dots.className = "mt-3 flex items-center justify-center gap-1.5";
+      return renderView(dots, () => html`${[1, 2, 3].map(index =>
+        html`<span class="h-2 w-2 rounded-full ${index === active() ? "bg-primary-200" : "bg-zinc-600"}"></span>`)}`);
+    },
+  });
+}
 
 const Onboarding = createOnboardingScreen({
   Provider: OnboardingProvider,

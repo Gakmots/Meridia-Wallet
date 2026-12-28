@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { addressLabelError, LabelField } from "../components/label-field.js";
 import { maxAddressLabelGraphemes } from "../../shared/wallet-labels.js";
@@ -95,7 +94,7 @@ export function createContactEditor({
             </div>` : nothing}
           <div class="flex flex-col">
             <label class="text-zinc-400" for=${labelField}>${editing() ? "New Label" : "Label"}</label>
-            ${label}${legacyView(resolved())}
+            ${label}${resolveView(resolved())}
           </div>
           <div class="flex-1"></div>
           ${validAddress() && !isOnCurve(address()) ? html`

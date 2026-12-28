@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
@@ -42,4 +42,25 @@ test("each wallet entry loads its stylesheet modules in cascade order", async ()
       dom.window.close();
     }
   }
+});
+
+test("wallet text utilities and all static and dynamic Tabler icons are built", async () => {
+  const pages = (await readdir(project)).filter(name => name.endsWith(".html"));
+  const ui = new URL("src/ui/", project);
+  const files = (await readdir(ui, { recursive: true })).map(file => file.replaceAll("\\", "/"))
+    .filter(file => file.endsWith(".js") && !file.startsWith("vendor/"));
+  const sources = await Promise.all([...pages, ...files.map(file => "src/ui/" + file)]
+    .map(path => readFile(new URL(path, project), "utf8")));
+  const css = await readFile(new URL("assets/wallet-utilities.css", project), "utf8");
+  const tokens = new Set(["text-xl", "text-primary-200", "i-tabler:device-desktop-plus", "i-tabler:device-mobile-plus",
+    "i-tabler:chevron-down", "i-tabler:chevron-up", "i-tabler:wallet", "i-tabler:sparkles"]);
+  for (const source of sources) {
+    for (const [token] of source.matchAll(/\bi-tabler:[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])/g)) tokens.add(token);
+    for (const [, classes] of source.matchAll(/class(?:Name)?\s*=\s*"([^"$]+)"/g)) {
+      for (const token of classes.split(/\s+/)) if (/^text-[\w-]+$/.test(token)) tokens.add(token);
+    }
+  }
+  const selectors = new Set([...css.matchAll(/\.((?:i-tabler\\:|text-)[\w-]+)(?=[,{])/g)]
+    .map(match => match[1].replace("\\:", ":")));
+  assert.deepEqual([...tokens].filter(token => !selectors.has(token)), []);
 });

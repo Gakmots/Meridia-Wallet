@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { marketSide, tradeSide } from "./limit-order-options.js";
 import { orderActions } from "./order-list.js";
 
@@ -77,10 +76,10 @@ export function createOrderCards({ Image, Amount, useAmounts, nativeMint, quoteM
       const order = props.order;
       if (recurring) return html`${order.roundsFilled} / ${order.numberOfRounds} filled`;
       if (isTrailingOrder(order)) return html`Trailing SL · Trail ${order.trailingBps / 100}%
-        ${trailingWatermark(order) != null ? html` · ${order.triggerCondition === "below" ? "Peak" : "Trough"} ${legacyView(watermark)}` : nothing}`;
-      if (order.orderType === "oco") return html`TP ${legacyView(takeProfit)} · SL ${legacyView(stopLoss)}`;
-      if (order.orderType === "otoco") return html`Entry ${order.triggerCondition} ${legacyView(entryPrice)}`;
-      return html`${props.symbolFor(order.triggerMint)} ${order.triggerCondition} ${legacyView(triggerPrice)}`;
+        ${trailingWatermark(order) != null ? html` · ${order.triggerCondition === "below" ? "Peak" : "Trough"} ${resolveView(watermark)}` : nothing}`;
+      if (order.orderType === "oco") return html`TP ${resolveView(takeProfit)} · SL ${resolveView(stopLoss)}`;
+      if (order.orderType === "otoco") return html`Entry ${order.triggerCondition} ${resolveView(entryPrice)}`;
+      return html`${props.symbolFor(order.triggerMint)} ${order.triggerCondition} ${resolveView(triggerPrice)}`;
     }
 
     const root = document.createElement("div");
@@ -97,12 +96,12 @@ export function createOrderCards({ Image, Amount, useAmounts, nativeMint, quoteM
         <div class="flex items-center justify-between gap-3">${orderStatus(state())}<div class="flex flex-none items-center gap-2">
           <div class="h-1 w-16 overflow-hidden rounded-full bg-zinc-800"><div class="bg-primary-200 transition-100 h-full" style=${`width:${fill}%`}></div></div>
           <span class="w-8 text-right text-xs text-zinc-400 tabular-nums">${Math.round(fill)}%</span></div></div>
-        <div class="flex items-center gap-3"><div class="flex flex-none items-center">${legacyView(from)}${legacyView(to)}</div>
+        <div class="flex items-center gap-3"><div class="flex flex-none items-center">${resolveView(from)}${resolveView(to)}</div>
           <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">
             <span class=${sell ? "text-red-400" : "text-emerald-400"}>${sell ? "Sell" : "Buy"} ${sell ? input : output}</span>
             <span class="text-zinc-400">${sell ? "for" : "with"} ${sell ? output : input}</span></div>
             <div class="truncate text-xs text-zinc-500">${subtitle()}</div></div>
-          <div class="flex-none text-right">${amount() !== null ? html`<div class="flex justify-end gap-1 text-sm font-medium text-zinc-100">${legacyView(value)}<span class="max-w-24 truncate">${input}</span></div>
+          <div class="flex-none text-right">${amount() !== null ? html`<div class="flex justify-end gap-1 text-sm font-medium text-zinc-100">${resolveView(value)}<span class="max-w-24 truncate">${input}</span></div>
             ${recurring ? html`<div class="text-xs text-zinc-500">remaining</div>` : nothing}` : nothing}</div></div>
         </button>
         <div class="flex items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-950/40 px-3 py-2">

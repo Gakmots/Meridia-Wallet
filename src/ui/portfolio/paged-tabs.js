@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, For, on, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 const scrollKey = "jup_nft_tab_scroll";
@@ -62,7 +61,7 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
           get suffix() { return ` ${change.symbol || change.id.slice(0, 4)}`; },
           get classList() { return { "text-green-400": change.amount > 0, "text-red-400": change.amount < 0 }; },
         });
-        return renderView(item, () => html`${legacyView(amount)}
+        return renderView(item, () => html`${resolveView(amount)}
           ${index() === 1 && transaction.balanceChanges.length > 2
             ? html`<span class="ml-1 rounded bg-zinc-800 p-0.75 text-xs leading-none text-zinc-400">+${transaction.balanceChanges.length - 2}</span>` : nothing}`);
       },
@@ -70,12 +69,12 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
     return renderView(node, () => {
       const success = transaction.status === "success";
       const reverted = transaction.status === "revert";
-      return html`<div class="relative shrink-0">${legacyView(image)}
+      return html`<div class="relative shrink-0">${resolveView(image)}
         <div class="bottom--0.5 right--1 absolute flex size-4 items-center justify-center rounded-full p-0.5 ${success ? "bg-green-950" : reverted ? "bg-red-950" : ""}">
           <div class=${success ? "i-tabler:check text-green-400" : reverted ? "i-tabler:x text-red-400" : ""}></div>
         </div></div>
         <div class="space-y-0.5"><div class="leading-none font-medium">${transaction.type}</div><div class="text-sm leading-none text-zinc-400">${transaction.platform}</div></div>
-        <div class="flex-1"></div><div class="flex min-w-0 flex-col gap-0.5">${legacyView(changes())}</div>`;
+        <div class="flex-1"></div><div class="flex min-w-0 flex-col gap-0.5">${resolveView(changes())}</div>`;
     });
   }
 
@@ -113,10 +112,10 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
             <wa-skeleton effect="sheen" class="h-3 w-16 rounded bg-zinc-900"></wa-skeleton></div>
           <div class="flex-1"></div><wa-skeleton effect="sheen" class="h-4 w-24 rounded bg-zinc-900"></wa-skeleton>
         </div>`)}`;
-      if (transactions().length === 0) return legacyView(empty());
-      return html`<div class="divide-y divide-zinc-800">${legacyView(days())}</div>${pagination(query, "No more activity")}`;
+      if (transactions().length === 0) return resolveView(empty());
+      return html`<div class="divide-y divide-zinc-800">${resolveView(days())}</div>${pagination(query, "No more activity")}`;
     }
-    return renderTab(props, () => html`${legacyView(detail)}${list()}`);
+    return renderTab(props, () => html`${resolveView(detail)}${list()}`);
   };
 }
 
@@ -163,7 +162,7 @@ export function createCollectiblesTab({ Image, Empty, useWallet, useInfiniteQuer
           sessionStorage.setItem(scrollKey, String(window.scrollY));
           navigate(WalletRoute.NFT_DETAIL(nft.id), { state: { nft } });
         });
-        return renderView(button, () => html`${legacyView(image)}
+        return renderView(button, () => html`${resolveView(image)}
           <div class="absolute bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate rounded-lg bg-zinc-950/50 px-2 py-1 text-sm font-semibold whitespace-nowrap backdrop-blur">${nft.name}</div>`);
       },
     });
@@ -173,8 +172,8 @@ export function createCollectiblesTab({ Image, Empty, useWallet, useInfiniteQuer
     });
     return renderTab(props, () => {
       if (query.isLoading) return html`<div class=${grid}>${Array.from({ length: 6 }, () => html`<wa-skeleton effect="sheen" class="aspect-square rounded-xl bg-zinc-900"></wa-skeleton>`)}</div>`;
-      if (!query.data?.pages.at(0)?.items.length) return legacyView(empty());
-      return html`<div class=${grid}>${legacyView(tiles())}</div>${pagination(query, "No more NFTs")}`;
+      if (!query.data?.pages.at(0)?.items.length) return resolveView(empty());
+      return html`<div class=${grid}>${resolveView(tiles())}</div>${pagination(query, "No more NFTs")}`;
     });
   };
 }

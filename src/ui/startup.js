@@ -1,6 +1,5 @@
 import { createComponent, createRoot } from "./runtime/solid-reactivity.js";
-import { legacyView } from "./runtime/legacy-view.js";
-import { renderView } from "./runtime/render-view.js";
+import { renderView, resolveView } from "./runtime/render-view.js";
 
 export async function startWalletApp({ isPopup, walletClient, Router }) {
   if (navigator.userAgent.includes("Firefox") && isPopup) {
@@ -13,7 +12,7 @@ export async function startWalletApp({ isPopup, walletClient, Router }) {
   return createRoot(dispose => {
     const router = createComponent(Router, {});
     const boundary = root.appendChild(document.createComment("wallet routes"));
-    renderView(root, () => legacyView(router), boundary);
+    renderView(root, () => resolveView(router), boundary);
     return () => {
       dispose();
       root.replaceChildren();

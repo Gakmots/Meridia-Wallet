@@ -1,8 +1,7 @@
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createRenderEffect } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 const sendParams = {
@@ -117,7 +116,7 @@ export function createContactRow({
       id: contact.address,
       class: `size-9 transition-100${sortable ? " group-hover:opacity-25" : ""}`,
     });
-    renderView(handle, () => html`${legacyView(avatar)}${sortable ? html`
+    renderView(handle, () => html`${resolveView(avatar)}${sortable ? html`
       <div class="i-tabler:arrows-move transition-100 absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100"></div>` : nothing}`);
     const tags = createComponent(AddressTags, { address: contact.address, class: "shrink-0" });
     const shortAddress = createComponent(ShortAddress, { address: contact.address });
@@ -127,12 +126,12 @@ export function createContactRow({
       <div class="min-w-0 text-left">
         <div class="flex items-center">
           ${contact.label ? html`<div class="truncate font-semibold">${contact.label}</div>`
-            : html`<div class="font-semibold text-zinc-400">Unknown</div>`}${legacyView(tags)}
+            : html`<div class="font-semibold text-zinc-400">Unknown</div>`}${resolveView(tags)}
         </div>
         <button class="transition-100 flex flex-1 cursor-pointer items-center justify-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"
           @click=${event => { event.stopImmediatePropagation(); copyToClipboard(contact.address); }}>
-          ${legacyView(shortAddress)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div>
+          ${resolveView(shortAddress)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div>
         </button>
-      </div><div class="flex-1"></div>${legacyView(menu)}`);
+      </div><div class="flex-1"></div>${resolveView(menu)}`);
   };
 }

@@ -2,8 +2,7 @@ import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { AreaSeries, LineType, createChart } from "../vendor/charting.js";
 import { createEffect, createMemo, createUniqueId, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { historyRanges, interpolatePortfolioHistory } from "./history-series.js";
 
 const shimmerTrace = "M0 56 " + [6, 39, 72].map(x =>
@@ -157,7 +156,7 @@ export function createPortfolioHistoryChart({ Tooltip, rangeMetric, useMetrics, 
     outer.className = `absolute -inset-x-4 inset-y-0 z-0${props.desktop ? " desktop-hero-chart" : ""}`;
     return renderView(outer, () => html`${surface}
       <div class="absolute top-1 right-4 z-10 flex items-center gap-1">
-        ${legacyView(info())}${legacyView(options())}${legacyView(props.controls)}
+        ${resolveView(info())}${resolveView(options())}${resolveView(props.controls)}
       </div>
       ${props.desktop && (props.hidden || state() === "empty" || state() === "blank")
         ? html`<p class="desktop-chart-status">${props.hidden ? "Balances hidden"

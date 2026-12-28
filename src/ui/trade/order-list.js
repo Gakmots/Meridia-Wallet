@@ -1,7 +1,6 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, For, on, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 export const orderActions = {
@@ -171,7 +170,7 @@ export function createOrdersList({
       if (loading()) return html`<wa-skeleton effect="sheen" class="h-12 rounded bg-zinc-800/50"></wa-skeleton>
         <wa-skeleton effect="sheen" class="h-12 rounded bg-zinc-800/50"></wa-skeleton>`;
       if (orders().length === 0) return emptyState();
-      return html`${legacyView(cards())}${pagination()}`;
+      return html`${resolveView(cards())}${pagination()}`;
     });
   };
 }

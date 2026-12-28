@@ -1,48 +1,31 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
+import { setupCard } from "./setup-card.js";
 
-const CARD_STYLE = "hover:ring-primary-200 transition-100 w-full cursor-pointer rounded-xl bg-zinc-800 p-3 ring-1 ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:ring-zinc-800";
-const PANEL_STYLE = "w-full space-y-3 rounded-xl bg-zinc-900 p-6";
-
-function panel() {
-  const element = document.createElement("div");
-  element.className = PANEL_STYLE;
-  return element;
-}
-
-function choice(option, index, creation) {
-  const recommended = creation && index === 0;
-  const layout = creation ? "space-y-2 text-left" : "flex items-center justify-center gap-3";
-  const descriptionStyle = creation ? "text-sm leading-tight text-zinc-400" : "text-sm text-zinc-400";
-  const content = html`
-    <div class="bg-primary-200/10 flex size-10 rounded-full items-center justify-center">
-      <div class="${option.icon} bg-primary-200 size-5 ${option.iconClass ?? ""}"></div>
-    </div>
-    <div class="flex flex-1 flex-col text-left">
-      <h3 class="font-medium">${option.title}</h3>
-      <p class=${descriptionStyle}>${option.description}</p>
-    </div>
-  `;
+function choice(option, recommended) {
   return html`
-    <button class="${CARD_STYLE} ${layout}" ?disabled=${!!option.disabled} @click=${option.select}>
-      ${creation ? html`
-        <div>${recommended ? html`
-          <wa-badge variant="brand" appearance="filled">Recommended</wa-badge>` : nothing}</div>
-        <div class="flex items-center justify-center gap-3">${content}</div>
-      ` : content}
-    </button>
+    <wa-button class="settings-row" appearance="filled" ?disabled=${!!option.disabled} @click=${option.select}>
+      <span class="bg-primary-200/10 flex size-10 flex-none rounded-full items-center justify-center">
+        <span class="${option.icon} bg-primary-200 size-5 ${option.iconClass ?? ""}"></span>
+      </span>
+      <span class="flex flex-1 flex-col gap-1 text-left">
+        <span class="font-medium">${option.title}</span>
+        <span class="text-sm leading-tight text-zinc-400">${option.description}</span>
+        ${recommended ? html`<wa-badge variant="brand" appearance="filled">Recommended</wa-badge>` : nothing}
+      </span>
+    </wa-button>
   `;
 }
 
 export function renderWalletChoices({ heading, options, creation = false }) {
-  return renderView(panel(), () => html`
+  return setupCard(() => html`
     ${heading}
-    ${options.map((option, index) => choice(option, index, creation))}
+    ${options.map((option, index) => choice(option, creation && index === 0))}
   `);
 }
 
 export function renderSeedPhraseWarning({ heading, continueToPhrase }) {
-  return renderView(panel(), () => html`
+  return setupCard(() => html`
     ${heading}
     <p class="text-zinc-400">Please read carefully before proceeding!</p>
     <div class="space-y-3 rounded-lg bg-yellow-900/10 p-3 text-yellow-400 ring-1 ring-yellow-800">
@@ -63,7 +46,7 @@ export function renderNewSeedPhrase({ heading, phrase, copy, copied, continueToW
     copy(phrase());
   }
 
-  return renderView(panel(), () => html`
+  return setupCard(() => html`
     ${heading}
     <button class="grid w-full cursor-pointer grid-cols-3 gap-2 select-all" @click=${copyPhrase}>
       ${phrase().split(" ").map((word, index) => html`
@@ -73,18 +56,12 @@ export function renderNewSeedPhrase({ heading, phrase, copy, copied, continueToW
         </div>
       `)}
     </button>
-    <button class="transition-100 relative w-full cursor-pointer rounded-xl py-2.5 font-semibold text-zinc-400 ring-1 ring-zinc-600 active:ring-zinc-500"
-      @click=${copyPhrase}>
-      <div>${copied() ? "Copied" : "Copy Seed Phrase"}</div>
-      <div class="absolute top-0 right-3 flex h-full items-center justify-center">
-        <div class="size-5.5 ${copied() ? "i-tabler:copy-check-filled text-zinc-100" : "i-tabler:copy"}"></div>
-      </div>
-    </button>
-    <wa-button variant="brand" class="relative w-full" @click=${continueToWallet}>
-      <div>Continue</div>
-      <div class="absolute top-0 right-3 flex h-full items-center justify-center">
-        <div class="i-tabler:arrow-right size-5.5"></div>
-      </div>
+    <wa-button class="w-full" appearance="outlined" @click=${copyPhrase}>
+      ${copied() ? "Copied" : "Copy Seed Phrase"}
+      <span slot="end" class="size-5.5 ${copied() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></span>
+    </wa-button>
+    <wa-button variant="brand" class="w-full" @click=${continueToWallet}>
+      Continue <span slot="end" class="i-tabler:arrow-right size-5.5"></span>
     </wa-button>
   `);
 }

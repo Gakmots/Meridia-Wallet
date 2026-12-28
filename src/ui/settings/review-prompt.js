@@ -1,5 +1,5 @@
 import { walletEvents } from "../../shared/wallet-metrics.js";
-import { isFirefox } from "../extension-messenger.js";
+import { isFirefox } from "../../shared/browser-environment.js";
 import { jupiterLinks } from "../runtime/jupiter-links.js";
 import { onCleanup } from "../runtime/solid-reactivity.js";
 

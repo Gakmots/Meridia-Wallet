@@ -1,5 +1,5 @@
 import { ShortAddress } from "../components/short-address.js";
-import { Encoding } from "../extension-messenger.js";
+import { Encoding } from "../runtime/codecs.js";
 import { TrezorOcmsUnsupportedError } from "../../shared/trezor-error.js";
 import { transactionTools, transactionValidator, WalletApi } from "../runtime/wallet-data.js";
 import { KeystoneWallet, LedgerWallet } from "../runtime/wallet-devices.js";
@@ -20,8 +20,8 @@ const { SiteIcon, ApprovalHeader, ApproveConnectionScreen } = createConnectionAp
   cx: mergeClasses, isExtensionUrl, useSearchParams, useSiteScan, useWallet,
 });
 
-function hasExtraSigners(t) {
-  return "additionalRequiredSigners" in t && t.additionalRequiredSigners !== void 0;
+function hasExtraSigners(request) {
+  return request.additionalRequiredSigners !== undefined;
 }
 
 const MessageReview = createMessageReview({

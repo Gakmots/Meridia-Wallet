@@ -3,9 +3,11 @@ import { balanceMask } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
 import { ShortAddress } from "../components/short-address.js";
 import { Avatar } from "../components/wallet-avatar.js";
-import { classList, className, createComponent, createEffect, createMemo, createRenderEffect, createSignal, delegateEvents, For, insert, mergeProps, onDependencies, onMount, use as runtimeUse, setAttribute, Show, spread, style, template } from "../extension-messenger.js";
+import { createComponent, createEffect, createMemo, createRenderEffect, createSignal, For, mergeProps, on as onDependencies, onMount, Show } from "../runtime/solid-reactivity.js";
+import { spread, style, use } from "../runtime/dom-properties.js";
 import { KeystoneIcon, LedgerIcon } from "../hardware/device-icons.js";
-import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";
+import { html, nothing } from "../vendor/lit-html.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { useBlockExplorer, useModal, useSettings, useWallet, WalletClient, walletStorage } from "../runtime/wallet-environment.js";
 import { mergeClasses } from "../vendor/classes.js";
 import { useQuery } from "../vendor/query.js";
@@ -27,9 +29,11 @@ const useCachedAccountBalances = () => ({
     }))
   });
 
-const accountMenuIcon = template('<div class="i-tabler:dots-vertical size-5">');
-
-const menuRowIcon = template("<div>");
+function iconElement(name) {
+  const icon = document.createElement("span");
+  icon.className = `${name} size-5`;
+  return icon;
+}
 
 const AccountMenu = props => {
   const navigate = useNavigate(),
@@ -91,7 +95,7 @@ const AccountMenu = props => {
       label: "Wallet actions",
       class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
       get children() {
-        return accountMenuIcon();
+        return iconElement("i-tabler:dots-vertical");
       }
     },
     get items() {
@@ -113,17 +117,7 @@ const AccountMenu = props => {
                 "text-red-500": title === "Delete Wallet"
               },
               onSelect: onClick,
-              get children() {
-                return [(() => {
-                  var itemIcon = menuRowIcon();
-                  createRenderEffect(() => className(itemIcon, mergeClasses(icon, "size-5")));
-                  return itemIcon;
-                })(), (() => {
-                  var itemLabel = menuRowIcon();
-                  insert(itemLabel, title);
-                  return itemLabel;
-                })()];
-              }
+              children: [iconElement(icon), title],
             });
           }
         })
@@ -132,206 +126,72 @@ const AccountMenu = props => {
   });
 };
 
-const sortingTipNotice = template('<div class="absolute top-16 left-0 flex w-fit cursor-auto items-center gap-2 rounded-md bg-zinc-800 px-3 py-2 text-sm ring-1 ring-zinc-600"><div class="absolute -top-2.5 left-6 size-0 border-r-10 border-b-10 border-l-10 border-r-transparent border-b-zinc-600 border-l-transparent"></div><div class="absolute -top-2 left-6 size-0 border-r-10 border-b-10 border-l-10 border-r-transparent border-b-zinc-800 border-l-transparent"></div><span class=text-zinc-200>Drag the wallet icon to reorder the wallet</span><button type=button class="i-tabler:x transition-100 size-4 shrink-0 cursor-pointer text-zinc-500 hover:text-zinc-50">');
+function accountHandle(dragItem, avatar) {
+  const handle = document.createElement("button");
+  handle.type = "button";
+  handle.setAttribute("aria-label", "Reorder wallet");
+  handle.className = "group transition-100 relative flex h-full cursor-move items-center px-4 text-zinc-50";
+  handle.addEventListener("click", event => event.stopPropagation());
+  spread(handle, mergeProps(() => dragItem.dragActivators), false, true);
+  return renderView(handle, () => html`${resolveView(avatar)}
+    <span class="i-tabler:arrows-move transition-100 absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100"></span>`);
+}
 
-const SortingTip = props => (() => {
-  var notice = sortingTipNotice(),
-    icon = notice.firstChild,
-    heading = icon.nextSibling,
-    description = heading.nextSibling,
-    dismissButton = description.nextSibling;
-  dismissButton.$$click = event => {
-    event.stopPropagation();
-    props.onDismiss();
-  };
-  return notice;
-})();
-
-delegateEvents(["click"]);
-
-const sortingTipLayout = template('<button class="group transition-100 relative flex h-full cursor-move items-center px-4 text-zinc-50"><div class="i-tabler:arrows-move transition-100 absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100">');
-
-const balanceContainer = template("<div>");
-
-const accountRowLayout = template('<div><div class="min-w-0 text-left"><div class="flex items-center"><div class="truncate font-semibold"></div></div><button class="transition-100 flex flex-1 cursor-pointer items-center justify-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"><div class=size-4></div></button></div><div class=flex-1>');
-
-const accountAvatarContainer = template('<div class="flex h-full items-center px-4">');
-
-const balanceMaskContainer = template('<span class="text-sm text-zinc-500">');
-
-const AccountRow = props => {
-  const {
-      settings
-    } = useSettings(),
-    {
-      selectedAccount,
-      switchAccount
-    } = useWallet(),
-    dragItem = useDragItem(props.account.address),
-    [sortState] = useSortState() ?? [],
-    {
-      copyToClipboard,
-      showCheckmark
-    } = useClipboardFeedback(),
-    totalBalance = createMemo(() => {
-      const {
-        tokens: tokenBalance,
-        defi: defiBalance
-      } = props.balance ?? {};
-      return tokenBalance === undefined || defiBalance === undefined ? undefined : tokenBalance + defiBalance;
+function AccountRow(props) {
+  const { settings } = useSettings();
+  const { selectedAccount, switchAccount } = useWallet();
+  const { address } = props.account;
+  const dragItem = useDragItem(address);
+  const [sortState] = useSortState() ?? [];
+  const row = document.createElement("div");
+  row.dataset.address = address;
+  if (typeof dragItem.ref === "function") use(dragItem.ref, row);
+  else dragItem.ref = row;
+  createRenderEffect(previous => style(row, getTransform(dragItem.transform), previous));
+  createRenderEffect(() => {
+    const dragging = Boolean(sortState?.active.draggable);
+    row.className = mergeClasses("group relative cursor-pointer w-full h-17 bg-zinc-900 rounded-xl flex items-center", {
+      "ring-1 ring-primary-200": selectedAccount()?.address === address,
+      "bg-zinc-800 duration-0 z-1": dragItem.isActiveDraggable,
+      "transition-transform": dragging,
+      "transition-colors duration-100 hover:bg-zinc-800/75": !dragging,
+      "z-2": props.showSortingTip && !dragging,
     });
-  async function selectAccount(address) {
-    !props.isPicker && selectedAccount()?.address === address || (await switchAccount(address));
+  });
+  function select(event) {
+    if (props.isPicker && event.detail > 1) return;
+    if (props.isPicker || selectedAccount()?.address !== address) switchAccount(address);
   }
-  function copyAddress(event, address) {
-    event.stopImmediatePropagation();
-    copyToClipboard(address);
+  row.addEventListener("click", select);
+  const avatar = createComponent(Avatar, {
+    id: address, class: props.isPicker ? "size-9" : "transition-100 size-9 group-hover:opacity-25",
+  });
+  const handle = props.isPicker ? html`<div class="flex h-full items-center px-4">${resolveView(avatar)}</div>`
+    : accountHandle(dragItem, avatar);
+  const tags = createComponent(AddressTags, { address, class: "shrink-0" });
+  const copy = createComponent(ShortAddress, { address, copyOnTriggerClick: true, withCopyIcon: true });
+  const menu = props.isPicker ? nothing : createComponent(AccountMenu, { get account() { return props.account; } });
+
+  function balance() {
+    if (!settings.showBalances) return html`<span class="text-sm text-zinc-500">${balanceMask}</span>`;
+    const { tokens, defi } = props.balance ?? {};
+    if (tokens === undefined || defi === undefined) return nothing;
+    return resolveView(createComponent(CompactNumber, {
+      class: "font-medium text-zinc-50", value: tokens + defi, type: "compact", prefix: "$", showZero: true,
+    }));
   }
-  return (() => {
-    var row = accountRowLayout(),
-      identity = row.firstChild,
-      accountText = identity.firstChild,
-      label = accountText.firstChild,
-      addressLine = accountText.nextSibling,
-      copyIcon = addressLine.firstChild;
-
-    row.$$click = event => {
-      props.isPicker && event.detail > 1 || selectAccount(props.account.address);
-    };
-    var dragRef = dragItem.ref;
-    typeof dragRef == "function" ? runtimeUse(dragRef, row) : dragItem.ref = row;
-    insert(row, createComponent(Show, {
-      get when() {
-        return !props.isPicker;
-      },
-      get fallback() {
-        return (() => {
-          var avatar = accountAvatarContainer();
-          insert(avatar, createComponent(Avatar, {
-            get id() {
-              return props.account.address;
-            },
-            class: "size-9"
-          }));
-          return avatar;
-        })();
-      },
-      get children() {
-        var tipAnchor = sortingTipLayout(),
-          tipButton = tipAnchor.firstChild;
-        tipAnchor.$$click = event => {
-          event.stopPropagation();
-        };
-        spread(tipAnchor, mergeProps(() => dragItem.dragActivators), false, true);
-        insert(tipAnchor, createComponent(Avatar, {
-          get id() {
-            return props.account.address;
-          },
-          class: "transition-100 size-9 group-hover:opacity-25"
-        }), tipButton);
-        return tipAnchor;
-      }
-    }), identity);
-    insert(label, () => props.account.label);
-    insert(accountText, createComponent(AddressTags, {
-      get address() {
-        return props.account.address;
-      },
-      class: "shrink-0"
-    }), null);
-    addressLine.$$click = event => copyAddress(event, props.account.address);
-    insert(addressLine, createComponent(ShortAddress, {
-      get address() {
-        return props.account.address;
-      }
-    }), copyIcon);
-    insert(row, createComponent(Show, {
-      get when() {
-        return !settings.showBalances || totalBalance() !== undefined;
-      },
-      get children() {
-        var balance = balanceContainer();
-        insert(balance, createComponent(Show, {
-          get when() {
-            return settings.showBalances;
-          },
-          get fallback() {
-            return (() => {
-              var maskedBalance = balanceMaskContainer();
-              insert(maskedBalance, balanceMask);
-              return maskedBalance;
-            })();
-          },
-          get children() {
-            return createComponent(CompactNumber, {
-              class: "font-medium text-zinc-50",
-              get value() {
-                return totalBalance();
-              },
-              type: "compact",
-              prefix: "$",
-              showZero: true
-            });
-          }
-        }));
-        createRenderEffect(() => className(balance, mergeClasses("text-right", props.isPicker ? "mr-4" : "mr-2")));
-        return balance;
-      }
-    }), null);
-    insert(row, createComponent(Show, {
-      get when() {
-        return !props.isPicker;
-      },
-      get children() {
-        return createComponent(AccountMenu, {
-          get account() {
-            return props.account;
-          }
-        });
-      }
-    }), null);
-    insert(row, createComponent(Show, {
-      get when() {
-        return props.showSortingTip;
-      },
-      get children() {
-        return createComponent(SortingTip, {
-          get onDismiss() {
-            return props.onDismissSortingTip;
-          }
-        });
-      }
-    }), null);
-    createRenderEffect(previous => {
-      var classes = mergeClasses("group relative cursor-pointer w-full h-17 bg-zinc-900 rounded-xl flex items-center", {
-          "ring-1 ring-primary-200": selectedAccount()?.address === props.account.address,
-          "bg-zinc-800 duration-0 z-1": dragItem.isActiveDraggable,
-          "transition-transform": !!sortState?.active.draggable,
-          "transition-colors duration-100 hover:bg-zinc-800/75": !sortState?.active.draggable,
-          "z-2": props.showSortingTip && !sortState?.active.draggable
-        }),
-        address = props.account.address,
-        transform = getTransform(dragItem.transform),
-        copyIconClasses = {
-          "i-tabler:copy-check-filled": showCheckmark(),
-          "i-tabler:copy": !showCheckmark()
-        };
-      classes !== previous.e && className(row, previous.e = classes);
-      address !== previous.t && setAttribute(row, "data-address", previous.t = address);
-      previous.a = style(row, transform, previous.a);
-      previous.o = classList(copyIcon, copyIconClasses, previous.o);
-      return previous;
-    }, {
-      e: undefined,
-      t: undefined,
-      a: undefined,
-      o: undefined
-    });
-    return row;
-  })();
-};
-
-delegateEvents(["click"]);
+  return renderView(row, () => html`${handle}
+    <div class="min-w-0 text-left">
+      <div class="flex items-center"><button type="button" class="truncate font-semibold">${props.account.label}</button>${resolveView(tags)}</div>
+      <div class="text-sm text-zinc-400">${resolveView(copy)}</div>
+    </div>
+    <div class="flex-1"></div>
+    <div class="text-right ${props.isPicker ? "mr-4" : "mr-2"}">${balance()}</div>${resolveView(menu)}
+    ${props.showSortingTip ? html`<wa-callout class="absolute top-16 left-0" @click=${event => event.stopPropagation()}>
+      Drag the wallet icon to reorder the wallet
+      <button type="button" aria-label="Dismiss" class="i-tabler:x size-4" @click=${props.onDismissSortingTip}></button>
+    </wa-callout>` : nothing}`);
+}
 
 const sortingTipStorage = walletStorage.defineItem("local:sorting_tip_dismissed", {
     fallback: false

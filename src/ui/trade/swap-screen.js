@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 export function createSwapScreen({
   SwapProvider, LimitOrderProvider, RecurringOrderProvider, MarketForm, LimitForm, DcaForm,
@@ -23,8 +22,8 @@ export function createSwapScreen({
       const orders = showOrderPreview ? createComponent(OrderPreview, {}) : undefined;
       const page = document.createElement("div");
       page.className = showOrderPreview ? "pb-24" : "flex flex-1 flex-col pb-4";
-      return renderView(page, () => html`${legacyView(form())}
-        ${showOrderPreview ? html`<div class="px-4">${legacyView(orders)}</div>` : nothing}`);
+      return renderView(page, () => html`${resolveView(form())}
+        ${showOrderPreview ? html`<div class="px-4">${resolveView(orders)}</div>` : nothing}`);
     });
   }
 

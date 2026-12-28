@@ -1,21 +1,10 @@
+import { createReloadPrompt } from "../shared/reload-prompt.js";
+
 export function createWalletBridge({
   browser, windowMessenger, runtimeMessenger, assertBackgroundSender,
   checkWindowMessage, namespace, extensionOnlyFields,
 }) {
-  const RELOAD_PROMPT_INTERVAL_MS = 1e3;
-  let lastReloadPromptAt = 0;
-  const offerReload = () => {
-    if (window !== window.top) return;
-    if (document.visibilityState === "hidden") {
-      document.addEventListener("visibilitychange", offerReload, {
-        once: !0
-      });
-      return;
-    }
-    if (Date.now() - lastReloadPromptAt < RELOAD_PROMPT_INTERVAL_MS) return;
-    const t = window.confirm("Meridia Wallet was updated or reloaded, so this page can no longer sign or send transactions. Reload it now?");
-    lastReloadPromptAt = Date.now(), t && window.location.reload();
-  };
+  const offerReload = createReloadPrompt();
   return class WalletBridge {
     static init() {
       window.addEventListener("message", event => {

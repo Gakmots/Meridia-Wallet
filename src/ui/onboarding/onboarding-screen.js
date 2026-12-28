@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 export function createOnboardingScreen({
   Provider, useOnboarding, useSearchParams, steps, importTypes,
@@ -43,11 +42,11 @@ export function createOnboardingScreen({
     return renderView(layout, () => html`
       <div class="w-full shrink-0">
         ${blocked()
-          ? html`<div class="w-full rounded-xl bg-zinc-900 p-6">${legacyView(blockedImport())}</div>`
-          : legacyView(selectedStep())}
-        ${legacyView(progress())}
+          ? html`<wa-card class="setup-card">${resolveView(blockedImport())}</wa-card>`
+          : resolveView(selectedStep())}
+        ${resolveView(progress())}
       </div>
-      ${legacyView(footer)}
+      ${resolveView(footer)}
     `);
   }
 

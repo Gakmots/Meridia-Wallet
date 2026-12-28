@@ -1,4 +1,3 @@
-import { delegateEvents } from "../runtime/dom-events.js";
 import { insert } from "../runtime/dom-slots.js";
 import { Show, createComponent, createRenderEffect, createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { LedgerAction } from "../hardware/wallet-devices.js";
@@ -121,13 +120,12 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
       }
 
       onMount(() => connect());
-      delegateEvents(["click"]);
-      const card = element("div", "w-full space-y-3 rounded-xl bg-zinc-900 p-6");
+      const card = element("wa-card", "setup-card");
       const instructions = element("ul", "list-inside list-decimal space-y-2");
       instructions.append(...device.instructions.map(instruction => element("li", undefined, instruction)));
       const status = document.createElement("div");
       const progressHeader = element("div", "flex items-center justify-between text-zinc-400");
-      const percentage = element("div", undefined, "%");
+      const percentage = element("div");
       progressHeader.append(element("div", undefined, "Progress"), percentage);
       status.append(progressHeader);
       const button = element("wa-button", "mt-4 w-full");
@@ -135,13 +133,13 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
       card.append(instructions, status, button);
 
       insert(card, createComponent(Heading, { title: device.title, previousStep: OnboardingStep.IMPORT_HARDWARE_WALLET }), instructions);
-      insert(percentage, () => Math.round(progress()), percentage.firstChild);
+      insert(percentage, () => `${Math.round(progress())}%`);
       insert(status, createComponent(ProgressBar, { get value() { return progress(); } }), null);
-      button.$$click = () => {
+      button.addEventListener("click", () => {
         if (phase() !== phases.FAILED) return;
         setError(null);
         connect();
-      };
+      });
       insert(button, () => {
         if (requiredAction() === LedgerAction.UnlockDevice) return "Unlock Ledger";
         if (requiredAction() === LedgerAction.ConfirmOpenApp) return "Open Solana App on Ledger";

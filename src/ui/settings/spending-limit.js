@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 
 const maximumLimit = 999_999_999.99;
@@ -75,7 +74,7 @@ export function createSpendingLimit({
           </div>
           <div class="flex flex-col">
             <label class="text-zinc-400">New Limit (USD)</label>
-            ${legacyView(numberInput)}
+            ${resolveView(numberInput)}
             ${parsed().invalid ? html`<span class="mt-1 text-xs text-red-400">Enter a positive amount up to ${formatSpendingLimit(maximumLimit)}, or leave blank for no limit.</span>` : nothing}
           </div>
         </div>
@@ -107,7 +106,7 @@ export function createSpendingLimit({
     async function saveStep() {
       if (await save()) setStep(props.previousStep);
     }
-    return renderView(container, () => html`${legacyView(heading)}${fields()}
+    return renderView(container, () => html`${resolveView(heading)}${fields()}
       <wa-button variant="brand" class="w-full"
         ?disabled=${disabled()} @click=${saveStep}>Save</wa-button>`);
   };

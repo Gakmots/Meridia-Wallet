@@ -36,7 +36,7 @@ export function createReclaimSelection(useTokenPortfolio) {
     return createComponent(context.Provider, {
       value: {
         view, setView, holdings, reclaimableTokens, selectedTokenIds, selectedTokens, estimatedReclaimAmount,
-        solPrice, toggleToken, isAllSelected,
+        solPrice, toggleToken, isAllSelected, isSelected: id => selection().has(id),
         selectAll() { setSelectedTokenIds(reclaimableTokens().map(token => token.id)); },
         deselectAll() { setSelectedTokenIds([]); },
       },

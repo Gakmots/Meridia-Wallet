@@ -1,4 +1,4 @@
-import { createComponent, Match, Switch } from "../extension-messenger.js";
+import { createComponent, Match, Switch } from "../runtime/solid-reactivity.js";
 import { ReclaimProvider, useReclaim } from "./reclaim-context.js";
 import { ReclaimReview } from "./reclaim-review-screen.js";
 import { ReclaimSelection } from "./reclaim-selection-screen.js";

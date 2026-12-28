@@ -1,7 +1,8 @@
+import { searchField } from "../components/search-field.js";
+import { setupCard } from "./setup-card.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, onCleanup, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { Encoding } from "../runtime/codecs.js";
 import { addressFromPrivateKey } from "./wallet-keys.js";
 
@@ -156,8 +157,8 @@ export function createConfirmAddresses({
               !button.disabled && "cursor-pointer hover:bg-zinc-700/60",
               (!matches(row.address) || (!showInactive() && !row.isActive)) && "hidden",
             ].filter(Boolean).join(" ");
-            return html`${legacyView(avatar)}
-              <div class="space-y--0.5 flex flex-col items-start">${legacyView(address)}${legacyView(amount)}</div>
+            return html`${resolveView(avatar)}
+              <div class="space-y--0.5 flex flex-col items-start">${resolveView(address)}${resolveView(amount)}</div>
               <div class="flex-1"></div>
               <div class="size-6 ${selected().has(row) ? "i-tabler:square-check-filled bg-primary-200" : "i-tabler:square bg-zinc-600"}"></div>`;
           });
@@ -166,31 +167,23 @@ export function createConfirmAddresses({
       return createComponent(ScrollArea, { class: "max-h-45vh space-y-2", get children() { return rowNodes(); } });
     }
 
-    const panel = document.createElement("div");
-    panel.className = "w-full space-y-3 rounded-xl bg-zinc-900 p-6";
-    return renderView(panel, () => html`
-      ${legacyView(heading)}
+    return setupCard(() => html`
+      ${resolveView(heading)}
       <p class="leading-tight text-zinc-400">The following addresses will be added:</p>
       ${balanceUnavailable() ? html`<p class="leading-tight text-yellow-400">Could not check balances. Review the addresses before importing.</p>` : nothing}
-      ${rows().length > 1 ? html`<div class="transition-100 focus-within:ring-primary-200 flex items-center rounded-xl bg-zinc-950 ring-1 ring-zinc-800">
-        <div class="flex items-center justify-center pr-2.5 pl-3.5"><div class="i-tabler:search size-5.5 text-zinc-500"></div></div>
-        <input class="w-full py-3 pr-3 outline-none [&::-webkit-search-cancel-button]:appearance-none"
-          id=${searchId} placeholder="Search address" type="search" autocomplete="off" autocorrect="off" spellcheck="false"
-          .value=${search()} @input=${event => { setSearch(event.currentTarget.value); setShowInactive(true); }}>
-        ${search() ? html`<button class="i-tabler:x transition-100 mr-3 size-4 flex-none cursor-pointer text-zinc-500 hover:text-zinc-50"
-          @mousedown=${event => event.preventDefault()}
-          @click=${() => { setSearch(""); document.getElementById(searchId)?.focus(); }}></button>` : nothing}
-      </div>` : nothing}
+      ${rows().length > 1 ? searchField(search(), value => {
+        setSearch(value);
+        if (value) setShowInactive(true);
+      }, { id: searchId, placeholder: "Search address" }) : nothing}
       <div class="rounded bg-zinc-900">
-        ${rows().length ? legacyView(list) : html`<div class="flex h-16 items-center justify-center rounded-xl bg-zinc-800">
+        ${rows().length ? resolveView(list) : html`<div class="flex h-16 items-center justify-center rounded-xl bg-zinc-800">
           <wa-spinner label="Loading" class="size-6  text-zinc-400"></wa-spinner></div>`}
         ${needle() && !rows().some(({ address }) => matches(address)) ? html`<div class="p-3 text-center break-all text-zinc-500">No addresses match "${search().trim()}"</div>` : nothing}
         ${inactiveCount() && !showInactive() ? html`<button
           class="transition-100 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 text-center font-medium text-zinc-400 hover:text-zinc-100"
           @click=${() => setShowInactive(true)}><div>View ${inactiveCount()} More</div><div class="i-tabler:chevron-down size-5.5"></div></button>` : nothing}
-        <button class="transition-100 mt-4 w-full rounded-xl p-2.5 font-semibold ${submitting() ? "cursor-wait bg-zinc-700 text-zinc-400"
-          : selected().size ? "cursor-pointer bg-primary-200 active:bg-primary-200/80 text-zinc-950" : "cursor-not-allowed bg-zinc-700 text-zinc-400"}"
-          ?disabled=${!selected().size || submitting()} @click=${confirm}>${submitting() ? "Loading..." : "Confirm"}</button>
+        <wa-button class="mt-4 w-full" variant="brand" ?disabled=${!selected().size || submitting()}
+          @click=${confirm}>${submitting() ? "Loading..." : "Confirm"}</wa-button>
       </div>`);
   };
 }

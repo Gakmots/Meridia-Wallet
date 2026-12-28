@@ -1,7 +1,6 @@
 import { html, nothing, repeat } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { renderSettingsPage } from "./settings-layout.js";
 
 export function createConnectedAppsSettings({ PageHeader, SiteIcon, WalletClient, useQuery }) {
@@ -22,7 +21,7 @@ export function createConnectedAppsSettings({ PageHeader, SiteIcon, WalletClient
         row.className = "transition-100 group flex w-full items-center justify-between gap-4 rounded-xl bg-zinc-900 px-4 py-4 text-zinc-300";
         const siteIcon = createComponent(SiteIcon, { class: "my--1 size-7 flex-none", domain });
         return renderView(row, () => html`
-          ${legacyView(siteIcon)}<div class="truncate font-medium">${domain}</div><div class="flex-1"></div>
+          ${resolveView(siteIcon)}<div class="truncate font-medium">${domain}</div><div class="flex-1"></div>
           <button class="transition-100 m--2 cursor-pointer rounded-full p-2 text-zinc-500 hover:bg-red-300/10 hover:text-red-500"
             aria-label=${`Revoke access for ${domain}`} @click=${() => revoke(domain)}><div class="i-tabler:x size-5"></div></button>
         `);

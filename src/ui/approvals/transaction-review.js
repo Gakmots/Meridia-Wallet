@@ -1,8 +1,7 @@
 import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { For, createComponent, createMemo, untrack } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { hostnameFromOrigin } from "./connection-approval.js";
 
 const WARNING_CLASS = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800";
@@ -40,18 +39,18 @@ export function createTransactionReview({
     const amountColor = change.amount < 0 ? "text-red-400" : change.amount > 0 ? "text-green-400" : "";
     return () => html`
       <div class="flex items-center gap-3 py-0.5">
-        ${legacyView(icon)}
+        ${resolveView(icon)}
         ${change.name ? html`
           <div class="flex min-w-0 flex-col gap-0.5">
             <div class="truncate leading-none font-semibold">${change.name}</div>
-            ${legacyView(address)}
+            ${resolveView(address)}
           </div>` : html`<div class="min-w-0 truncate font-semibold">${change.symbol}</div>`}
         ${risk() ? html`<span class="shrink-0 rounded bg-yellow-900/15 px-1 py-0.5 text-xs leading-none ${risk() === "MALICIOUS"
           ? "text-red-400" : "text-yellow-400"}" title=${risk() === "MALICIOUS" ? "Flagged as malicious" : "Token risk warning"}>Flagged</span>` : nothing}
         <div class="flex-1"></div>
         <div class="flex flex-col items-end gap-0.5">
-          <div class="leading-none font-medium ${amountColor}">${legacyView(amount)}</div>
-          <div class="text-sm leading-none text-zinc-400">${legacyView(value)}</div>
+          <div class="leading-none font-medium ${amountColor}">${resolveView(amount)}</div>
+          <div class="text-sm leading-none text-zinc-400">${resolveView(value)}</div>
         </div>
       </div>
     `;
@@ -93,14 +92,14 @@ export function createTransactionReview({
               <div>
                 <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                   <span>Transaction ${transaction.index + 1}</span>
-                  ${legacyView(net)}
+                  ${resolveView(net)}
                 </div>
-                ${legacyView(changes)}
+                ${resolveView(changes)}
               </div>
             `;
           },
         });
-        return renderView(list, () => legacyView(rows));
+        return renderView(list, () => resolveView(rows));
       },
     });
   }
@@ -202,7 +201,7 @@ export function createTransactionReview({
       if (isReverted && !rfqBalanceChanges()) {
         return html`<div class=${FAILURE_CLASS}>Simulation failed. This transaction will likely fail even if submitted on-chain.</div>`;
       }
-      if (balanceChanges()) return legacyView(totalRows);
+      if (balanceChanges()) return resolveView(totalRows);
       if (hasTransactionChanges()) {
         return html`<div class=${WARNING_CLASS}>These transactions cancel each other out in total. Check each one below.</div>`;
       }
@@ -216,7 +215,7 @@ export function createTransactionReview({
         </div>`;
       const amounts = networkFee();
       return amounts
-        ? html`<div class="flex flex-col items-end">${legacyView(amounts)}</div>`
+        ? html`<div class="flex flex-col items-end">${resolveView(amounts)}</div>`
         : html`<div class="font-medium text-zinc-500">–</div>`;
     }
 
@@ -237,11 +236,11 @@ export function createTransactionReview({
           <div class=${WARNING_CLASS}>
             Signs ${transactionCount} transactions. Ensure you trust the dapp at <span class="font-semibold">${host()}</span> as it may not submit all transactions.
           </div>` : nothing}
-        ${legacyView(individualChanges())}
+        ${resolveView(individualChanges())}
         <div class="divide-y divide-zinc-800 rounded-xl bg-zinc-900">
           <div class="flex h-13 items-center justify-between px-4">
             <div class="text-zinc-400">Signer</div>
-            <div class="font-medium">${legacyView(signer)}</div>
+            <div class="font-medium">${resolveView(signer)}</div>
           </div>
           <div class="flex h-13 items-center justify-between px-4">
             <div class="text-zinc-400">Network Fee</div>

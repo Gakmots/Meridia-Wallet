@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, on } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { errorStyle, readOnlyWarning, recipientAddressWarning, warningStyle } from "./send-warnings.js";
@@ -80,7 +79,7 @@ export function createSendCollectibleScreen({
           @click=${() => asset.refetch()}>Retry</button></div>`;
       if (!recipient() || domainQuery.isLoading) return nothing;
       if (selectedAccount()?.type === "readonly") return html`<div class=${warningStyle}>${readOnlyWarning}</div>`;
-      if (hardwareMode()) return legacyView(hardwareWarning());
+      if (hardwareMode()) return resolveView(hardwareWarning());
       if (!validRecipient()) return nothing;
       const text = recipientAddressWarning(selectedAccount()?.address, recipientAddress(), isOnCurve);
       return text ? html`<div class=${warningStyle}>${text}</div>` : nothing;
@@ -90,11 +89,11 @@ export function createSendCollectibleScreen({
     page.className = "flex flex-1 flex-col space-y-4 p-4";
     return renderView(page, () => html`${header}
       <div class="rounded-xl bg-zinc-900 p-4"><div class="flex items-start gap-4">
-        ${legacyView(preview)}
+        ${resolveView(preview)}
         <div class="min-w-0 flex-1"><div class="line-clamp-2 text-base leading-5 font-semibold break-words">${name() || "NFT"}</div>
-          <div class="text-sm text-zinc-400">${legacyView(address)}</div></div></div></div>
-      ${legacyView(field)}<div class="flex-1"></div>
-      ${warning()}${legacyView(notices)}
+          <div class="text-sm text-zinc-400">${resolveView(address)}</div></div></div></div>
+      ${resolveView(field)}<div class="flex-1"></div>
+      ${warning()}${resolveView(notices)}
       ${executeError() ? html`<div class=${errorStyle}>${executeError()}</div>` : nothing}
       ${buttons}`);
   }

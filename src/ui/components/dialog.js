@@ -1,12 +1,17 @@
 import { insert } from "../runtime/dom-slots.js";
-import { createComponent, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, onCleanup, Show } from "../runtime/solid-reactivity.js";
 
 // Mount only while open so closing also releases sensitive form data and reactive effects.
 export function walletDialog({ when, title, body, close, footer }) {
   return createComponent(Show, {
     get when() { return when(); },
     children: current => {
+      const opener = document.activeElement;
       const dialog = document.createElement("wa-dialog");
+      // Solid unmounts the dialog before its asynchronous close animation finishes.
+      onCleanup(() => queueMicrotask(() => {
+        if (opener?.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true });
+      }));
       const label = document.createElement("span");
       label.slot = "label";
       insert(label, () => title(current()));

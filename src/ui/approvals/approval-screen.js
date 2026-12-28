@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createResource, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 export function createApprovalScreen({
   title, className = "flex flex-1 flex-col space-y-4 p-4", useRequestId, loadPendingRequest, initialView, views,
@@ -19,7 +18,7 @@ export function createApprovalScreen({
     const panel = document.createElement("div");
     panel.className = className;
     const header = createComponent(Header, { title });
-    return renderView(panel, () => html`${legacyView(header)}${legacyView(displayedView())}`);
+    return renderView(panel, () => html`${resolveView(header)}${resolveView(displayedView())}`);
   }
 
   return function ApprovalScreen() {

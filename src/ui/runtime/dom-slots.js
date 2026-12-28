@@ -1,12 +1,12 @@
 import { nothing, render, repeat } from "../vendor/lit-html.js";
 import { createRenderEffect } from "./solid-reactivity.js";
-import { legacyView } from "./legacy-view.js";
+import { resolveView } from "./render-view.js";
 
 function slotContent(value) {
   if (!Array.isArray(value)) return value ?? nothing;
 
   const values = value.flat(Infinity).filter(item => item != null);
-  // Reuse recovered list items by node identity instead of rebuilding them.
+  // Reuse list items by node identity instead of rebuilding them.
   return repeat(values, (item, index) => item?.nodeType ? item : index, item => item);
 }
 
@@ -22,7 +22,7 @@ function insertStatic(parent, value, marker) {
 }
 
 // A null marker appends a slot. A node marker puts it before a static sibling.
-// Without a marker the recovered view uses the whole element for text content.
+// Without a marker the slot uses the whole element for text content.
 export function insert(parent, content, marker) {
   if (typeof content !== "function" && !Array.isArray(content)) {
     insertStatic(parent, content, marker);
@@ -31,7 +31,7 @@ export function insert(parent, content, marker) {
 
   let end;
   createRenderEffect(() => {
-    const value = legacyView(content);
+    const value = resolveView(content);
     if (!end) {
       end = parent.ownerDocument.createComment("");
       if (marker === undefined && !value?.nodeType && !Array.isArray(value)) parent.replaceChildren(end);

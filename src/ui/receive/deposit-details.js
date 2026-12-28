@@ -1,8 +1,7 @@
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, For, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 function icon(className, label) {
   const node = document.createElement("div");
@@ -43,7 +42,7 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
         return [
           TokenIcon({ src: props.token.iconUrl ?? undefined, class: "size-4.5", get fallback() { return tokenFallback(); } }),
           label,
-          renderView(address, () => legacyView(shortAddress)),
+          renderView(address, () => resolveView(shortAddress)),
           renderView(selected, () => props.selected ? html`<div class="i-tabler:check text-primary-200 size-full"></div>` : nothing),
         ];
       },
@@ -64,7 +63,7 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
         const display = document.createElement("div");
         display.className = "flex items-center gap-1.5 font-medium text-zinc-50";
         const label = tokenLabel(props);
-        return renderView(display, () => html`${legacyView(label)}${props.tokensLoading
+        return renderView(display, () => html`${resolveView(label)}${props.tokensLoading
           ? html`<wa-spinner label="Loading" class="size-4 shrink-0  text-zinc-400"></wa-spinner>` : nothing}`);
       },
       get children() {
@@ -137,7 +136,7 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
       });
     }
     const feeInfo = tooltip(() =>
-      html`${fee()?.stableBps / 100}% for stablecoins, ${fee()?.otherBps / 100}% for other tokens, min ${legacyView(minimumFee)}. Gas and swap cost extra.`,
+      html`${fee()?.stableBps / 100}% for stablecoins, ${fee()?.otherBps / 100}% for other tokens, min ${resolveView(minimumFee)}. Gas and swap cost extra.`,
     );
     const minimumFee = baseFee();
     const displayFee = baseFee();
@@ -161,26 +160,26 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
           <div class="w-full divide-y divide-zinc-800 rounded-xl bg-zinc-900 text-sm ring-1 ring-zinc-700 ${degraded() ? "mt-2" : "mt-4"}">
             <div class="transition-100 flex h-11 cursor-pointer items-center justify-between rounded-t-xl px-4 hover:bg-zinc-800" @click=${props.onCopy}>
               <span class="text-zinc-400">Deposit Address</span>
-              <div class="flex items-center gap-1.5">${legacyView(shortAddress)}<div class="size-4 flex-none text-zinc-400 ${copyIcon}"></div></div>
+              <div class="flex items-center gap-1.5">${resolveView(shortAddress)}<div class="size-4 flex-none text-zinc-400 ${copyIcon}"></div></div>
             </div>
             <div class="flex h-11 items-center justify-between px-4">
-              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Accepted Tokens</span>${legacyView(tokenInfo)}</div>
-              <div class="flex items-center gap-1.5">${legacyView(incompleteInfo())}${legacyView(chooser)}</div>
+              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Accepted Tokens</span>${resolveView(tokenInfo)}</div>
+              <div class="flex items-center gap-1.5">${resolveView(incompleteInfo())}${resolveView(chooser)}</div>
             </div>
             <div class="flex h-11 items-center justify-between px-4">
-              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Minimum Deposit</span>${legacyView(minimumInfo)}</div>
+              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Minimum Deposit</span>${resolveView(minimumInfo)}</div>
               ${props.chain?.minDeposit ? html`<span class="font-medium">$${props.chain.minDeposit}</span>`
                 : html`<span class="text-zinc-400">Unavailable</span>`}
             </div>
             ${Number.isFinite(props.token?.slippageBps) ? html`
               <div class="flex h-11 items-center justify-between px-4">
-                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Max Slippage</span>${legacyView(slippageInfo)}</div>
+                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Max Slippage</span>${resolveView(slippageInfo)}</div>
                 <span class="font-medium">${props.token.slippageBps / 100}%</span>
               </div>` : nothing}
             ${fee()?.model === "maxBaseBps" ? html`
               <div class="flex h-11 items-center justify-between px-4">
-                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Fees</span>${legacyView(feeInfo)}</div>
-                <span class="font-medium">From ${legacyView(displayFee)}</span>
+                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Fees</span>${resolveView(feeInfo)}</div>
+                <span class="font-medium">From ${resolveView(displayFee)}</span>
               </div>` : nothing}
           </div>`}`;
     });

@@ -105,7 +105,9 @@ async function loadModule(entry, context) {
     }
     return modules.get(url.href);
   }
-  const main = await load(new URL(entry, root));
+  const main = Array.isArray(entry)
+    ? new vm.SourceTextModule(entry.map(path => `export * from "${path}";`).join("\n"), { context, identifier: root.href })
+    : await load(new URL(entry, root));
   await main.link((specifier, parent) => load(new URL(specifier, parent.identifier)));
   await main.evaluate();
   return main.namespace;
@@ -625,8 +627,8 @@ test("Jupiter analytics opens a Preferences page and saves only an explicit choi
     return [...(preferences?.querySelectorAll("button, wa-button") ?? [])]
       .find(button => button.textContent.replace(/\s+/g, " ").trim() === `${title} ${status}`);
   });
-  const waitForChoice = (label, selected) => waitFor(() => [...doc.querySelectorAll('button[aria-pressed]')]
-    .find(button => button.textContent === label && button.getAttribute("aria-pressed") === String(selected) && !button.disabled));
+  const waitForChoice = (label, selected) => waitFor(() => [...doc.querySelectorAll('wa-button[aria-pressed]')]
+    .find(button => button.textContent.trim() === label && button.getAttribute("aria-pressed") === String(selected) && !button.disabled));
 
   (await waitForRow("Disabled")).click();
   const enable = await waitForChoice("Enable", false);
@@ -968,7 +970,9 @@ test("recovered insertions preserve ordered slots and keyed DOM nodes", async t 
   const dom = new JSDOM("<main></main>", { runScripts: "outside-only", pretendToBeVisual: true });
   t.after(() => dom.window.close());
   const context = assignGlobals(dom, transport({}));
-  const { createRoot, createSignal, insert } = await loadModule("src/ui/extension-messenger.js", context);
+  const { createRoot, createSignal, insert } = await loadModule([
+    "src/ui/runtime/solid-reactivity.js", "src/ui/runtime/dom-slots.js",
+  ], context);
   const { document } = dom.window;
   const main = document.querySelector("main");
   const marker = document.createTextNode("after");
@@ -1024,10 +1028,10 @@ test("the auto-lock and Phantom settings send the same scoped updates", async t 
     }
     return fallback(request);
   });
-  await waitFor(() => button("10 minutes")?.classList.contains("ring-primary-200"));
+  await waitFor(() => button("10 minutes")?.getAttribute("aria-pressed") === "true");
   button("30 minutes").click();
-  await waitFor(() => button("30 minutes")?.classList.contains("ring-primary-200"));
-  assert.equal(button("10 minutes").classList.contains("ring-primary-200"), false);
+  await waitFor(() => button("30 minutes")?.getAttribute("aria-pressed") === "true");
+  assert.equal(button("10 minutes").getAttribute("aria-pressed"), "false");
 
   window.location.hash = "#/settings/phantom-compat";
   await waitFor(() => button("Disable")?.getAttribute("aria-pressed") === "true");
@@ -1598,9 +1602,8 @@ test("rent reclaim reviews selected accounts, signs and shows the execution resu
       return tradeFixtureResponse(url);
     };
   });
-  const row = await waitFor(() => [...main.querySelectorAll("button, wa-button")].find(
-    element => element.classList.contains("text-left") && element.textContent.includes("USDC")
-  ));
+  const row = await waitFor(() => main.querySelector('.reclaim-row wa-checkbox[aria-label="USDC"]')?.closest(".reclaim-row"));
+  assert.match(row.textContent, /USDC/);
   const review = button("Review");
   assert.ok(review);
   if (review.disabled) row.click();

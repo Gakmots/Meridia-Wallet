@@ -1,18 +1,14 @@
+import { setupCard } from "./setup-card.js";
 import { html } from "../vendor/lit-html.js";
 import { batch, createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { resolveView } from "../runtime/render-view.js";
 
 const textareaClass = "focus:ring-primary-200 transition-100 min-h-48 w-full resize-none rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none";
-const enabledButton = "cursor-pointer bg-primary-200 active:bg-primary-200/80 text-zinc-950";
-const disabledButton = "cursor-not-allowed bg-zinc-700 text-zinc-300";
 const keyInput = "textarea-input";
 
 function importPage(Heading, title, previousStep, view) {
-  const panel = document.createElement("div");
-  panel.className = "w-full space-y-3 rounded-xl bg-zinc-900 p-6";
   const heading = Heading({ title, previousStep });
-  return renderView(panel, () => view(legacyView(heading)));
+  return setupCard(() => view(resolveView(heading)));
 }
 
 export function createAccountImportScreens({
@@ -77,13 +73,13 @@ export function createAccountImportScreens({
       const disabled = query.isLoading || query.isError;
       const status = query.isLoading ? html`<wa-spinner label="Loading" class="size-5"></wa-spinner>`
         : query.isError ? html`<span>Invalid Domain</span>`
-          : result() ? html`<div class="flex gap-1">Watch ${legacyView(result())}</div>` : "Next";
+          : result() ? html`<div class="flex gap-1">Watch ${resolveView(result())}</div>` : "Next";
       return html`${heading}
         <p class="leading-tight text-zinc-400">Enter a valid Solana address or domain (.sns, .skr) to watch:</p>
         <form @submit=${submit}>
           <textarea class=${textareaClass} placeholder="Enter an address or domain (.sns, .skr)"
             .value=${input()} @input=${event => setInput(event.currentTarget.value)}></textarea>
-          <button class="transition-100 mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold ${disabled ? disabledButton : enabledButton}"
+          <button type="submit" class="wa-brand mt-3 w-full"
             ?disabled=${disabled}>${status}</button>
         </form>`;
     });

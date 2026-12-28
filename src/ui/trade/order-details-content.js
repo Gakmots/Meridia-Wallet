@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, For, on } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { canCancelOrder, createOrderAmount, formatOrderDuration, formatOrderTimestamp, isTrailingOrder, orderFill, orderStatus, trailingWatermark } from "./order-presentation.js";
 import { createPriceOrderEditor } from "./order-edit.js";
 import { formatSlippage } from "./limit-order-controls.js";
@@ -9,7 +8,7 @@ import { orderActions } from "./order-list.js";
 
 function row(label, value) {
   return html`<div class="flex items-start justify-between gap-3 text-sm"><div class="flex-none text-zinc-500">${label}</div>
-    <div class="min-w-0 truncate text-right text-zinc-100">${legacyView(value)}</div></div>`;
+    <div class="min-w-0 truncate text-right text-zinc-100">${resolveView(value)}</div></div>`;
 }
 
 function priceRows({ order, trigger, tp, sl, watermark }) {
@@ -76,7 +75,7 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
         item.className = "flex items-center justify-between gap-2 text-xs";
         return renderView(item, () => html`<div class="text-zinc-300 capitalize">${event.type}</div>
           ${event.txSignature ? html`<a target="_blank" rel="noopener noreferrer" class="text-primary-200 group flex items-center gap-1"
-            href=${selectedExplorer().links({ type: "tx", value: event.txSignature })}>${legacyView(tx)}<div class="i-tabler:external-link size-3"></div></a>`
+            href=${selectedExplorer().links({ type: "tx", value: event.txSignature })}>${resolveView(tx)}<div class="i-tabler:external-link size-3"></div></a>`
             : html`<span class="text-zinc-500">${event.timestamp ? formatOrderTimestamp(event.timestamp) : "—"}</span>`}`);
       },
     });
@@ -87,7 +86,7 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
       const edit = editing();
       const label = recurring ? "DCA" : isTrailingOrder(order) ? "Trailing Stop Loss"
         : order.orderType === "single" ? "Limit" : order.orderType.toUpperCase();
-      const tokenAmount = (value, display) => value === null ? "—" : html`${legacyView(display)} ${symbol()}`;
+      const tokenAmount = (value, display) => value === null ? "—" : html`${resolveView(display)} ${symbol()}`;
       const parsedNextFill = Date.parse(order.nextFillAt);
       const parsedCreated = Date.parse(order.createdAt);
       return html`<div class="flex-1 space-y-4 overflow-y-auto px-1">
@@ -104,14 +103,14 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
           ] : [
             edit ? edit.fields : priceRows({ order, trigger, tp, sl, watermark }),
             row("Filled", html`<div class="text-right"><div>${Math.round(orderFill(order) * 100)}%</div>
-              ${remaining() !== null && deposit() !== null ? html`<div class="truncate text-xs text-zinc-500">${legacyView(filled)} / ${legacyView(deposited)} ${symbol()}</div>` : nothing}</div>`),
+              ${remaining() !== null && deposit() !== null ? html`<div class="truncate text-xs text-zinc-500">${resolveView(filled)} / ${resolveView(deposited)} ${symbol()}</div>` : nothing}</div>`),
             row("Created", formatOrderTimestamp(order.createdAt)), row("Expires", formatOrderTimestamp(order.expiresAt)),
           ]}
           ${row("Order ID", id)}
         </div>
         ${!recurring && order.events.length ? html`<div class="border-t border-zinc-800 pt-2">
           <div class="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">Transactions (${order.events.length})</div>
-          <ul class="space-y-2">${legacyView(events())}</ul></div>` : nothing}
+          <ul class="space-y-2">${resolveView(events())}</ul></div>` : nothing}
       </div>
       ${edit ? edit.actions : recurring ? cancelButton(props, state(), true) : html`<div class="flex gap-2">
         ${canCancelOrder(state(), false) ? html`<wa-button

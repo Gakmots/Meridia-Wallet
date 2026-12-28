@@ -1,23 +1,25 @@
+import { html } from "../vendor/lit-html.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
+import { createComponent, Show } from "../runtime/solid-reactivity.js";
 import { QrCode } from "../components/qr-code.js";
-import { insert, template } from "../runtime/wallet-dom.js";
-import { Show, createComponent } from "../runtime/solid-reactivity.js";
-
-const qrFrame = template('<div class="flex items-center justify-center"><div class="flex size-64 items-center justify-center rounded-2xl bg-zinc-800"></div></div>');
-const spinner = template('<wa-spinner label="Loading" class="size-12  text-zinc-300"></wa-spinner>');
-const directions = template('<div class="mt-4 text-center leading-tight text-zinc-400"><p>On Jupiter Mobile, tap on</p><p><span class="font-medium text-zinc-300">Your Wallet</span> ➙ <span class="font-medium text-zinc-300">Settings</span> ➙ <span class="font-medium text-zinc-300">Jupiter Sync</span></p><p>and select <span class="font-medium text-zinc-300"></span></p></div>');
 
 export function SyncQr({ readPayload, direction }) {
-  const frame = qrFrame();
-  insert(frame.firstElementChild, createComponent(Show, {
+  const qr = createComponent(Show, {
     get when() { return readPayload(); },
-    get fallback() { return spinner(); },
     children: payload => createComponent(QrCode, {
       class: "size-full rounded-2xl bg-zinc-50 fill-zinc-950 p-4",
       get payload() { return payload(); },
       ecc: "low",
     }),
-  }));
-  const instructions = directions();
-  instructions.lastElementChild.lastElementChild.textContent = direction;
-  return [frame, instructions];
+  });
+  return renderView(document.createElement("div"), () => html`
+    <div class="flex items-center justify-center">
+      <div class="flex size-64 items-center justify-center rounded-2xl bg-zinc-800">
+        ${readPayload() ? resolveView(qr) : html`<wa-spinner label="Loading"></wa-spinner>`}
+      </div>
+    </div>
+    <div class="mt-4 text-center leading-tight text-zinc-400">
+      <p>On Jupiter Mobile, tap on</p><p>Your Wallet ➙ Settings ➙ Jupiter Sync</p>
+      <p>and select <span class="font-medium text-zinc-300">${direction}</span></p>
+    </div>`);
 }

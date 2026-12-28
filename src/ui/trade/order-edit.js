@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { bracketIssue, formatPriceInput, maximumTrailingPct, minimumTrailingPct, parsePositivePrice, parseTrailingPct } from "./limit-order-options.js";
 import { isTrailingOrder } from "./order-presentation.js";
 import { tradeErrorMessage } from "./trade-errors.js";
@@ -98,7 +97,7 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
         return renderView(fieldNode, () => html`
           <div class="flex items-center justify-between text-xs"><span class="text-zinc-500">${field.label}</span>
             <span class="text-zinc-500">Current: ${field.trailing ? `${formatPriceInput(order.trailingBps / 100)}%` : `$${formatPriceInput(order[field.price])}`}</span></div>
-          ${field.trailing ? html`<div class="flex items-center rounded bg-zinc-800 px-3 py-2"><span class="text-sm text-zinc-500">%</span>${legacyView(input)}</div>` : legacyView(input)}
+          ${field.trailing ? html`<div class="flex items-center rounded bg-zinc-800 px-3 py-2"><span class="text-sm text-zinc-500">%</span>${resolveView(input)}</div>` : resolveView(input)}
           ${field.trailing && draft()[field.price].trim() && parseTrailingPct(draft()[field.price]) === null
             ? html`<div class="text-xs text-yellow-400">Must be between ${minimumTrailingPct}% and ${maximumTrailingPct}%.</div>` : nothing}
           <div class="flex items-center justify-between gap-2"><span class="text-xs text-zinc-500">${field.slippageLabel}</span>
@@ -109,7 +108,7 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
     });
     const fieldsView = document.createElement("div");
     fieldsView.className = "space-y-3 py-1";
-    renderView(fieldsView, () => legacyView(editors()));
+    renderView(fieldsView, () => resolveView(editors()));
     const actions = document.createElement("div");
     actions.className = "contents";
     renderView(actions, () => html`

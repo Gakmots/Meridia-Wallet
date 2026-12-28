@@ -3,7 +3,7 @@ import { TrezorIcon } from "../accounts/account-type-badge.js";
 import { NumberInput } from "../components/number-input.js";
 import { ScrollArea } from "../components/scroll-area.js";
 import { Avatar } from "../components/wallet-avatar.js";
-import { isFirefox } from "../extension-messenger.js";
+import { isFirefox } from "../../shared/browser-environment.js";
 import { KeystoneIcon, LedgerIcon } from "../hardware/device-icons.js";
 import { PageHeader } from "../router/wallet-header.js";
 import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";

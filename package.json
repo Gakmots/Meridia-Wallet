@@ -1,9 +1,12 @@
 {
   "name": "meridia-wallet-reconstruction",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "private": true,
   "type": "module",
   "scripts": {
+    "package": "node scripts/package.mjs",
+    "test:release": "node scripts/test-release.mjs",
+    "test:browser": "node --test tests/browser/*.test.js",
     "build": "node scripts/build.mjs",
     "check:build": "node scripts/build.mjs --check",
     "generate:icons": "node scripts/build.mjs",
@@ -19,8 +22,10 @@
     "@unocss/preset-icons": "66.5.10",
     "@unocss/preset-wind4": "66.5.10",
     "esbuild": "0.25.11",
+    "fflate": "0.8.4",
     "jsdom": "26.1.0",
     "lightningcss": "1.30.2",
+    "playwright-core": "1.66.0",
     "postcss": "8.5.6"
   },
   "dependencies": {
@@ -57,7 +62,6 @@
     "async-mutex": "0.5.0",
     "buffer": "6.0.3",
     "clsx": "2.1.1",
-    "eventemitter3": "5.0.1",
     "events": "3.3.0",
     "ky": "1.8.2",
     "lightweight-charts": "5.2.1",

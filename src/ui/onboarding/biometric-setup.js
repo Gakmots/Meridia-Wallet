@@ -1,6 +1,8 @@
 import { Encoding } from "../runtime/codecs.js";
-import { createComponent, createMemo, createRenderEffect, createSignal, onCleanup } from "../runtime/solid-reactivity.js";
-import { delegateEvents, insert, template } from "../runtime/wallet-dom.js";
+import { createComponent, createMemo, createSignal, onCleanup } from "../runtime/solid-reactivity.js";
+import { html } from "../vendor/lit-html.js";
+import { setupCard } from "./setup-card.js";
+import { resolveView } from "../runtime/render-view.js";
 import { useModal, useSettings, WalletClient, walletViewMode } from "../runtime/wallet-environment.js";
 import { WalletViewMode } from "../runtime/wallet-view-client.js";
 import { renderSettingsToggle } from "../settings-toggle.js";
@@ -30,7 +32,6 @@ export async function registerBiometrics(request, onStatus) {
 
 export const SettingsToggle = props => renderSettingsToggle(props, mergeClasses);
 
-const biometricsCard = template('<div class="w-full space-y-3 rounded-xl bg-zinc-900 p-6"><p class="leading-5 text-zinc-400">Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.</p><button class="wa-brand w-full">Continue</button></div>');
 
 export function JupiterSyncBiometrics() {
   const { setStep, syncPassword, setSyncPassword } = useOnboarding();
@@ -65,21 +66,19 @@ export function JupiterSyncBiometrics() {
     continueSetup();
   }
 
-  delegateEvents(["click"]);
-  const card = biometricsCard();
-  const [instructions, button] = card.children;
-  insert(card, createComponent(OnboardingHeading, { title: "Wallets Saved" }), instructions);
-  insert(card, createComponent(SettingsToggle, {
+  const header = createComponent(OnboardingHeading, { title: "Wallets Saved" });
+  const toggle = createComponent(SettingsToggle, {
     get checked() { return status() !== null; },
     get disabled() { return status() !== null; },
     onChange(enabled) { if (enabled) setupBiometrics(); },
     cardClass: "bg-zinc-800",
     title: "Biometric Unlock",
     get description() { return description(); },
-  }), button);
-  button.$$click = continueSetup;
-  createRenderEffect(() => { button.disabled = status() !== null; });
-  return card;
+  });
+  return setupCard(() => html`${resolveView(header)}
+    <p class="leading-5 text-zinc-400">Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.</p>
+    ${resolveView(toggle)}
+    <wa-button variant="brand" class="w-full" @click=${continueSetup} ?disabled=${status() !== null}>Continue</wa-button>`);
 }
 
 export function useWalletLabelBiometrics() {

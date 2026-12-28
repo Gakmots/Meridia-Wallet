@@ -49,7 +49,7 @@ function copyErrorTree(source, { serialize, ancestors = [], target }) {
     const value = source[name];
     if (value == null) continue;
     Object.defineProperty(target, name, {
-      value: isErrorLike(value) ? copyValue(value) : value,
+      value: copyValue(value),
       enumerable: serialize || name === "code",
       configurable: true,
       writable: true,

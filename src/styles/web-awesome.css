@@ -69,13 +69,32 @@ wa-skeleton { --color: var(--wa-color-surface-raised); }
 wa-card { --spacing: 1rem; }
 wa-card.asset-card { display: block; background: var(--wa-color-surface-raised); }
 wa-card.asset-card::part(body) { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
-wa-card.setting-card { width: 100%; --spacing: .875rem; }
+wa-card.setting-card { width: 100%; --spacing: .875rem; background: var(--wa-color-surface-raised); }
 wa-card.setting-card::part(body) { display: flex; flex-direction: row; align-items: center; gap: .75rem; }
 wa-button.settings-row { display: block; width: 100%; }
-wa-button.settings-row::part(button) { min-height: 3.5rem; height: auto; }
+wa-button.settings-row::part(button) { min-height: 3.5rem; height: auto; padding-block: .75rem; }
 wa-button.settings-row::part(label) { flex: 1; text-align: left; justify-content: start; gap: 1rem; }
 
 :where(button, input, select, textarea, a):focus-visible {
   outline: 2px solid var(--wa-color-focus);
   outline-offset: 2px;
 }
+
+select.session-duration { width: auto; max-width: 48%; flex: none; }
+@media (max-width: 22rem) {
+  .order-selector { gap: .25rem; padding-inline: .5rem; }
+  .order-selector .order-icon { display: none; }
+}
+
+.reclaim-list { position: relative; }
+.reclaim-list > wa-checkbox { position: absolute; left: 1rem; top: 1.25rem; z-index: 1; }
+.reclaim-list > wa-details::part(header) { padding-left: 3.5rem; }
+.reclaim-address { width: fit-content; }
+
+.wallet-search { box-shadow: 0 0 0 1px var(--wa-color-surface-border); }
+.wallet-search:focus-within { box-shadow: 0 0 0 2px var(--wa-color-focus); }
+.wallet-search input:focus-visible { outline: none; }
+.wallet-search input::-webkit-search-cancel-button { appearance: none; }
+
+wa-card.setup-card { width: 100%; background: var(--wa-color-surface-raised); --spacing: 1.5rem; }
+wa-card.setup-card::part(body) { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }

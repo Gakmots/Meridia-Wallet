@@ -1,6 +1,6 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
+import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { analyticsTitle, lockOptions, renderSettingsPage } from "./settings-layout.js";
 
@@ -62,7 +62,7 @@ export function createSettingsHome({
           },
           {
             title: "Block Explorer", icon: "i-tabler:blocks", activate: go(WalletRoute.SETTINGS_BLOCK_EXPLORER),
-            status: html`<div class="flex items-center gap-1">${legacyView(explorerIcon())}<div>${selectedExplorer().name}</div></div>`,
+            status: html`<div class="flex items-center gap-1">${resolveView(explorerIcon())}<div>${selectedExplorer().name}</div></div>`,
           },
           {
             title: "Connect as Phantom", icon: "i-tabler:ghost-3", activate: go(WalletRoute.SETTINGS_PHANTOM_COMPAT),

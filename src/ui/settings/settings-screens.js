@@ -1,5 +1,5 @@
 import { html } from "../vendor/lit-html.js";
-import { legacyView } from "../runtime/legacy-view.js";
+import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { renderSettingsPage } from "./settings-layout.js";
 import { createAutoEarnSettings } from "./auto-earn-settings.js";
@@ -26,7 +26,7 @@ export function createWalletSettings(dependencies) {
     });
     return renderSettingsPage(PageHeader, "Auto Approve", header => html`${header}
       ${settings.biometricSigning ? html`<p class="leading-5 text-yellow-400">Auto Approve is paused while Verify Every Signature is enabled.</p>` : ""}
-      ${legacyView(panel)}`);
+      ${resolveView(panel)}`);
   }
 
   return {

@@ -1,3 +1,4 @@
+import { setupCard } from "./setup-card.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 
@@ -8,8 +9,6 @@ export function renderWalletLabel({
   form, heading, labelInput, enterPassword, confirmPassword, hidePasswords,
   confirmation, biometricToggle, busy, saving, submit,
 }) {
-  const panel = document.createElement("div");
-  panel.className = "w-full space-y-3 rounded-xl bg-zinc-900 p-6";
   form.className = "space-y-3 rounded bg-zinc-900";
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -39,7 +38,7 @@ export function renderWalletLabel({
     `;
   });
 
-  return renderView(panel, () => html`
+  return setupCard(() => html`
     ${heading}
     <p class="leading-tight text-zinc-400">${hidePasswords()
       ? "Enter a short label for your wallet."

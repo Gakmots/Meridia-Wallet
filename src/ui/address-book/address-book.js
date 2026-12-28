@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { contactEditorRoute, createContactRow } from "./contact-row.js";
 
 const tabs = [
@@ -75,7 +74,7 @@ export function createAddressBook(dependencies) {
     page.className = "bg-zinc-950";
     return renderView(page, () => {
       const tab = tabs.find(option => option.value === activeTab());
-      const sortedList = legacyView(list());
+      const sortedList = resolveView(list());
       return html`
         <div class="space-y-4 p-4">${header}</div>
         <div class="mx-0.1 mt--2 sticky top-0 z-10 flex h-12 items-center border-b border-zinc-800 bg-zinc-950">

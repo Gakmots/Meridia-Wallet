@@ -8,7 +8,8 @@ import { walletEvents } from "../../shared/wallet-metrics.js";
 import { createWalletTelemetry } from "../../shared/wallet-telemetry.js";
 import { createAddressScreening } from "../accounts/address-screening.js";
 import { createBlockExplorerProvider } from "../accounts/block-explorers.js";
-import { createComponent, createContext, Encoding, useContext, WebAuthnPrf } from "../extension-messenger.js";
+import { Encoding } from "./codecs.js";
+import { WebAuthnPrf } from "../webauthn-prf.js";
 import { createBackNavigation, createTickerIntentReader } from "../router/session-navigation.js";
 import { createChangelogPrompt } from "../settings/changelog-prompt.js";
 import { createBrandMark } from "../shell.js";
@@ -19,16 +20,6 @@ import { createWalletSession, walletStates } from "./wallet-session.js";
 import { createWalletSettingsState } from "./wallet-settings-state.js";
 import { createWalletViewClient, WalletViewMode } from "./wallet-view-client.js";
 import { createAutoLockActivityProvider, createSearchSettings, createWalletMetrics } from "./wallet-view-providers.js";
-
-function createContextProvider(t, e) {
-  const n = createContext(e);
-  return [r => createComponent(n.Provider, {
-    value: t(r),
-    get children() {
-      return r.children;
-    }
-  }), () => useContext(n)];
-}
 
 const activeBrowser = globalThis.browser?.runtime?.id ? globalThis.browser : globalThis.chrome;
 
@@ -43,13 +34,13 @@ const createWalletMetricsReporter = walletTelemetry.createReporter;
 const {
   mode: walletViewMode, expanded: isExpandedWallet, walletClient: WalletClient,
   isExtensionUrl, AddressFlaggedError, signingPassphraseSheet,
-} = createWalletViewClient({ browserApi: browserApi, isSolanaAddress });
+} = createWalletViewClient({ browserApi, isSolanaAddress });
 
 const [MetricsProvider, useMetrics, FeatureError] = createWalletMetrics({
   createReporter: createWalletMetricsReporter,
   walletClient: WalletClient,
   viewMode: walletViewMode,
-  useLocation: useLocation,
+  useLocation,
   events: { open: walletEventTypes.POPUP_OPENED, page: walletEventTypes.PAGE_VIEW },
 });
 
@@ -77,7 +68,7 @@ const [ModalProvider, useModal] = createWalletModal();
 
 const [SearchSettingsProvider, useSearchSettings] = createSearchSettings(WalletClient);
 
-const [ToastProvider, useToast] = createWalletToast({ useLocation: useLocation });
+const [ToastProvider, useToast] = createWalletToast({ useLocation });
 
 const useBack = createBackNavigation({
   useNavigate, isSidePanel: () => walletViewMode === WalletViewMode.SIDE_PANEL,
@@ -85,7 +76,7 @@ const useBack = createBackNavigation({
 
 const [WalletSessionProvider, useWallet] = createWalletSession({
   client: WalletClient,
-  useBack: useBack, useLocation: useLocation, useNavigate, useSearchParams,
+  useBack, useLocation, useNavigate, useSearchParams,
   useSettings: () => useSettings(), useSearchSettings: () => useSearchSettings(), useMetrics: () => useMetrics(),
   viewMode: () => ({
     context: walletViewMode,
@@ -109,4 +100,11 @@ const ChangelogPrompt = createChangelogPrompt({
 
 const BrandMark = createBrandMark;
 
-export { AddressFlaggedError, AutoLockActivityProvider, BlockExplorerProvider, BrandMark, ChangelogPrompt, FeatureError, MetricsProvider, ModalProvider, SearchSettingsProvider, SettingsProvider, ToastProvider, WalletClient, WalletSessionProvider, browserApi, isExpandedWallet, isExtensionUrl, legacyWalletSettings, prefetchScreening, screenAddresses, signingPassphraseSheet, useBack, useBlockExplorer, useMetrics, useModal, useScreening, useSearchSettings, useSettings, useToast, useWallet, walletEventTypes, walletStorage, walletViewMode };
+export {
+  AddressFlaggedError, AutoLockActivityProvider, BlockExplorerProvider, BrandMark, ChangelogPrompt,
+  FeatureError, MetricsProvider, ModalProvider, SearchSettingsProvider, SettingsProvider, ToastProvider,
+  WalletClient, WalletSessionProvider, browserApi, isExpandedWallet, isExtensionUrl,
+  legacyWalletSettings, prefetchScreening, screenAddresses, signingPassphraseSheet, useBack,
+  useBlockExplorer, useMetrics, useModal, useScreening, useSearchSettings, useSettings, useToast,
+  useWallet, walletEventTypes, walletStorage, walletViewMode,
+};

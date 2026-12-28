@@ -68,7 +68,6 @@ for (const [entry, output, plugins = [], options = {}] of [
   ["src/ui/vendor/router-source.js", "src/ui/vendor/router.js", [sharedRouterRuntime]],
   ["src/ui/vendor/web-awesome-source.js", "src/ui/vendor/web-awesome.js", [], { metafile: true }],
   ["src/ui/vendor/sortable-source.js", "src/ui/vendor/sortable.js", [sortableRuntime], { metafile: true }],
-  ["src/ui/vendor/hardware-utils-source.js", "src/ui/vendor/hardware-utils.js"],
   ["src/ui/vendor/lit-html-source.js", "src/ui/vendor/lit-html.js"],
   ["src/shared/browser-api-source.js", "src/shared/browser-api.js"],
   ["src/background/vendor/key-derivation-source.js", "src/background/vendor/key-derivation.js"],
@@ -122,11 +121,11 @@ function productKey(file) {
 const generatedModules = {
   name: "generated-modules",
   setup(builder) {
-    builder.onResolve({ filter: /(?:\.js|web-awesome\.css)$/ }, args => {
+    builder.onResolve({ filter: /(?:\.js|ticker\.css)$/ }, args => {
       const file = path.resolve(args.resolveDir, args.path);
       if (products.has(productKey(file))) return { path: file };
     });
-    builder.onLoad({ filter: /web-awesome\.css$/ }, args => ({
+    builder.onLoad({ filter: /ticker\.css$/ }, args => ({
       contents: products.get(productKey(args.path)), loader: "text",
     }));
     builder.onLoad({ filter: /\.js$/ }, args => {
@@ -164,7 +163,6 @@ const bundledLicenses = new Map([
   ["@unocss/preset-wind4", ["LICENSE"]],
   ["@wallet-standard/wallet", ["LICENSE"]],
   ["async-mutex", ["LICENSE"]],
-  ["eventemitter3", ["LICENSE"]],
   ["clsx", ["license"]],
   ["tailwind-merge", ["LICENSE.md"]],
   ["tweetnacl", ["LICENSE"]],
@@ -254,3 +252,5 @@ for (const [file, source] of products) {
     console.log(`Built ${file}`);
   }
 }
+
+export const generatedFiles = new Set(products.keys());

@@ -1,7 +1,6 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 export function groupSearchResults(items) {
   const groups = {
@@ -63,7 +62,7 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
     }
     if (type === "wallet") {
       options.avatarContent = viewNode(html`<div class="bg-primary-500 flex size-8 items-center justify-center rounded-full">
-        <span class="text-primary text-xs font-bold">${(item.domain ?? item.address).slice(0, 2).toUpperCase()}</span></div>`);
+        <span class="text-primary-200 text-xs font-bold">${(item.domain ?? item.address).slice(0, 2).toUpperCase()}</span></div>`);
       if (item.netWorth) options.rightContent = viewNode(html`<div class="flex items-center gap-1 text-xs">
         <span class="text-zinc-400">Net Worth</span><span class="font-medium">$${item.netWorth.toLocaleString("en-US", {
           minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -83,7 +82,7 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
     const node = document.createElement("div");
     node.className = "space-y-4 divide-y divide-dashed divide-zinc-800";
     return renderView(node, () => html`${rows.map(({ section, list }) => groups()[section.key].length > 0
-      ? html`<div><div class="mb-2 flex h-5 items-center px-4 text-xs font-semibold text-zinc-400">${section.label}</div>${legacyView(list)}</div>`
+      ? html`<div><div class="mb-2 flex h-5 items-center px-4 text-xs font-semibold text-zinc-400">${section.label}</div>${resolveView(list)}</div>`
       : null)}`);
   };
 }

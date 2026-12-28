@@ -1,6 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
+import { resolveView } from "../runtime/render-view.js";
 
 const warningStyle = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800";
 
@@ -49,7 +49,7 @@ export function createMessageReview({ AddressLabel, ApprovalButtons, WalletClien
         </p>
         <div class="flex h-13 items-center justify-between rounded-xl bg-zinc-900 px-4">
           <div class="text-zinc-400">Signer</div>
-          <div class="font-medium">${legacyView(signer)}</div>
+          <div class="font-medium">${resolveView(signer)}</div>
         </div>
         ${messages?.map(message => html`
           <div class="rounded-xl bg-zinc-900 px-4 py-3 leading-5 break-words whitespace-pre-line">

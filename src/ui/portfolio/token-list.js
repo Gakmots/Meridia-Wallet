@@ -1,8 +1,7 @@
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { DesktopSmallBalanceToggle, DesktopTokenSearch, DesktopTokenTable, desktopElement, matchPortfolioTokens } from "../desktop-portfolio.js";
 import { WalletRoute } from "../wallet-routes.js";
 
@@ -75,13 +74,13 @@ export function createTokenList({
         trigger.className = `flex items-center cursor-pointer text-zinc-400 transition-100 group border-b border-zinc-500 border-dashed gap-1 ${tooltipOpen() ? "border-zinc-300" : ""}`;
         return html`<div>Holdings:</div>
           ${!query.data ? html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`
-            : settings.showBalances ? legacyView(value) : html`<div class="text-zinc-400">${mask}</div>`}`;
+            : settings.showBalances ? resolveView(value) : html`<div class="text-zinc-400">${mask}</div>`}`;
       });
       const tip = document.createElement("div");
       tip.className = "mt-1.5 max-w-56 rounded-md bg-zinc-900 px-2.5 py-1.5 text-sm ring-1 ring-zinc-700";
       renderView(tip, () => html`Excludes Jupiter Lend deposits, which are counted in DeFi positions.
         ${settings.showBalances && hiddenValue() >= 0.01
-          ? html`<div class="mt-1.5">Includes ${legacyView(excluded)} in tokens hidden by your minimum value filter.</div>` : nothing}`);
+          ? html`<div class="mt-1.5">Includes ${resolveView(excluded)} in tokens hidden by your minimum value filter.</div>` : nothing}`);
       const holdings = createComponent(Tooltip, { trigger, content: tip, onOpenChange: setTooltipOpen });
 
       const filterIcon = document.createElement("div");
@@ -100,11 +99,11 @@ export function createTokenList({
       const bar = document.createElement("div");
       return renderView(bar, () => {
         bar.className = `flex items-center justify-between border-b border-zinc-800 pl-4 text-sm ${props.desktop ? "desktop-holdings-toolbar" : ""}`;
-        return html`${legacyView(holdings)}<div class="flex items-center text-zinc-400">
+        return html`${resolveView(holdings)}<div class="flex items-center text-zinc-400">
           <button class=${toolButton} @click=${() => navigate(WalletRoute.TOKEN_RECLAIM)}>
             <div class="i-tabler:recycle size-5"></div>
             ${query.data?.reclaimableCount ? html`<div class="bg-primary-200 absolute top-1 right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded px-0.5 text-xs font-bold text-zinc-950">${query.data.reclaimableCount}</div>` : nothing}
-          </button>${legacyView(filter)}</div>`;
+          </button>${resolveView(filter)}</div>`;
       });
     }
 
@@ -127,16 +126,16 @@ export function createTokenList({
           else window.open(link.url, "_blank");
         });
       }
-      return renderView(button, () => html`${legacyView(icon)}
+      return renderView(button, () => html`${resolveView(icon)}
         <div class="min-w-0 space-y-0.5"><div class="flex items-center gap-1">
           <div class="truncate pb-0.5 leading-none font-semibold">${token.symbol || token.id.slice(0, 4)}</div>
           ${token.isVerified ? html`<div class="i-tabler:rosette-discount-check text-primary-200 size-4 shrink-0"></div>` : nothing}
           ${linkButton || nothing}
-        </div><div class="flex gap-1"><div class="text-sm leading-none text-zinc-400">${legacyView(price)}</div>
-          <div class="text-sm leading-none text-zinc-400 ${token.priceChange ? "" : "hidden"}">${legacyView(percent)}</div>
+        </div><div class="flex gap-1"><div class="text-sm leading-none text-zinc-400">${resolveView(price)}</div>
+          <div class="text-sm leading-none text-zinc-400 ${token.priceChange ? "" : "hidden"}">${resolveView(percent)}</div>
         </div></div><div class="flex-1"></div>
         ${settings.showBalances ? html`<div class="space-y-0.5 text-right">
-          <div class="leading-none font-medium">${legacyView(value)}</div><div class="text-sm leading-none text-zinc-400">${legacyView(amount)}</div></div>`
+          <div class="leading-none font-medium">${resolveView(value)}</div><div class="text-sm leading-none text-zinc-400">${resolveView(amount)}</div></div>`
           : html`<div class="text-lg text-zinc-500">${mask}</div>`}`);
     }
 
@@ -180,17 +179,17 @@ export function createTokenList({
     function body() {
       if (props.showsFunding) return Funding({ navigate, sendEvent });
       if (!query.data && (!props.desktop || !query.isError)) return Array.from({ length: props.desktop ? 4 : 20 }, loadingRow);
-      if (isEmpty()) return legacyView(empty());
+      if (isEmpty()) return resolveView(empty());
       if (props.desktop && query.isError && !query.data) return html`
         <button type="button" class="desktop-text-button" @click=${() => query.refetch()}>Retry loading tokens</button>`;
-      return legacyView(rows());
+      return resolveView(rows());
     }
 
     const root = document.createElement("div");
     return renderView(root, () => {
       root.className = [props.desktop && "desktop-holdings", !props.isVisible && "hidden"].filter(Boolean).join(" ");
       const hidden = belowMinimum().length;
-      return html`<div>${legacyView(toolbar())}${body()}</div>
+      return html`<div>${resolveView(toolbar())}${body()}</div>
         ${!props.desktop && !isEmpty() ? hidden
           ? html`<div class=${listEnd}>${hidden} hidden ${hidden === 1 ? "token" : "tokens"}</div>`
           : query.data ? html`<div class=${listEnd}>No more tokens</div>` : nothing : nothing}`;

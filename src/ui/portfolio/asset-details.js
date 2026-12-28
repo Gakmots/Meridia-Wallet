@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { plainAssetDescription, stockIssuerId, stockReference } from "./asset-market-data.js";
 
@@ -24,14 +23,14 @@ export function createAssetDetails({
 }) {
   function stat(label, value) {
     const balance = createComponent(PrivateBalance, { get children() { return value; } });
-    return html`<div class="min-w-0"><div class="mb-0.5 truncate pb-0.5 text-sm leading-none text-zinc-400">${legacyView(label)}</div>
-      <div class="truncate pb-0.5 leading-none font-medium">${legacyView(balance)}</div></div>`;
+    return html`<div class="min-w-0"><div class="mb-0.5 truncate pb-0.5 text-sm leading-none text-zinc-400">${resolveView(label)}</div>
+      <div class="truncate pb-0.5 leading-none font-medium">${resolveView(balance)}</div></div>`;
   }
   function number(read, prefix, type = "compact") {
     return createComponent(NumberDisplay, { type, prefix, get value() { return read(); } });
   }
   function whileLoading(loading, child) {
-    return fragment(() => loading() ? loadingValue() : legacyView(child));
+    return fragment(() => loading() ? loadingValue() : resolveView(child));
   }
 
   return function AssetDetails() {
@@ -139,14 +138,14 @@ export function createAssetDetails({
     return fragment(() => html`
       <div class="flex items-center justify-between gap-2 bg-zinc-900 px-4 pt-4">
         <button class="transition-100 -m-1.5 flex cursor-pointer items-center justify-center gap-2 p-1.5 text-zinc-400 hover:text-zinc-100" @click=${back}>
-          <div class="i-tabler:arrow-left size-5.5"></div>${legacyView(avatar)}</button>
+          <div class="i-tabler:arrow-left size-5.5"></div>${resolveView(avatar)}</button>
         <div class="min-w-0 flex-1"><div class="flex min-w-0 items-center gap-1">
           <h1 class="truncate text-lg leading-5 font-semibold">${symbol()}</h1>
           ${market.data?.isVerified ? html`<div class="i-tabler:rosette-discount-check text-primary-200 size-5"></div>` : nothing}</div>
           <button class="transition-100 flex cursor-pointer items-center gap-1 text-sm leading-4 text-zinc-400 hover:text-zinc-100"
             @click=${event => { event.stopImmediatePropagation(); copyToClipboard(displayedMint()); }}>
-            ${legacyView(shortAddress)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div></button></div>
-        <div class="flex shrink-0 flex-col items-end">${legacyView(price)}${legacyView(change)}</div>
+            ${resolveView(shortAddress)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div></button></div>
+        <div class="flex shrink-0 flex-col items-end">${resolveView(price)}${resolveView(change)}</div>
       </div>
       <div class="flex items-center justify-between bg-zinc-900 p-4">${actions.map(([label, icon, click]) => html`
         <button class="group flex cursor-pointer flex-col items-center justify-center gap-2" @click=${click}>
@@ -154,12 +153,12 @@ export function createAssetDetails({
             <div class="${icon} size-5.5 text-primary-200"></div></div>
           <div class="transition-100 text-sm font-medium text-zinc-400 group-hover:text-zinc-100">${label}</div>
         </button>`)}</div>
-      ${legacyView(reference())}
+      ${resolveView(reference())}
       <div class="${statGrid} border-b border-zinc-800 p-4">${market.data ? marketStats : marketFields.map(() => html`
         <div><wa-skeleton effect="sheen" class="mb-1 h-3 w-20 rounded bg-zinc-800"></wa-skeleton><wa-skeleton effect="sheen" class="h-4.5 w-8 rounded bg-zinc-800"></wa-skeleton></div>`)}</div>
-      ${legacyView(chart)}
+      ${resolveView(chart)}
       <div class="${statGrid} border-y border-zinc-800 p-4">${pnlStats}</div>
-      ${legacyView(trades)}
+      ${resolveView(trades)}
       <div class="p-4"><h3 class="decoration-primary-200 mb-4 font-medium underline underline-offset-8">About ${symbol()}</h3>
         <p class="leading-tight break-words whitespace-pre-line text-zinc-400">${plainAssetDescription(description.data?.description) || dash}</p></div>`);
   };

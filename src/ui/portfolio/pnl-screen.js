@@ -1,22 +1,20 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 const statLabels = [
   ["All-time PnL", "pnlTotal"], ["Unrealised", "pnlUnrealised"], ["Realised", "pnlRealised"],
 ];
-const amountPulse = "animate-pulse rounded bg-zinc-800";
 
 function skeleton() {
   return html`<tr>
     <td class="flex h-15 items-center gap-2 px-4">
       <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-800"></wa-skeleton>
-      <div class="space-y-1"><div class="h-4 w-16 ${amountPulse}"></div><div class="h-3 w-16 ${amountPulse}"></div></div>
+      <div class="space-y-1"><wa-skeleton effect="sheen" class="h-4 w-16"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-16"></wa-skeleton></div>
     </td>
-    <td class="h-15"><div class="flex flex-col items-end space-y-1"><div class="h-4 w-16 ${amountPulse}"></div><div class="h-3 w-12 ${amountPulse}"></div></div></td>
-    <td class="h-15 px-4"><div class="flex flex-col items-end space-y-1"><div class="h-4 w-16 ${amountPulse}"></div></div></td>
+    <td class="h-15"><div class="flex flex-col items-end space-y-1"><wa-skeleton effect="sheen" class="h-4 w-16"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-12"></wa-skeleton></div></td>
+    <td class="h-15 px-4"><div class="flex flex-col items-end space-y-1"><wa-skeleton effect="sheen" class="h-4 w-16"></wa-skeleton></div></td>
   </tr>`;
 }
 
@@ -88,14 +86,14 @@ export function createPortfolioPnLScreen({
         row.className = "cursor-pointer hover:bg-zinc-900";
         row.addEventListener("click", () => select(token));
         return renderView(row, () => html`
-          <td class="flex h-15 items-center px-4">${legacyView(icon)}<div>
+          <td class="flex h-15 items-center px-4">${resolveView(icon)}<div>
             <div class="max-w-32 truncate text-sm font-medium">${token.symbol || token.id.slice(0, 4)}</div>
-            <div class="text-xs text-zinc-400">${legacyView(traded)}</div></div></td>
+            <div class="text-xs text-zinc-400">${resolveView(traded)}</div></div></td>
           <td class="space-y--0.25 h-15 text-right text-sm">
-            <div class="font-medium${value() < 0.01 ? " text-zinc-400" : ""}">${legacyView(compactValue)}</div>
-            <div class="text-xs text-zinc-400">${amount() > 0.01 ? legacyView(compactAmount) : dash}</div>
+            <div class="font-medium${value() < 0.01 ? " text-zinc-400" : ""}">${resolveView(compactValue)}</div>
+            <div class="text-xs text-zinc-400">${amount() > 0.01 ? resolveView(compactAmount) : dash}</div>
           </td>
-          <td class="h-15 px-4 text-right text-sm font-medium ${color}">${legacyView(gain)}</td>`);
+          <td class="h-15 px-4 text-right text-sm font-medium ${color}">${resolveView(gain)}</td>`);
       },
     });
 
@@ -115,19 +113,19 @@ export function createPortfolioPnLScreen({
       </div>
       <div class="grid grid-cols-3 gap-4 bg-zinc-900 px-4 pt-2 pb-4">${stats.map(({ label, value, balance }) => html`
         <div><div class="mb-1 text-sm leading-none text-zinc-400">${label}</div>
-          ${pnl.isLoading ? html`<div class="h-4 w-16 ${amountPulse}"></div>`
-            : html`<div class="leading-none font-medium ${value() >= 0.01 ? "text-green-400" : value() <= -0.01 ? "text-red-400" : ""}">${legacyView(balance)}</div>`}
+          ${pnl.isLoading ? html`<wa-skeleton effect="sheen" class="h-4 w-16"></wa-skeleton>`
+            : html`<div class="leading-none font-medium ${value() >= 0.01 ? "text-green-400" : value() <= -0.01 ? "text-red-400" : ""}">${resolveView(balance)}</div>`}
         </div>`)}</div>
-      ${legacyView(calendar)}
+      ${resolveView(calendar)}
       <div><table class="w-full">
         <thead><tr class="border-b border-zinc-800">
           <th class="${sortStyle} justify-start" @click=${() => setSort("recent")}><div>Last Traded</div>${arrow("recent")}</th>
           <th class="py-2 text-right text-sm font-normal text-zinc-400">Balance</th>
           <th class="${sortStyle} justify-end" @click=${() => setSort("profit")}>${arrow("profit")}<div>Total PnL</div></th>
         </tr></thead>
-        <tbody class="divide-y divide-zinc-900">${positions.isLoading ? Array.from({ length: 20 }, skeleton) : legacyView(rows)}</tbody>
+        <tbody class="divide-y divide-zinc-900">${positions.isLoading ? Array.from({ length: 20 }, skeleton) : resolveView(rows)}</tbody>
       </table>
       ${positions.isLoading ? nothing : positions.data?.positions?.length ? html`
-        <div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No more trades</div>` : legacyView(empty())}</div>`);
+        <div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No more trades</div>` : resolveView(empty())}</div>`);
   };
 }

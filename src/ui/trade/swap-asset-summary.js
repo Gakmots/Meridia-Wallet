@@ -1,7 +1,6 @@
 import { html } from "../vendor/lit-html.js";
 import { createComponent, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 export function createSwapAssetSummary({ Image, ShortAddress, Amount, Percentage, useNavigate, useSwap, useMetrics, useTokenMarket, assetClickedEvent }) {
@@ -35,10 +34,10 @@ export function createSwapAssetSummary({ Image, ShortAddress, Amount, Percentage
     return renderView(document.createElement("div"), () => html`<div
       class="transition-all-100 min-w-0 space-y-1 rounded-xl bg-zinc-900 p-3 ${props.disabled ? "" : "group cursor-pointer hover:ring-1 hover:ring-zinc-700"}"
       @click=${open}><div class="flex items-center gap-1.5">
-      ${legacyView(image)}<div class="truncate leading-5 font-semibold">${asset().symbol || asset().id.slice(0, 4)}</div>
-      ${legacyView(address)}<div class="flex-1"></div>
+      ${resolveView(image)}<div class="truncate leading-5 font-semibold">${asset().symbol || asset().id.slice(0, 4)}</div>
+      ${resolveView(address)}<div class="flex-1"></div>
       <div class="i-tabler:arrow-up-right transition-100 size-4 flex-none text-zinc-400 group-hover:text-zinc-100"></div></div>
-      <div class="flex flex-wrap items-center gap-x-1 text-sm">${legacyView(price)}${legacyView(change)}</div></div>`);
+      <div class="flex flex-wrap items-center gap-x-1 text-sm">${resolveView(price)}${resolveView(change)}</div></div>`);
   }
 
   return function SwapAssetSummary(props) {
@@ -53,6 +52,6 @@ export function createSwapAssetSummary({ Image, ShortAddress, Amount, Percentage
     }));
     const node = document.createElement("div");
     node.className = "flex gap-2";
-    return renderView(node, () => legacyView(cards));
+    return renderView(node, () => resolveView(cards));
   };
 }

@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, onMount } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 // The Token-2022 program can attach a non-transferable extension to the mint.
@@ -68,11 +67,11 @@ export function createCollectibleDetails({
 
     const page = document.createElement("div");
     page.className = "space-y-4 p-4";
-    return renderView(page, () => html`${header}${legacyView(preview)}
+    return renderView(page, () => html`${header}${resolveView(preview)}
       ${description() ? html`<div class="leading-tight break-words text-zinc-300">${description()}</div>` : nothing}
       <div class="flex items-center justify-between">
         <button class="transition-100 flex cursor-pointer items-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"
-          @click=${() => copyToClipboard(params.mint)}>${legacyView(mint)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div></button>
+          @click=${() => copyToClipboard(params.mint)}>${resolveView(mint)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div></button>
         <button class="text-primary-200 hover:text-primary-100 transition-100 flex cursor-pointer items-center gap-1 text-sm" @click=${showExplorer}>
           <div class="i-tabler:external-link size-4"></div><span>Explorer</span></button>
       </div>

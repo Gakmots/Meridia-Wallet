@@ -84,6 +84,41 @@ function preserveWalletUtilities(generated, tokens) {
   });
 }
 
+// The isolated ticker uses native buttons and checkboxes. Keep their nested
+// states together, plus every theme variable reachable from those rules.
+function tickerControls(css) {
+  const sheet = postcss.parse(css);
+  const native = sheet.nodes.find(rule => rule.params === "wa-native");
+  if (!native?.nodes.some(rule => rule.selector?.startsWith("button,")) ||
+      !native.nodes.some(rule => rule.selector?.startsWith("input[type=checkbox]"))) {
+    throw new Error("Check Web Awesome native controls after updating the dependency");
+  }
+  for (const rule of [...native.nodes]) {
+    if (!/^(\*,|strong,b|sub\b|img,|button,|input\[type=checkbox\]|label$|a:focus)/.test(rule.selector)) rule.remove();
+  }
+  for (const rule of [...sheet.nodes]) {
+    if (rule.selector && !/\.popover|:host|:focus-visible/.test(rule.selector)) rule.remove();
+  }
+
+  const definitions = new Map();
+  const used = new Set();
+  function references(value) {
+    for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) used.add(name);
+  }
+  sheet.walkDecls(({ prop, value }) => {
+    if (!prop.startsWith("--")) return references(value);
+    if (!definitions.has(prop)) definitions.set(prop, []);
+    definitions.get(prop).push(value);
+  });
+  // Iteration over a Set includes dependencies discovered during the walk.
+  for (const name of used) definitions.get(name)?.forEach(references);
+  sheet.walkDecls(decl => {
+    if (decl.prop.startsWith("--") && !used.has(decl.prop)) decl.remove();
+  });
+  sheet.walkRules(rule => { if (!rule.nodes.length) rule.remove(); });
+  return sheet.toString();
+}
+
 export async function buildStyleAssets(fontFiles) {
   const [catalogue, fontFaces, base, defaults, animations, pageDefaults] = await Promise.all([
     readStyle("utility-classes.txt"),
@@ -122,6 +157,7 @@ export async function buildStyleAssets(fontFiles) {
   });
   return new Map([
     ["assets/web-awesome.css", webAwesome.outputFiles[0].text],
+    ["assets/ticker.css", tickerControls(webAwesome.outputFiles[0].text)],
     ["assets/wallet-utilities.css", compile("wallet-utilities.css", utilities.toString())],
     ["assets/wallet-page.css", compile("wallet-page.css", `${animations}\n${pageDefaults}`)],
   ]);

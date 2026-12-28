@@ -214,32 +214,32 @@ class WalletService {
 
   static toWalletStandardAccount(account, disableHardwareSignMessage) {
     const {
-      address: address,
-      label: label
+      address,
+      label
     } = account;
     switch (account.type) {
       case "ledger":
       case "trezor":
         return {
-          address: address,
-          label: label,
+          address,
+          label,
           ...(disableHardwareSignMessage && {
-            supportsSignMessage: !1
+            supportsSignMessage: false
           }),
-          supportsSignOffchainMessage: !0
+          supportsSignOffchainMessage: true
         };
       case "standalone":
       case "mnemonic":
         return {
-          address: address,
-          label: label,
-          supportsSignOffchainMessage: !0
+          address,
+          label,
+          supportsSignOffchainMessage: true
         };
       case "keystone":
       case "readonly":
         return {
-          address: address,
-          label: label
+          address,
+          label
         };
     }
   }
@@ -248,13 +248,13 @@ class WalletService {
   }
   static async assertIsInitialised() {
     const {
-      state: state
+      state
     } = await this.getWalletState({});
     if (state === WalletState.CLEAN) throw new Error("A wallet must be created or imported first");
   }
   static async assertIsUnlocked() {
     const {
-      state: state
+      state
     } = await this.getWalletState({});
     if (state !== WalletState.UNLOCKED) throw new Error("unauthorized");
   }
@@ -318,7 +318,7 @@ class WalletService {
   }
   static async isSelectedSigner(address) {
     const [{
-      accounts: accounts
+      accounts
     }, {
       selectedAccountIdx: selectedAccountIndex
     }] = await Promise.all([this.listAccounts(), WalletSettings.get()]);
@@ -332,7 +332,7 @@ class WalletService {
     const flaggedAddress = await screening;
     if (flaggedAddress) throw isExtensionUrl(origin) ? new AddressFlaggedError(flaggedAddress) : (await ApprovalWindowManager.promptForUserApproval({
       requestId: crypto.randomUUID(),
-      origin: origin,
+      origin,
       path: WalletRoute.APPROVE_BLOCKED(flaggedAddress)
     }), new Error("unauthorized"));
   }
@@ -341,7 +341,7 @@ class WalletService {
     if (flaggedAddress) throw new AddressFlaggedError(flaggedAddress);
   }
   static seedAddresses(accounts, fingerprint) {
-    return accounts.flatMap(r => "mfp" in r && r.mfp === fingerprint ? [r.address] : []);
+    return accounts.flatMap(account => "mfp" in account && account.mfp === fingerprint ? [account.address] : []);
   }
   static sendNotification(notification) {
     return extensionBrowser.notifications.create({
@@ -464,20 +464,20 @@ class WalletService {
 
   static async export(request) {
     await this.assertIsUnlocked();
-    const account = (await EncryptedAccountStore.list()).find(a => a.address === request.address);
+    const account = (await EncryptedAccountStore.list()).find(candidate => candidate.address === request.address);
     if (!account) throw new Error("Failed to find key with address " + request.address);
     if (account.type !== "mnemonic" && account.type !== "standalone") throw new Error("Hardware wallets cannot be exported");
     await WalletEncryption.verifyPassword(request.password);
     const privateKey = await this.withSoftwareSigner(account, (_, privateKey) => formatPrivateKey64Bytes(privateKey, request.address), { purpose: "export" });
     if (account.type === "standalone") return {
       type: "standalone",
-      privateKey: privateKey
+      privateKey
     };
     const mnemonic = getUtf8Decoder().decode(await WalletEncryption.decrypt(Encoding.unmarshalBase64(account.mnemonic)));
     return {
       type: "mnemonic",
-      privateKey: privateKey,
-      mnemonic: mnemonic,
+      privateKey,
+      mnemonic,
       path: account.path
     };
   }
@@ -928,48 +928,30 @@ class WalletService {
         });
         return { signature, signedOffchainMessage };
       }
-      case "trezor":
-        {
-          const p = compileOffchainMessageV1Envelope({
-              version: 1,
-              content: messageText,
-              requiredSignatories: requiredSignerKeys.map(E => ({
-                address: assertSolanaAddress(Encoding.marshalBase58(E))
-              }))
-            }),
-            y = new Uint8Array(p.content);
-          await PendingMessages.register(requestId, {
-            type: "trezor",
-            signerAddress: request.signerAddress,
-            messages: [request.message],
-            path: account.path,
-            additionalRequiredSigners: additionalRequiredSigners,
-            siwsMismatch: siwsMismatch
-          });
-          const {
-            isApproved: isApproved,
-            signatures: signatures,
-            viewMode: viewMode,
-            ocmsUnsupported: ocmsUnsupported
-          } = await ApprovalWindowManager.promptForUserApproval({
-            requestId: requestId,
-            origin: request.origin,
-            path: WalletRoute.APPROVE_MESSAGE,
-            forcePopup: request.forcePopup ?? !1
-          });
-          if (ocmsUnsupported && isExtensionUrl(request.origin)) throw new TrezorOcmsUnsupportedError();
-          if (!isApproved || !signatures?.[0]) throw new Error("User rejected the signing of the message");
-          return await this.assertSignerNotFlagged(request.origin, screening), this.assertValidOffchainSignature(Encoding.unmarshalBase64(signatures[0]), y, signerKey, "The connected Trezor does not match the requested off-chain message or account"), WalletMetrics.recordMessageSigned({
-            origin: request.origin,
-            walletType: account.type,
-            signerAddress: account.address,
-            message: request.message,
-            viewMode: viewMode
-          }), {
-            signature: signatures[0],
-            signedOffchainMessage: Encoding.marshalBase64(y)
-          };
-        }
+      case "trezor": {
+        const requiredSignatories = requiredSignerKeys.map(key => ({ address: assertSolanaAddress(Encoding.marshalBase58(key)) }));
+        const envelope = compileOffchainMessageV1Envelope({ version: 1, content: messageText, requiredSignatories });
+        const content = new Uint8Array(envelope.content);
+        await PendingMessages.register(requestId, {
+          type: "trezor", signerAddress: request.signerAddress, messages: [request.message],
+          path: account.path, additionalRequiredSigners, siwsMismatch,
+        });
+        const { isApproved, signatures, viewMode, ocmsUnsupported } = await ApprovalWindowManager.promptForUserApproval({
+          requestId, origin: request.origin, path: WalletRoute.APPROVE_MESSAGE, forcePopup: request.forcePopup ?? false,
+        });
+        if (ocmsUnsupported && isExtensionUrl(request.origin)) throw new TrezorOcmsUnsupportedError();
+        if (!isApproved || !signatures?.[0]) throw new Error("User rejected the signing of the message");
+        await this.assertSignerNotFlagged(request.origin, screening);
+        this.assertValidOffchainSignature(
+          Encoding.unmarshalBase64(signatures[0]), content, signerKey,
+          "The connected Trezor does not match the requested off-chain message or account",
+        );
+        WalletMetrics.recordMessageSigned({
+          origin: request.origin, walletType: account.type, signerAddress: account.address,
+          message: request.message, viewMode,
+        });
+        return { signature: signatures[0], signedOffchainMessage: Encoding.marshalBase64(content) };
+      }
       case "standalone":
       case "mnemonic": {
         const requiredSignatories = requiredSignerKeys.map(key => ({ address: assertSolanaAddress(Encoding.marshalBase58(key)) }));
@@ -1251,43 +1233,33 @@ class WalletService {
   }
   static async getMetricsIdentity(_request) {
     const {
-      id: id
+      id
     } = await WalletSettings.get();
     return {
-      id: id
+      id
     };
   }
   static async getAutoApproveConfig(_request) {
     return AutoApproveSettings.get();
   }
   static async setAutoApproveConfig(request) {
-    const {
-        sourceViewMode: sourceViewMode,
-        ...changes
-      } = request,
-      {
-        previous: previous,
-        current: current
-      } = await AutoApproveSettings.update(changes);
-    if (Object.keys(changes).some(key => previous[key] !== current[key])) await AutoApproveSessions.clear();
-    return Object.keys(changes).some(a => previous[a] !== current[a]) && WalletMetrics.sendEvent(walletEvents.AUTO_APPROVE_CHANGED, {
-      previous: {
-        jupiter_auto_approve: previous.jupiterAutoApprove,
-        meteora_auto_approve: previous.meteoraAutoApprove,
-        orb_auto_approve: previous.orbAutoApprove,
-        auto_approve_notifications: previous.autoApproveNotifications,
-        per_tx_usd: previous.perTxUsd
-      },
-      current: {
-        jupiter_auto_approve: current.jupiterAutoApprove,
-        meteora_auto_approve: current.meteoraAutoApprove,
-        orb_auto_approve: current.orbAutoApprove,
-        auto_approve_notifications: current.autoApproveNotifications,
-        per_tx_usd: current.perTxUsd
-      },
-      view_mode: sourceViewMode
-    }), {};
+    const { sourceViewMode, ...changes } = request;
+    const { previous, current } = await AutoApproveSettings.update(changes);
+    if (!Object.keys(changes).some(key => previous[key] !== current[key])) return {};
+    await AutoApproveSessions.clear();
+    const metrics = settings => ({
+      jupiter_auto_approve: settings.jupiterAutoApprove,
+      meteora_auto_approve: settings.meteoraAutoApprove,
+      orb_auto_approve: settings.orbAutoApprove,
+      auto_approve_notifications: settings.autoApproveNotifications,
+      per_tx_usd: settings.perTxUsd,
+    });
+    WalletMetrics.sendEvent(walletEvents.AUTO_APPROVE_CHANGED, {
+      previous: metrics(previous), current: metrics(current), view_mode: sourceViewMode,
+    });
+    return {};
   }
+
   static async getPopupCache(request) {
     return {
       value: await PopupCache.get(request.key)
@@ -1539,11 +1511,11 @@ class WalletService {
   static async depositToken(signer, address, accountLabel, token, outputMint) {
     const order = await JupiterSwapApi.getOrder({
       inputMint: token.id,
-      outputMint: outputMint,
+      outputMint,
       amount: token.rawAmount,
       taker: address,
       maxSupportedTransactionVersion: 1
-    }, void 0, JupiterSwapApi.autoEarnHeader);
+    }, undefined, JupiterSwapApi.autoEarnHeader);
     if (order.error || !order.transaction) {
       console.error("Auto earn order failed", token.id, order.error);
       return;

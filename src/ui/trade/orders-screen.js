@@ -1,8 +1,7 @@
 import { choiceGroup } from "../components/choice-group.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 const tabs = [["limit", "Limit"], ["recurring", "DCA"]];
 
@@ -25,6 +24,6 @@ export function createOrdersScreen({ PageHeader, OrderList, tabMetric, useSearch
     page.className = "flex flex-1 flex-col space-y-4 p-4";
     return renderView(page, () => html`${header}
       ${choiceGroup("Order type", tabs, current(), choose)}
-      ${legacyView(orders)}`);
+      ${resolveView(orders)}`);
   };
 }

@@ -2,7 +2,6 @@ import { ShortAddress } from "../components/short-address.js";
 import { TokenImage } from "../components/token-image.js";
 import { useAmounts } from "../components/amount-format.js";
 import { hasStockIssuer, stockIssuerId } from "../portfolio/asset-market-data.js";
-import { delegateEvents } from "../runtime/dom-events.js";
 import { insert } from "../runtime/dom-slots.js";
 import { jupiterLinks } from "../runtime/jupiter-links.js";
 import { For, Show, createComponent, createMemo, createRenderEffect } from "../runtime/solid-reactivity.js";
@@ -34,8 +33,7 @@ export function SearchLinkResult(props) {
   heading.append(title, category);
   details.append(heading);
   row.append(details, external);
-  delegateEvents(["click"]);
-  row.$$click = () => props.onClick();
+  row.addEventListener("click", () => props.onClick());
 
   insert(row, createComponent(Show, {
     get when() { return props.avatarContent; },
@@ -85,7 +83,6 @@ export function VerifiedSearchSwitch(props) {
 export function createSearchHistory(client) {
   return function SearchHistory(props) {
     const navigate = useNavigate();
-    delegateEvents(["click"]);
     async function open(item) {
       const { lastClicked, ...entry } = item;
       await client.upsertGlobalSearchHistory(entry);
@@ -99,7 +96,7 @@ export function createSearchHistory(client) {
       const title = element("span", "max-w-40 truncate text-xs font-semibold text-zinc-300");
       const category = element("span", "text-xs text-zinc-500");
       button.append(title, category);
-      button.$$click = () => open(item);
+      button.addEventListener("click", () => open(item));
       insert(button, () => {
         if (item.type !== "wallet" && item.icon) return createComponent(TokenImage, { get src() { return item.icon; }, class: "size-4 rounded-full" });
         const badge = element("div", "flex size-4 shrink-0 items-center justify-center rounded-full bg-zinc-700");
@@ -117,10 +114,10 @@ export function createSearchHistory(client) {
         const panel = element("div", "space-y-2 px-4 py-2");
         const header = element("div", "flex items-center justify-between");
         const clear = element("button", "transition-100 cursor-pointer text-xs text-zinc-400 hover:text-zinc-100", "Clear All");
-        clear.$$click = async () => {
+        clear.addEventListener("click", async () => {
           await client.resetGlobalSearchHistory();
           props.refetchSearchHistory();
-        };
+        });
         header.append(element("span", "text-xs font-semibold text-zinc-400", "Recent"), clear);
         const items = element("div", "flex flex-wrap items-center gap-1.5");
         panel.append(header, items);
@@ -176,8 +173,7 @@ export function createSearchTokenResult(useStockIssuers) {
     heading.append(symbol);
     details.append(heading, address);
     row.append(details, metrics);
-    delegateEvents(["click"]);
-    row.$$click = () => props.onClick();
+    row.addEventListener("click", () => props.onClick());
     insert(row, createComponent(TokenBadge, { get token() { return props.token; } }), details);
     insert(symbol, () => props.token.symbol);
     insert(heading, createComponent(Show, {

@@ -1,8 +1,7 @@
 import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { DesktopAccountIdentity, desktopAccountBalance, renderDesktopDashboard } from "../desktop-portfolio.js";
 import { WalletRoute } from "../wallet-routes.js";
 
@@ -145,13 +144,13 @@ export function createWalletHome({
     function balanceValue() {
       if (tokens.isLoading || defi.isLoading) return html`<wa-skeleton effect="sheen" class="h-9 w-44 rounded bg-zinc-800"></wa-skeleton>`;
       if (!settings.showBalances) return balanceMask;
-      return html`<div class="flex items-center gap-1">${legacyView(amount)}${tokens.isFetching || defi.isFetching
+      return html`<div class="flex items-center gap-1">${resolveView(amount)}${tokens.isFetching || defi.isFetching
         ? html`<div class="i-tabler:loader size-4 animate-spin text-zinc-400"></div>` : nothing}</div>`;
     }
     function changeValue() {
       if (pnl.isLoading || !currentPeriod()) return html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`;
       if (!settings.showBalances) return balanceMask;
-      return pnl.data ? legacyView(periodChange) : emptyValue;
+      return pnl.data ? resolveView(periodChange) : emptyValue;
     }
 
     const home = document.createElement("div");
@@ -162,7 +161,7 @@ export function createWalletHome({
       const masked = settings.showBalances ? "" : " text-zinc-400";
       return html`<div class="space-y-4 bg-zinc-900 px-4 pt-4 pb-2${desktopClass("desktop-hero")}">
         <div class="relative pb-4${desktopClass("desktop-hero-summary")}">
-          ${legacyView(identity)}${legacyView(chart)}
+          ${resolveView(identity)}${resolveView(chart)}
           <div class="transition-100 pointer-events-none relative text-3xl font-semibold${desktopClass("desktop-hero-value")}${masked}">${balanceValue()}</div>
           <div class="pointer-events-none relative flex h-7 items-center justify-between font-medium [text-shadow:0_0_6px_#18181b,0_0_2px_#18181b]${desktopClass("desktop-hero-change")}">
             <button class="transition-100 group pointer-events-auto flex cursor-pointer items-center border-b border-dashed border-transparent text-zinc-300 hover:border-zinc-300 hover:text-zinc-50${masked}${point ? " opacity-0" : ""}"
@@ -171,7 +170,7 @@ export function createWalletHome({
               ${changeValue()}<div class="i-tabler:chevron-right mr--1 ml-0.75 size-4.5"></div>
             </button>
             ${point ? html`<div class="absolute inset-0 flex min-w-0 items-center gap-1.25 whitespace-nowrap text-zinc-400">
-              ${settings.showBalances ? [legacyView(hoverAmount), point.percentage ? legacyView(hoverPercent) : nothing] : balanceMask}
+              ${settings.showBalances ? [resolveView(hoverAmount), point.percentage ? resolveView(hoverPercent) : nothing] : balanceMask}
               <div class="truncate">since ${point.isInterpolated ? "~" : ""}${point.since}</div>
             </div>` : nothing}
           </div>
@@ -184,12 +183,12 @@ export function createWalletHome({
             <div class="transition-100 text-sm font-medium text-zinc-400 group-hover:text-zinc-100">${action.label}</div>
           </button>`)}
         </div>
-        ${legacyView(banners())}
+        ${resolveView(banners())}
       </div>
       <div class="mx-0.1 sticky top-0 z-10 flex h-12 items-center border-b border-zinc-800 bg-zinc-900${desktopClass("desktop-portfolio-tabs")}">
         <div class="px-3">${choiceGroup("Portfolio", tabOptions, tab(), selectTab)}</div>
       </div>
-      ${legacyView(panels)}`;
+      ${resolveView(panels)}`;
     });
     if (!expanded) return home;
 

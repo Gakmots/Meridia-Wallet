@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { renderSwitch } from "../settings-toggle.js";
 
 const inputStyle = "transition-100 relative flex items-center gap-2 rounded-xl bg-zinc-800 px-3 py-2.5 ring-1";
@@ -12,7 +11,7 @@ function amountField(label, input, symbol, error, reserve = false) {
   return html`<div class="space-y-1.5 ${spacing}">
     <label class="text-sm text-zinc-400">${label}</label>
     <div class="${inputStyle} ${ring}">
-      ${legacyView(input)}<span class="min-w-0 truncate text-sm text-zinc-400">${symbol}</span>
+      ${resolveView(input)}<span class="min-w-0 truncate text-sm text-zinc-400">${symbol}</span>
       <p class="absolute inset-x-0 top-full mt-0.75 text-xs leading-3 text-red-400">${error}</p>
     </div>
   </div>`;
@@ -66,7 +65,7 @@ export function createAutoEarnTokenCard({ NumberInput, TokenIcon }) {
           : `Full balance is deposited once it exceeds ${props.threshold} ${symbol}.`;
       }
       return html`<div class="flex items-center gap-3 px-4 py-3">
-        ${legacyView(tokenIcon)}
+        ${resolveView(tokenIcon)}
         <div class="min-w-0 flex-1"><div class="truncate font-medium">${symbol}</div>
           <div class="text-sm text-green-400">${(totalApy * 100).toFixed(2)}% APY</div>
         </div>

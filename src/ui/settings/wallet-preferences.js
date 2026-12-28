@@ -1,8 +1,8 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
+import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
-import { analyticsTitle, binaryPreferenceOptions, checkmark, lockOptions, preferenceOptions, renderSettingsPage } from "./settings-layout.js";
+import { analyticsTitle, binaryPreferenceOptions, lockOptions, preferenceOptions, renderSettingsPage } from "./settings-layout.js";
 
 export function createWalletPreferences({ PageHeader, useBack, useBlockExplorer, explorers, useModal, useSettings }) {
   function AutoLockSettingsScreen() {
@@ -11,12 +11,7 @@ export function createWalletPreferences({ PageHeader, useBack, useBlockExplorer,
     return renderSettingsPage(PageHeader, "Auto Lock Time", header => html`
       ${header}
       <div class="space-y-2">
-        ${lockOptions.map(({ label, value }) => {
-          const selected = value === settings.lockDelayMinutes;
-          const tone = selected ? "ring-1 ring-primary-200 text-zinc-50" : "text-zinc-400";
-          return html`<button class="transition-100 group flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl bg-zinc-900 px-4 py-4 hover:bg-zinc-800/75 hover:text-zinc-50 ${tone}"
-            @click=${() => selectDelay(value)}><div>${label}</div>${checkmark(selected)}</button>`;
-        })}
+        ${preferenceOptions({ options: lockOptions, selectedValue: settings.lockDelayMinutes, change: selectDelay })}
       </div>
     `);
   }
@@ -29,11 +24,10 @@ export function createWalletPreferences({ PageHeader, useBack, useBlockExplorer,
     return renderSettingsPage(PageHeader, "Block Explorer", header => html`
       ${header}
       <div class="space-y-2">
-        ${options.map(({ id, name, icon }) => {
-          const selected = id === selectedExplorer().id;
-          const tone = selected ? "ring-1 ring-primary-200 text-zinc-50" : "text-zinc-400";
-          return html`<button class="transition-100 group flex w-full cursor-pointer items-center gap-4 rounded-xl bg-zinc-900 px-4 py-4 hover:bg-zinc-800/75 hover:text-zinc-50 ${tone}"
-            @click=${() => updateExplorer(id)}>${legacyView(icon)}<div>${name}</div><div class="flex-1"></div>${checkmark(selected)}</button>`;
+        ${preferenceOptions({
+          options: options.map(({ id, name, icon }) => ({ value: id, label: name, icon: resolveView(icon) })),
+          selectedValue: selectedExplorer().id,
+          change: updateExplorer,
         })}
       </div>
     `);
@@ -51,7 +45,7 @@ export function createWalletPreferences({ PageHeader, useBack, useBlockExplorer,
         ${header}<div class="rounded bg-zinc-800 px-1.5 py-0.5 text-sm text-zinc-300">Experimental</div>
       </div>
       <div class="space-y-2">${preferenceOptions({
-        options: binaryPreferenceOptions, selectedValue: settings.phantomCompat, change: save, explicitType: true,
+        options: binaryPreferenceOptions, selectedValue: settings.phantomCompat, change: save,
       })}</div>
       <div class="space-y-2 text-zinc-300">
         <div class="leading-tight">${settings.phantomCompat
@@ -81,7 +75,7 @@ export function createWalletPreferences({ PageHeader, useBack, useBlockExplorer,
     return renderSettingsPage(PageHeader, analyticsTitle, header => html`
       ${header}<div class="space-y-2">${preferenceOptions({
         options: binaryPreferenceOptions, selectedValue: settings.jupiterTelemetry, change: save,
-        saving: saving(), explicitType: true,
+        saving: saving(),
       })}</div>
     `, goBack);
   }

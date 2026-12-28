@@ -1,8 +1,7 @@
 import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 const usdFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -55,7 +54,7 @@ export function createDefiTab({
           return renderView(node, () => {
             node.className = index() > 0 ? "size-6 -ml-1" : "size-6";
             node.style.zIndex = asset.icons.length - index();
-            return legacyView(image);
+            return resolveView(image);
           });
         },
       });
@@ -70,13 +69,13 @@ export function createDefiTab({
         if (asset.mintAddress) navigate(WalletRoute.ASSETS(asset.mintAddress));
       });
       return renderView(row, () => html`
-        <div class="flex flex-none items-center">${legacyView(icons())}</div><div class="truncate font-medium">${asset.symbol}</div>
-        ${asset.yield ? legacyView(apy) : nothing}
+        <div class="flex flex-none items-center">${resolveView(icons())}</div><div class="truncate font-medium">${asset.symbol}</div>
+        ${asset.yield ? resolveView(apy) : nothing}
         ${asset.inWallet ? html`<div class="ml--2 rounded bg-zinc-800 px-1.5 py-0.5 text-xs whitespace-nowrap text-zinc-300">In wallet</div>` : nothing}
         <div class="ml--3 flex-1"></div>
         ${settings.showBalances ? html`<div class="space-y-0.5 text-right">
           <div class="leading-none font-medium">${money(asset.value)}</div>
-          ${asset.amount ? html`<div class="text-sm leading-none text-zinc-400">${legacyView(quantity)}</div>` : nothing}
+          ${asset.amount ? html`<div class="text-sm leading-none text-zinc-400">${resolveView(quantity)}</div>` : nothing}
         </div>` : html`<div class="text-zinc-500">${mask}</div>`}`);
     }
 
@@ -88,7 +87,7 @@ export function createDefiTab({
           ${position.category === "Basket" ? html`<span class="bg-primary-200/10 text-primary-200 flex size-4 shrink-0 items-center justify-center rounded-full">
             <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M120,80A40,40,0,1,1,80,40,40,40,0,0,1,120,80Zm56,40a40,40,0,1,0-40-40A40,40,0,0,0,176,120ZM80,136a40,40,0,1,0,40,40A40,40,0,0,0,80,136Zm128,32H184V144a8,8,0,0,0-16,0v24H144a8,8,0,0,0,0,16h24v24a8,8,0,0,0,16,0V184h24a8,8,0,0,0,0-16Z"></path></svg>
           </span>` : nothing}
-        </div><div>${legacyView(rows())}</div>`);
+        </div><div>${resolveView(rows())}</div>`);
     }
 
     function positionCard(position) {
@@ -102,13 +101,13 @@ export function createDefiTab({
           const content = document.createElement("span");
           content.className = "meridia-defi-platform-content";
           renderView(content, () => html`
-            <span class="meridia-defi-platform-logo">${legacyView(logo)}</span>
+            <span class="meridia-defi-platform-logo">${resolveView(logo)}</span>
             <span class="meridia-defi-platform-name font-medium" title=${position.platform.label}>${position.platform.label}</span>
             <span class="meridia-defi-platform-value font-medium ${settings.showBalances ? "" : "text-zinc-400"}">${settings.showBalances ? money(position.value) : mask}</span>
             <span aria-hidden="true" class="i-tabler:chevron-down transition-100 disclosure-icon size-5 flex-none text-zinc-500 group-hover:text-zinc-50"></span>`);
           const heading = document.createElement("div");
           heading.className = "meridia-defi-platform-header rounded-xl bg-zinc-900";
-          renderView(heading, () => html`${legacyView(content)}
+          renderView(heading, () => html`${resolveView(content)}
             ${position.platform.url ? html`<button type="button" class="meridia-defi-platform-link hover:text-primary-200 transition-100 cursor-pointer text-zinc-500"
               aria-label=${`Open ${position.platform.label}`}
               @click=${event => {
@@ -122,7 +121,7 @@ export function createDefiTab({
           const sections = createComponent(For, { get each() { return position.positions; }, children: positionSection });
           const group = document.createElement("div");
           group.className = "space-y-3 pt-3";
-          return renderView(group, () => legacyView(sections()));
+          return renderView(group, () => resolveView(sections()));
         },
       });
     }
@@ -139,16 +138,16 @@ export function createDefiTab({
     return renderView(root, () => {
       root.classList.toggle("hidden", !props.isVisible);
       return html`${!query.isFetched || hasPositions() ? html`<div class="flex justify-between px-4 py-3 text-sm">
-        ${legacyView(title())}
+        ${resolveView(title())}
         <button class="hover:text-primary-200 transition-100 flex cursor-pointer items-center gap-1 text-zinc-400"
           @click=${() => window.open(portfolioUrl(selectedAccount()?.address ?? "", "defi_view_portfolio"), "_blank")}>
           <div class="i-tabler:external-link"></div><div>View Portfolio</div>
-        </button></div>` : legacyView(empty())}
+        </button></div>` : resolveView(empty())}
         <div class="px-4">${!query.data ? html`<div class="space-y-3 pb-3">
           ${Array.from({ length: 5 }, (_, index) => html`<div class="ring-1.5 flex h-13 items-center space-x-3 rounded-xl bg-zinc-900 p-3 ring-zinc-900" style=${`opacity:${1 - index / 5}`}>
             <wa-skeleton effect="sheen" class="size-7 rounded-full bg-zinc-800"></wa-skeleton><wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>
             <div class="flex-1"></div><wa-skeleton effect="sheen" class="h-5 w-16 rounded bg-zinc-800"></wa-skeleton></div>`)}</div>`
-          : hasPositions() ? html`<div class="space-y-3 pb-3">${legacyView(platforms())}</div>` : nothing}</div>
+          : hasPositions() ? html`<div class="space-y-3 pb-3">${resolveView(platforms())}</div>` : nothing}</div>
         ${query.data && hasPositions() ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No more positions</div>` : nothing}`;
     });
   };

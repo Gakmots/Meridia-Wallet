@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { createNetworkSelector } from "./network-selector.js";
 
@@ -129,7 +128,7 @@ export function createReceiveScreen({
           <div class="w-full rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">${unavailableChainName} is temporarily unavailable. Please try again later.</div>
         </div>`;
       }
-      return legacyView(details());
+      return resolveView(details());
     }
 
     const page = document.createElement("div");
@@ -138,7 +137,7 @@ export function createReceiveScreen({
       const blocked = needsConfirmation();
       const obscured = blocked ? " pointer-events-none select-none blur-md opacity-40" : "";
       return html`
-        <div class="flex justify-between pb-1">${header}${legacyView(selector)}</div>
+        <div class="flex justify-between pb-1">${header}${resolveView(selector)}</div>
         <div class="grid">
           <div class="col-start-1 row-start-1 flex flex-col space-y-2${obscured}" .inert=${blocked}>${addressContents()}</div>
           ${blocked ? networkConfirmation(activeNetwork().label, () => setConfirmed(confirmationKey())) : nothing}

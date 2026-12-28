@@ -1,12 +1,11 @@
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { limitExpiry, limitExpiryLabels, limitOrderDetails } from "./limit-order-options.js";
 
 const itemClass = "transition-100 flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-zinc-800";
-const controlClass = "group transition-100 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-zinc-900 px-3 py-3 ring-1 ring-transparent hover:bg-zinc-800/70 hover:ring-zinc-800";
+const controlClass = "order-selector group transition-100 flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-zinc-900 px-3 py-3 ring-1 ring-transparent hover:bg-zinc-800/70 hover:ring-zinc-800";
 const presetClass = "transition-100 cursor-pointer rounded bg-zinc-800 px-2 py-1 text-xs text-zinc-400 hover:text-zinc-100";
 
 function fragment(view) {
@@ -16,7 +15,7 @@ function fragment(view) {
 }
 
 function optionIcon(name) {
-  return html`<div class="transition-100 flex size-9 flex-none items-center justify-center rounded-lg bg-zinc-800 group-hover:bg-zinc-700/75">
+  return html`<div class="order-icon transition-100 flex size-9 flex-none items-center justify-center rounded-lg bg-zinc-800 group-hover:bg-zinc-700/75">
     <div class="${name} size-4.5 text-zinc-300"></div></div>`;
 }
 
@@ -110,7 +109,7 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
     });
     const root = document.createElement("div");
     root.className = "flex w-[7.75rem] flex-none items-center justify-end gap-1 text-xs text-zinc-500";
-    return renderView(root, () => html`<span>Slippage:</span>${legacyView(dropdown)}`);
+    return renderView(root, () => html`<span>Slippage:</span>${resolveView(dropdown)}`);
   }
 
   function BracketPrice(props) {
@@ -140,12 +139,12 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
           ${props.onFlip ? html`<button class="transition-100 flex flex-none cursor-pointer items-center text-zinc-400 hover:text-zinc-100"
             title="Trigger on the other token" ?disabled=${props.disabled} @click=${props.onFlip}><div class="i-tabler:arrows-left-right size-4"></div></button>` : nothing}
         </div>
-        ${props.slippageControl ? legacyView(props.slippageControl) : html`<div class="flex w-[7.75rem] flex-none items-center justify-end gap-1 text-xs text-zinc-500">
+        ${props.slippageControl ? resolveView(props.slippageControl) : html`<div class="flex w-[7.75rem] flex-none items-center justify-end gap-1 text-xs text-zinc-500">
           <span>Slippage:</span><span class="font-medium text-zinc-300">${props.slippageLabel}</span></div>`}
       </div>
-      ${legacyView(field)}
+      ${resolveView(field)}
       <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">
-        <div class="flex flex-none items-baseline gap-2"><span>${props.referenceLabel}:</span><span class="text-sm text-zinc-300">${legacyView(reference)}</span></div>
+        <div class="flex flex-none items-baseline gap-2"><span>${props.referenceLabel}:</span><span class="text-sm text-zinc-300">${resolveView(reference)}</span></div>
         <div class="flex items-center gap-1">${relative}</div>
       </div>`);
   }

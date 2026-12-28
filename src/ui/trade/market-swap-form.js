@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { batch, createComponent, createEffect, createMemo, createSignal, on, Show } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { assetPair, tradeForm, useLowSolBalance, useTradeAmount } from "./trade-form-ui.js";
 
 function receiptTransaction(receipt) {
@@ -90,8 +89,8 @@ export function createMarketSwapForm({
     const estimate = renderView(document.createElement("div"), () => loading()
       ? html`<div class="flex flex-col items-end space-y-2"><wa-skeleton effect="sheen" class="h-6 w-36 rounded bg-zinc-800"></wa-skeleton>
           <wa-skeleton effect="sheen" class="h-4 w-26 rounded bg-zinc-800"></wa-skeleton></div>`
-      : html`<div class="transition-100 cursor-not-allowed truncate pl-2 text-2xl font-semibold outline-none ${output() ? "" : "text-zinc-500"}">${output() ? legacyView(received) : "0.00"}</div>
-          <div class="inline-flex justify-end gap-1 text-sm leading-4 text-zinc-500">${legacyView(estimatedValue)} ${legacyView(impact)}</div>`);
+      : html`<div class="transition-100 cursor-not-allowed truncate pl-2 text-2xl font-semibold outline-none ${output() ? "" : "text-zinc-500"}">${output() ? resolveView(received) : "0.00"}</div>
+          <div class="inline-flex justify-end gap-1 text-sm leading-4 text-zinc-500">${resolveView(estimatedValue)} ${resolveView(impact)}</div>`);
 
     const assets = assetPair({
       swap, portfolio, SellCard, BuyCard, labels: ["Selling", "Buying"], input, setInput, disabled,
@@ -125,22 +124,22 @@ export function createMarketSwapForm({
     return tradeForm(() => {
       const same = swap.sellAsset() && swap.buyAsset() && swap.sellAsset().id === swap.buyAsset().id;
       const error = !loading() && swap.sellAsset()?.id !== swap.buyAsset()?.id && quote()?.errorCode !== 1 && quote()?.error;
-      return html`${legacyView(header)}${assets}
+      return html`${resolveView(header)}${assets}
         <div class="group transition-all-100 cursor-pointer rounded-xl bg-zinc-900 hover:ring-1 hover:ring-zinc-700" @click=${() => setExpanded(!expanded())}>
           <div class="flex items-center py-3 pr-3 pl-4">
-            ${swap.sellAsset() && swap.buyAsset() ? legacyView(rate) : html`<wa-skeleton effect="sheen" class="h-4 w-32 rounded bg-zinc-800"></wa-skeleton>`}
-            <div class="flex-1"></div>${!expanded() && quote()?.transaction ? legacyView(briefNetworkFee) : nothing}
+            ${swap.sellAsset() && swap.buyAsset() ? resolveView(rate) : html`<wa-skeleton effect="sheen" class="h-4 w-32 rounded bg-zinc-800"></wa-skeleton>`}
+            <div class="flex-1"></div>${!expanded() && quote()?.transaction ? resolveView(briefNetworkFee) : nothing}
             <div class="i-tabler:chevron-down transition-100 ml-2 size-5 text-zinc-400 group-hover:text-zinc-100 ${expanded() ? "rotate-180" : ""}"></div></div>
           ${expanded() ? fees.map(([label, value]) => html`<div class="flex h-13 items-center justify-between border-t border-zinc-800 px-4">
-            <div class="flex-none text-zinc-400">${label}</div><div class="min-w-0 font-medium">${legacyView(value)}</div></div>`) : nothing}
-        </div>${legacyView(receipt)}
+            <div class="flex-none text-zinc-400">${label}</div><div class="min-w-0 font-medium">${resolveView(value)}</div></div>`) : nothing}
+        </div>${resolveView(receipt)}
         <div class="mt-auto space-y-4">
-          ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot perform any actions.</wa-callout>` : legacyView(notice())}
-          ${legacyView(notices)}
+          ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot perform any actions.</wa-callout>` : resolveView(notice())}
+          ${resolveView(notices)}
           ${same ? html`<wa-callout variant="danger">Select different assets to swap.</wa-callout>` : nothing}
           ${error ? html`<wa-callout variant="danger">${error}</wa-callout>` : nothing}
           ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any limit or DCA swap transaction.</wa-callout>` : nothing}
-          ${legacyView(recent)}${legacyView(actions)}</div>`;
+          ${resolveView(recent)}${resolveView(actions)}</div>`;
     });
   };
 }

@@ -1,7 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { legacyView } from "../runtime/legacy-view.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 export function createManageWalletsScreen({ PageHeader, AccountList, ScrollArea, useLocation, useWallet }) {
@@ -33,7 +32,7 @@ export function createManageWalletsScreen({ PageHeader, AccountList, ScrollArea,
     page.className = "relative flex flex-1 flex-col";
     for (const event of ["keydown", "pointerdown", "wheel"]) page.addEventListener(event, stopFollowing);
 
-    return renderView(page, () => html`<div class="p-4">${header}</div>${legacyView(area)}
+    return renderView(page, () => html`<div class="p-4">${header}</div>${resolveView(area)}
       ${picking() ? nothing : html`
         <div class="absolute bottom-0 left-0 w-full border-t border-zinc-700 bg-zinc-950 p-4">
           <wa-button appearance="filled" class="group relative w-full"

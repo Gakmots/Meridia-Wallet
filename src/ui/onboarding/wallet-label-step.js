@@ -1,6 +1,6 @@
 import { indexedWalletLabel, maxWalletNameGraphemes } from "../../shared/wallet-labels.js";
 import { LabelField, walletNameError } from "../components/label-field.js";
-import { createComponent, createMemo, createSignal } from "../extension-messenger.js";
+import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { createPassphraseField } from "../passphrase-field.js";
 import { AddressFlaggedError, useModal, useSettings, useWallet, WalletClient } from "../runtime/wallet-environment.js";
 import { SettingsToggle, useWalletLabelBiometrics } from "./biometric-setup.js";

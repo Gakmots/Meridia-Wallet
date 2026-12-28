@@ -1,7 +1,6 @@
 import { html, nothing, render } from "../vendor/lit-html.js";
 import { walletDialog } from "../components/dialog.js";
-import { legacyView } from "./legacy-view.js";
-import { renderView } from "./render-view.js";
+import { renderView, resolveView } from "./render-view.js";
 import {
   createComponent, createContext, createEffect, createMemo, createSignal, on, onCleanup, useContext,
 } from "./solid-reactivity.js";
@@ -19,9 +18,9 @@ export function createWalletToast({ useLocation }) {
       item.variant = tone === "error" ? "danger" : "neutral";
       item.duration = duration;
       item.size = "s";
-      const content = legacyView(message);
+      const content = resolveView(message);
       render(html`
-        ${icon ? html`<span slot="icon">${legacyView(icon)}</span>` : nothing}
+        ${icon ? html`<span slot="icon">${resolveView(icon)}</span>` : nothing}
         ${onClick
           ? html`<button type="button" class="cursor-pointer text-left" @click=${onClick}>${content}</button>`
           : content}`, item);
@@ -53,7 +52,7 @@ function createAction(label, action, variant = "neutral") {
   button.variant = variant;
   if (variant === "neutral") button.appearance = "filled";
   button.addEventListener("click", action);
-  renderView(button, () => legacyView(label));
+  renderView(button, () => resolveView(label));
   return button;
 }
 
@@ -115,12 +114,12 @@ export function createWalletModal() {
           when: entry,
           title: options => options.title,
           close,
-          body: read => renderView(document.createElement("div"), () => legacyView(read().content)),
+          body: read => renderView(document.createElement("div"), () => resolveView(read().content)),
           footer: read => {
             const row = document.createElement("div");
             return renderView(row, () => {
               row.className = `flex w-full gap-2 ${read().actionsAlignment === "center" ? "justify-center" : "justify-end"}`;
-              return legacyView(read().actions);
+              return resolveView(read().actions);
             });
           },
         });

@@ -1,12 +1,14 @@
-import { createComponent, createMemo, createRenderEffect, insert, mergeProps, setAttribute, Show, spread, template } from "../extension-messenger.js";
+import { insert, setAttribute, spread } from "../runtime/wallet-dom.js";
+import { createComponent, createMemo, createRenderEffect, mergeProps, Show } from "../runtime/solid-reactivity.js";
 import { mergeClasses } from "../vendor/classes.js";
 
 const avatarSize = 36;
 const walletColors = ["#1F5739", "#A4D756", "#00A57F", "#C7F284"];
-const avatarTitle = template("<title>");
-const curvedMouth = template("<svg><path fill=none stroke-linecap=round></svg>", false, true, false);
-const filledMouth = template("<svg><path></svg>", false, true, false);
-const avatarLayout = template("<svg fill=none role=img xmlns=http://www.w3.org/2000/svg><mask maskUnits=userSpaceOnUse x=0 y=0><rect fill=#FFFFFF></rect></mask><g><rect></rect><rect x=0 y=0></rect><g><rect y=14 width=1.5 height=2 rx=1 stroke=none></rect><rect y=14 width=1.5 height=2 rx=1 stroke=none>");
+function shape(tag, attributes = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
 
 function avatarHash(name) {
   let hash = 0;
@@ -67,7 +69,7 @@ function translateAndRotate(x, y, rotation) {
 }
 
 function renderMouth(features, curved) {
-  const mouth = curved ? curvedMouth() : filledMouth();
+  const mouth = shape("path", curved ? { fill: "none", "stroke-linecap": "round" } : {});
   createRenderEffect(() => {
     const { mouthOffset, faceColor } = features();
     const position = 19 + mouthOffset;
@@ -80,15 +82,20 @@ function renderMouth(features, curved) {
 function FaceAvatar(props) {
   const hash = createMemo(() => avatarHash(props.name));
   const features = createMemo(() => avatarFeatures(hash(), props.colors));
-  const image = avatarLayout();
-  const mask = image.firstChild;
-  const maskShape = mask.firstChild;
-  const subject = mask.nextSibling;
-  const background = subject.firstChild;
-  const body = background.nextSibling;
-  const face = body.nextSibling;
-  const leftEye = face.firstChild;
-  const rightEye = leftEye.nextSibling;
+  const image = shape("svg", { fill: "none", role: "img" });
+  const mask = shape("mask", { maskUnits: "userSpaceOnUse", x: 0, y: 0 });
+  const maskShape = shape("rect", { fill: "#fff" });
+  const subject = shape("g");
+  const background = shape("rect");
+  const body = shape("rect");
+  const face = shape("g");
+  const eye = { y: 14, width: 1.5, height: 2, rx: 1, stroke: "none" };
+  const leftEye = shape("rect", eye);
+  const rightEye = shape("rect", eye);
+  mask.append(maskShape);
+  face.append(leftEye, rightEye);
+  subject.append(background, body, face);
+  image.append(mask, subject);
 
   setAttribute(image, "viewBox", `0 0 ${avatarSize} ${avatarSize}`);
   spread(image, mergeProps({
@@ -98,7 +105,7 @@ function FaceAvatar(props) {
   insert(image, createComponent(Show, {
     get when() { return props.title; },
     get children() {
-      const title = avatarTitle();
+      const title = shape("title");
       insert(title, () => props.name);
       return title;
     }
