@@ -1,3 +1,4 @@
+import { isWebLink } from "./web-link.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
@@ -27,16 +28,36 @@ export function createTokenList({
     return createComponent(Amount, { get value() { return value(); }, class: className, prefix: "$", override: precision });
   }
 
+  function tokenPrice(token) {
+    return createComponent(CompactNumber, { value: token.price, prefix: "$", type: "long" });
+  }
+
+  function tokenAmount(token) {
+    return createComponent(CompactNumber, { value: token.amount, type: "long" });
+  }
+
   function Funding({ navigate, sendEvent }) {
     const options = [
-      ["i-tabler:arrow-down-left", "Receive on Solana", "From an exchange or another wallet", "receive", () => navigate(WalletRoute.RECEIVE)],
-      ["i-tabler:building-bridge-2", "Receive from other chains", "Ethereum, Base and more", "receive_cross_chain", () => navigate(`${WalletRoute.RECEIVE}?chain=ethereum`)],
-      ["i-tabler:credit-card", "Buy with card", "Up to $50,000 · about 5 min · KYC", "buy", () => window.open(onRamp("empty_state_buy"), "_blank")],
+      {
+        icon: "i-tabler:arrow-down-left", title: "Receive on Solana", action: "receive",
+        description: "From an exchange or another wallet",
+        open: () => navigate(WalletRoute.RECEIVE),
+      },
+      {
+        icon: "i-tabler:building-bridge-2", title: "Receive from other chains", action: "receive_cross_chain",
+        description: "Ethereum, Base and more",
+        open: () => navigate(`${WalletRoute.RECEIVE}?chain=ethereum`),
+      },
+      {
+        icon: "i-tabler:credit-card", title: "Buy with card", action: "buy",
+        description: "Up to $50,000 · about 5 min · KYC",
+        open: () => window.open(onRamp("empty_state_buy"), "_blank", "noopener,noreferrer"),
+      },
     ];
     return html`<div class="space-y-4 p-4"><div class="space-y-1">
       <div class="text-lg font-semibold">Add funds to get started</div>
       <div class="text-sm text-zinc-400">Receive crypto or buy it with a card.</div></div>
-      <div class="space-y-2">${options.map(([icon, title, description, action, open]) => html`
+      <div class="space-y-2">${options.map(({ icon, title, description, action, open }) => html`
         <button class="transition-100 flex w-full cursor-pointer items-center gap-3 rounded-xl bg-zinc-900 px-4 py-2.5 text-left hover:bg-zinc-800"
           @click=${() => { sendEvent(homeMetric, { action, placement: "empty_state" }); open(); }}>
           <div class="${icon} size-8 shrink-0 text-primary-200"></div>
@@ -107,30 +128,35 @@ export function createTokenList({
       });
     }
 
+    function tokenAction(link) {
+      if (!link || !isWebLink(link.url)) return nothing;
+      const earn = isAutoEarnLink(link.url);
+      function open() {
+        if (earn) navigate(WalletRoute.SETTINGS_AUTO_EARN);
+        else window.open(link.url, "_blank", "noopener,noreferrer");
+      }
+      return html`<button type="button" @click=${open}
+        class="relative z-1 bg-primary-200/7 text-primary-200 hover:ring-primary-200 ring-primary-200/40 transition-100 py-0.1 group flex cursor-pointer items-end rounded px-0.75 text-xs leading-none font-medium ring-1">
+        ${link.label}<span class="${earn ? "i-tabler:pig-money" : "i-tabler:external-link"} size-3.5 ml-1 text-primary-200/75 group-hover:text-primary-200 transition-100"></span>
+      </button>`;
+    }
+
     function tokenRow(token) {
-      const button = document.createElement("button");
-      button.className = "flex h-15 w-full cursor-pointer items-center gap-3 px-4 text-left hover:bg-zinc-900";
-      button.addEventListener("click", () => openToken(token));
+      const row = document.createElement("div");
+      row.className = "token-row relative flex h-15 w-full items-center gap-3 px-4 text-left hover:bg-zinc-900";
       const icon = createComponent(Icon, { src: token.icon });
       const value = currency(() => token.value);
-      const price = createComponent(CompactNumber, { value: token.price, prefix: "$", type: "long" });
-      const amount = createComponent(CompactNumber, { value: token.amount, type: "long" });
+      const price = tokenPrice(token);
+      const amount = tokenAmount(token);
       const percent = createComponent(Percentage, { value: token.priceChange });
-      const link = token.links?.[0];
-      const linkButton = link && desktopElement("button", "bg-primary-200/7 text-primary-200 hover:ring-primary-200 ring-primary-200/40 transition-100 py-0.1 group flex cursor-pointer items-end rounded px-0.75 text-xs leading-none font-medium ring-1");
-      if (linkButton) {
-        renderView(linkButton, () => html`<div>${link.label}</div><div class="${isAutoEarnLink(link.url) ? "i-tabler:pig-money" : "i-tabler:external-link"} size-3.5 ml-1 text-primary-200/75 group-hover:text-primary-200 transition-100"></div>`);
-        linkButton.addEventListener("click", event => {
-          event.stopImmediatePropagation();
-          if (isAutoEarnLink(link.url)) navigate(WalletRoute.SETTINGS_AUTO_EARN);
-          else window.open(link.url, "_blank");
-        });
-      }
-      return renderView(button, () => html`${resolveView(icon)}
+      const symbol = token.symbol || token.id.slice(0, 4);
+      return renderView(row, () => html`
+        <button type="button" class="absolute inset-0 cursor-pointer" aria-label=${symbol} @click=${() => openToken(token)}></button>
+        ${resolveView(icon)}
         <div class="min-w-0 space-y-0.5"><div class="flex items-center gap-1">
-          <div class="truncate pb-0.5 leading-none font-semibold">${token.symbol || token.id.slice(0, 4)}</div>
+          <div class="truncate pb-0.5 leading-none font-semibold">${symbol}</div>
           ${token.isVerified ? html`<div class="i-tabler:rosette-discount-check text-primary-200 size-4 shrink-0"></div>` : nothing}
-          ${linkButton || nothing}
+          ${tokenAction(token.links?.[0])}
         </div><div class="flex gap-1"><div class="text-sm leading-none text-zinc-400">${resolveView(price)}</div>
           <div class="text-sm leading-none text-zinc-400 ${token.priceChange ? "" : "hidden"}">${resolveView(percent)}</div>
         </div></div><div class="flex-1"></div>
@@ -146,10 +172,10 @@ export function createTokenList({
           get tokens() { return desktopTokens(); }, get showBalances() { return settings.showBalances; }, get canTrade() { return props.canTrade; },
           mask, icon: src => createComponent(Icon, { src }),
           price: token => desktopElement("span", "desktop-token-price", [
-            createComponent(CompactNumber, { value: token.price, prefix: "$", type: "long" }),
+            tokenPrice(token),
             Number.isFinite(token.priceChange) ? createComponent(Percentage, { value: token.priceChange }) : null,
           ]),
-          amount: (token, symbol) => [createComponent(CompactNumber, { value: token.amount, type: "long" }), " ", symbol],
+          amount: (token, symbol) => [tokenAmount(token), " ", symbol],
           value: amount => currency(() => amount), open: openToken,
           swap: mint => navigate(WalletRoute.SWAP + "?" + new URLSearchParams({ sell: mint })),
           send: mint => navigate(WalletRoute.SEND + "?" + new URLSearchParams({ mint })),

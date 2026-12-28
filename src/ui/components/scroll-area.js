@@ -26,7 +26,7 @@ export function ScrollArea(props) {
       get children() {
         const overlay = document.createElement("div");
         const icon = document.createElement("div");
-        icon.className = `i-tabler:chevron-${direction} size-6 text-zinc-400`;
+        icon.className = `${direction === "up" ? "i-tabler:chevron-up" : "i-tabler:chevron-down"} size-6 text-zinc-400`;
         overlay.append(icon);
         createRenderEffect(() => { overlay.className = mergeClasses(gradientClass, edgeClass, props.gradientClass); });
         return overlay;

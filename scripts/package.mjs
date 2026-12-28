@@ -11,14 +11,14 @@ for (const file of ["package.json", "package-lock.json"]) {
 }
 const pages = (await readdir(".")).filter(name => name.endsWith(".html")).sort();
 const shared = ["manifest.json", ...pages, "assets/meridian.css", "assets/desktop-portfolio.css",
-  "icon/meridia.svg", "icon/meridia-locked.svg"];
+  "icon/meridia.svg", "icon/meridia-locked.svg", "icon/solana-native.svg"];
 
 async function sourceFiles(directory) {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = posix.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await sourceFiles(path));
-    if (entry.isFile() && /\.(?:m?js|css|txt)$/.test(path) && !generatedFiles.has(path)) files.push(path);
+    if (entry.isFile() && /\.(?:m?js|css|txt|svg)$/.test(path) && !generatedFiles.has(path)) files.push(path);
   }
   return files;
 }

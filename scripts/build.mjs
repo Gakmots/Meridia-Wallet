@@ -31,8 +31,8 @@ for (const [output, source] of await buildStyleAssets(fontFiles)) {
 }
 
 // Keep query contexts, stores and feature state on the same Solid instance.
-const sharedQueryReactivity = {
-  name: "shared-query-reactivity",
+const sharedSolidRuntime = {
+  name: "shared-solid-runtime",
   setup(builder) {
     builder.onResolve({ filter: /^solid-js(\/(store|web))?$/ }, () =>
       ({ path: "./solid-reactivity.js", external: true }),
@@ -40,34 +40,13 @@ const sharedQueryReactivity = {
   },
 };
 
-// Route matching and navigation share Solid state and the wallet's browser DOM adapter.
-const sharedRouterRuntime = {
-  name: "shared-router-runtime",
-  setup(builder) {
-    builder.onResolve({ filter: /^solid-js(\/(store|web))?$/ }, ({ path }) => ({
-      path: path === "solid-js/web" ? "../router/router-dom.js" : "./solid-reactivity.js",
-      external: true,
-    }));
-  },
-};
-
-const sortableRuntime = {
-  name: "sortable-runtime",
-  setup(builder) {
-    builder.onResolve({ filter: /^solid-js(\/(store|web))?$/ }, ({ path }) => ({
-      path: path === "solid-js/web" ? "../runtime/sortable-dom.js" : "./solid-reactivity.js",
-      external: true,
-    }));
-  },
-};
-
 for (const [entry, output, plugins = [], options = {}] of [
   ["src/ui/vendor/solid-reactivity-source.js", "src/ui/vendor/solid-reactivity.js"],
-  ["src/ui/vendor/query-source.js", "src/ui/vendor/query.js", [sharedQueryReactivity]],
+  ["src/ui/vendor/query-source.js", "src/ui/vendor/query.js", [sharedSolidRuntime]],
   ["src/ui/vendor/classes-source.js", "src/ui/vendor/classes.js"],
-  ["src/ui/vendor/router-source.js", "src/ui/vendor/router.js", [sharedRouterRuntime]],
+  ["src/ui/vendor/router-source.js", "src/ui/vendor/router.js", [sharedSolidRuntime]],
   ["src/ui/vendor/web-awesome-source.js", "src/ui/vendor/web-awesome.js", [], { metafile: true }],
-  ["src/ui/vendor/sortable-source.js", "src/ui/vendor/sortable.js", [sortableRuntime], { metafile: true }],
+  ["src/ui/vendor/sortable-source.js", "src/ui/vendor/sortable.js", [sharedSolidRuntime], { metafile: true }],
   ["src/ui/vendor/lit-html-source.js", "src/ui/vendor/lit-html.js"],
   ["src/shared/browser-api-source.js", "src/shared/browser-api.js"],
   ["src/background/vendor/key-derivation-source.js", "src/background/vendor/key-derivation.js"],

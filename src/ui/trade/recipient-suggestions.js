@@ -1,6 +1,6 @@
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
-import { isAddress as isSolanaAddress } from "../../shared/solana-kit.js";
+import { collectRecipientMatches } from "./recipient-matches.js";
 import { AddressTags } from "../accounts/wallet-account-list.js";
 import { ShortAddress } from "../components/short-address.js";
 import { Tooltip } from "../components/tooltip.js";
@@ -12,137 +12,75 @@ import { useWallet, walletViewMode } from "../runtime/wallet-environment.js";
 import { WalletViewMode } from "../runtime/wallet-view-client.js";
 import { mergeClasses } from "../vendor/classes.js";
 import { useNavigate } from "../vendor/router.js";
-import { isSupportedRecipientDomain, isValidRecipient, recipientError } from "./recipient-domain.js";
+import { isValidRecipient, recipientError } from "./recipient-domain.js";
 import { createRecipientField } from "./recipient-field.js";
 import { ResolvedAddress } from "./resolved-address-notice.js";
 
-const collectRecipientMatches = ({
-    input,
-    recent,
-    saved,
-    wallets,
-    selectedAddress,
-    recentLimit
-  }) => {
-    const query = input.toLowerCase();
-    if (isSolanaAddress(input) || isSupportedRecipientDomain(query)) return [];
-    const seen = new Set([selectedAddress]),
-      collectUnique = (entries, limit) => {
-        const matches = entries.flatMap(({
-          address,
-          label
-        }) => {
-          const labelMatch = query ? matchRecipientLabel(label, query) : undefined;
-          return seen.has(address) || query && !labelMatch ? [] : [{
-            address,
-            label,
-            labelMatch
-          }];
-        }).slice(0, limit);
-        matches.forEach(({
-          address
-        }) => seen.add(address));
-        return matches;
-      };
-    return [{
-      title: "Recent",
-      rows: query ? [] : collectUnique(recent, recentLimit)
-    }, {
-      title: "Contacts",
-      rows: collectUnique(saved)
-    }, {
-      title: "Your wallets",
-      rows: collectUnique(wallets.filter(({
-        type
-      }) => type !== "readonly"))
-    }].filter(group => group.rows.length > 0);
-  };
-
-const matchRecipientLabel = (label, query) => {
-    const lowercaseIndex = label?.toLowerCase().indexOf(query) ?? -1;
-    if (!label || lowercaseIndex === -1) return;
-    const originalIndex = lowercaseOffset => {
-      let offset = 0;
-      for (; label.slice(0, offset).toLowerCase().length < lowercaseOffset;) offset++;
-      return offset;
-    };
-    return {
-      start: originalIndex(lowercaseIndex),
-      end: originalIndex(lowercaseIndex + query.length)
-    };
-  };
-
 const contactPageSize = walletViewMode === WalletViewMode.SIDE_PANEL ? 5 : 3;
-
 const suggestionViewportHeight = 128;
-
 const panelGap = 8;
 
-const useRecipientSuggestions = (input, onChange) => {
-    const contacts = useContacts(),
-      {
-        accounts,
-        selectedAccount
-      } = useWallet(),
-      [activeAddress, setActiveAddress] = createSignal(),
-      [isOpen, setOpen] = createSignal(false),
-      isActive = createSelector(activeAddress),
-      groups = createMemo(() => isOpen() ? collectRecipientMatches({
-        input: input(),
-        recent: contacts.data?.recent ?? [],
-        saved: contacts.data?.saved ?? [],
-        wallets: accounts(),
-        selectedAddress: selectedAccount()?.address,
-        recentLimit: contactPageSize
-      }) : []),
-      rows = createMemo(() => groups().flatMap(group => group.rows)),
-      activeIndex = createMemo(() => rows().findIndex(entry => entry.address === activeAddress())),
-      pick = address => {
+function useRecipientSuggestions(input, onChange) {
+  const contacts = useContacts();
+  const { accounts, selectedAccount } = useWallet();
+  const [activeAddress, setActiveAddress] = createSignal();
+  const [isOpen, setOpen] = createSignal(false);
+  const groups = createMemo(() => isOpen() ? collectRecipientMatches({
+    input: input(),
+    recent: contacts.data?.recent ?? [],
+    saved: contacts.data?.saved ?? [],
+    wallets: accounts(),
+    selectedAddress: selectedAccount()?.address,
+    recentLimit: contactPageSize,
+  }) : []);
+  const rows = createMemo(() => groups().flatMap(group => group.rows));
+
+  function pick(address) {
+    setOpen(false);
+    onChange(address);
+  }
+
+  function onKeyDown(event) {
+    const entries = rows();
+    if (!entries.length || event.isComposing) return;
+    const index = entries.findIndex(entry => entry.address === activeAddress());
+    switch (event.key) {
+      case "ArrowDown":
+        setActiveAddress(entries[Math.min(index + 1, entries.length - 1)].address);
+        break;
+      case "ArrowUp":
+        setActiveAddress(entries[Math.max(index - 1, 0)].address);
+        break;
+      case "Enter":
+        if (index < 0) return;
+        pick(entries[index].address);
+        break;
+      case "Escape":
         setOpen(false);
-        onChange(address);
-      },
-      onKeyDown = event => {
-        const rowCount = rows().length,
-          index = activeIndex();
-        if (!rowCount || event.isComposing) return;
-        switch (event.key) {
-          case "ArrowDown":
-            event.preventDefault();
-            setActiveAddress(rows()[Math.min(index + 1, rowCount - 1)].address);
-            break;
-          case "ArrowUp":
-            event.preventDefault();
-            setActiveAddress(rows()[Math.max(index - 1, 0)].address);
-            break;
-          case "Enter":
-            if (index !== -1) {
-              event.preventDefault();
-              pick(rows()[index].address);
-            }
-            break;
-          case "Escape":
-            event.preventDefault();
-            setOpen(false);
-            break;
-        }
-      },
-      open = () => {
-        setActiveAddress(undefined);
-        setOpen(true);
-      };
-    return {
-      groups,
-      isActive,
-      onKeyDown,
-      onInput: event => {
-        open();
-        onChange(event.currentTarget.value);
-      },
-      onFocus: open,
-      onBlur: () => setOpen(false),
-      pick
-    };
+        break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
+  function open() {
+    setActiveAddress(undefined);
+    setOpen(true);
+  }
+
+  return {
+    groups,
+    isActive: createSelector(activeAddress),
+    onKeyDown,
+    onInput(event) {
+      open();
+      onChange(event.currentTarget.value);
+    },
+    onFocus: open,
+    onBlur: () => setOpen(false),
+    pick,
   };
+}
 
 function matchedLabel(label, match) {
   if (!match) return label;

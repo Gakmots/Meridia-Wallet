@@ -1,4 +1,5 @@
-import { insert, setAttribute, spread } from "../runtime/wallet-dom.js";
+import { insert } from "../runtime/dom-slots.js";
+import { setAttribute, spread } from "../runtime/dom-properties.js";
 import { createComponent, createMemo, createRenderEffect, mergeProps, Show } from "../runtime/solid-reactivity.js";
 import { mergeClasses } from "../vendor/classes.js";
 

@@ -16,15 +16,23 @@ export function browserOptions() {
 }
 
 // Runs in a fresh browser context. Never connect to a wallet or send a transaction.
-function installFixtures(version) {
+function installFixtures({ version, platform, accountType, secondAccount }) {
   const address = "11111111111111111111111111111111";
   const tokens = [
-    { id: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 2, usdPrice: 100, price: 100, value: 200 },
+    { id: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 2, usdPrice: 100, price: 100, value: 200,
+      links: [{ label: "Explore", url: "https://example.com/token" }] },
     { id: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6, amount: 5, usdPrice: 1, price: 1, value: 5,
       reclaimableLamports: "2039280", reclaimAccounts: [{ reclaimAction: "close", reclaimableLamports: "2039280" }] },
   ];
   window.fetch = async request => {
     const { pathname } = new URL(request.url ?? request, location.href);
+    if (pathname.includes("/portfolio/positions/")) {
+      const position = {
+        platform: { label: platform, url: "https://example.com/lend" }, value: 630.33,
+        positions: [{ category: "Lending", assets: [{ symbol: "FIX", amount: 2, value: 630.33, icons: [] }] }],
+      };
+      return Response.json({ totalValue: 630.33, allFetchersSucceeded: true, airdrops: [], platforms: [position] });
+    }
     if (pathname.includes("/holdings/")) return Response.json({ tokens, totalValue: 205 });
     if (pathname.endsWith("/assets/search")) return Response.json(tokens);
     if (pathname.endsWith("/shield")) return Response.json({ warnings: {} });
@@ -33,13 +41,17 @@ function installFixtures(version) {
     return Response.json({});
   };
   window.copies = [];
+  window.opened = [];
+  window.open = (...args) => window.opened.push(args);
   Object.defineProperty(navigator, "clipboard", { value: { writeText: async value => window.copies.push(value) } });
   const quiet = { addListener() {}, removeListener() {} };
   const storage = { get: async () => ({ last_seen_changelog_version: version }), set: async () => {}, remove: async () => {} };
+  const accounts = [{ address, type: accountType, label: "Fixture" }];
+  if (secondAccount) accounts.push({ address: tokens[0].id, type: "readonly", label: "Second" });
   const replies = {
     getWalletState: { state: location.hash.includes("unlock") ? "LOCKED" : "UNLOCKED" },
     getUserSettings: { uiMode: "popup", showBalances: true },
-    getAccounts: { accounts: [{ address, type: "mnemonic", label: "Fixture" }], selectedAddress: address },
+    getAccounts: { accounts, selectedAddress: address },
     getCachedAccountBalances: { balances: {} }, getConnectedApps: { domains: [] },
     listSavedContacts: { contacts: [] }, listRecentContacts: { contacts: [] }, screenAddresses: { flagged: null },
     getAutoApproveConfig: { jupiterAutoApprove: true, sessionMinutes: 60, dailyUsd: 100, perTxUsd: 100 },
@@ -50,6 +62,10 @@ function installFixtures(version) {
       id: "fixture", getURL: name => new URL(name, location.origin).href, getManifest: () => ({ version }),
       onMessage: quiet, connect: () => ({ onDisconnect: quiet, disconnect() {} }),
       async sendMessage({ type, data }) {
+        if (type === "updateUserSettings" && data.type === "setAccountsOrder") {
+          replies.getAccounts.accounts = data.addresses.map(id => accounts.find(account => account.address === id));
+          window.savedOrder = data.addresses;
+        }
         if (type === "setAutoApproveConfig") Object.assign(replies.getAutoApproveConfig, data);
         return { res: structuredClone(replies[type] ?? {}) };
       },
@@ -59,7 +75,10 @@ function installFixtures(version) {
   };
 }
 
-export async function walletPage(t, browser, version, route, width = 400) {
+export async function walletPage(t, browser, version, route, width = 400, {
+  platform = "Loopscale", accountType = "mnemonic", secondAccount = false,
+  entry = width < 400 ? "sidepanel" : width > 600 ? "wallet" : "popup",
+} = {}) {
   const page = await browser.newPage({ viewport: { width, height: 600 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -75,7 +94,7 @@ export async function walletPage(t, browser, version, route, width = 400) {
     if (url.origin !== origin || !file.startsWith(process.cwd() + sep) || !existsSync(file)) return request.abort();
     return request.fulfill({ path: file });
   });
-  await page.addInitScript(installFixtures, version);
-  await page.goto(`${origin}/${width < 400 ? "sidepanel" : "popup"}.html#/${route}`);
+  await page.addInitScript(installFixtures, { version, platform, accountType, secondAccount });
+  await page.goto(`${origin}/${entry}.html#/${route}`);
   return page;
 }

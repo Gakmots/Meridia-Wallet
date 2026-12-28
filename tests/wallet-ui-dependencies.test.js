@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 
 const root = new URL("../", import.meta.url);
 
-test("wallet pages build without a Solid DOM dependency", async () => {
+test("wallet pages share one Solid browser runtime and no recovered DOM adapter", async () => {
   const pages = (await readdir(root)).filter(name => name.endsWith(".html"));
   const entryPoints = new Set();
   for (const page of pages) {
@@ -27,11 +27,16 @@ test("wallet pages build without a Solid DOM dependency", async () => {
     bundle: true, platform: "browser", format: "esm", outdir: "dist",
     write: false, metafile: true, logLevel: "silent",
   });
-  const solidDom = /(?:^|\/)(?:solid-js\/web(?:\/|$)|solid-dom\.js$|src\/ui\/vendor\/solid\.js$)/;
+  const oldAdapter = /(?:^|\/)(?:dom-events|wallet-dom|router-dom|sortable-dom)\.js$/;
   const imports = new Set(Object.entries(metafile.inputs).flatMap(([file, entry]) =>
     [file, ...entry.imports.map(item => item.path)],
   ));
-  assert.deepEqual([...imports].filter(file => solidDom.test(file.replaceAll("\\", "/"))), []);
+  assert.deepEqual([...imports].filter(file => oldAdapter.test(file.replaceAll("\\", "/"))), []);
+
+  for (const consumer of ["router", "sortable", "query"]) {
+    const vendor = metafile.inputs[`src/ui/vendor/${consumer}.js`];
+    assert.ok(vendor.imports.some(entry => entry.path === "src/ui/vendor/solid-reactivity.js"), consumer);
+  }
 
   const isRecoveryInput = file => file.startsWith("recovered/") || file.endsWith("/compatibility-runtime.js");
   assert.deepEqual([...imports].map(file => file.replaceAll("\\", "/")).filter(isRecoveryInput), []);
@@ -43,7 +48,7 @@ test("wallet pages build without a Solid DOM dependency", async () => {
     "portfolio/wallet-home.js", "portfolio/history-chart.js", "portfolio/collectible-details.js", "portfolio/pnl-screen.js",
     "router/wallet-providers.js", "router/wallet-route-table.js", "router/session-navigation.js", "runtime/wallet-session.js",
     "wallet-application.js", "wallet-runtime.js", "router/wallet-screen-boundary.js", "router/wallet-loading-screen.js",
-    "router/router-dom.js", "accounts/account-and-contact-screens.js", "portfolio/portfolio-screens.js",
+    "accounts/account-and-contact-screens.js", "portfolio/portfolio-screens.js",
     "trade/trade-screens.js", "settings/settings-assembly.js", "search/search-assembly.js",
     "runtime/wallet-view-client.js", "runtime/wallet-view-providers.js", "runtime/wallet-settings-state.js",
     "runtime/wallet-overlays.js", "runtime/solana-transactions.js", "onboarding/sync-signing-key.js",

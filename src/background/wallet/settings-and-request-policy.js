@@ -21,11 +21,11 @@ const SearchHistory = createSearchHistory(ExtensionStorage, Mutex);
 const TransactionRequest = createTransactionRequestPolicy(
   (transaction, signerAddress) => SolanaTransaction.validate(transaction, signerAddress),
 );
-const JUPITER_ORIGIN = "https://jup.ag",
-  AUTO_EARN_MAX_RETRIES = 5,
-  AUTO_EARN_CONCURRENT_DEPOSITS = 2,
-  AUTO_EARN_RETRY_DELAY_MS = 1e3,
-  MAX_OFFCHAIN_MESSAGE_BYTES = 64 * 1024;
+const JUPITER_ORIGIN = "https://jup.ag";
+const AUTO_EARN_MAX_RETRIES = 5;
+const AUTO_EARN_CONCURRENT_DEPOSITS = 2;
+const AUTO_EARN_RETRY_DELAY_MS = 1_000;
+const MAX_OFFCHAIN_MESSAGE_BYTES = 64 * 1024;
 
 export {
   AUTO_EARN_CONCURRENT_DEPOSITS, AUTO_EARN_MAX_RETRIES, AUTO_EARN_RETRY_DELAY_MS,

@@ -1,9 +1,10 @@
-import { dropdown, menuItem } from "../components/dropdown.js";
+import { iconElement } from "../components/icon.js";
+import { dropdown, iconMenuItem } from "../components/dropdown.js";
 import { balanceMask } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
 import { ShortAddress } from "../components/short-address.js";
 import { Avatar } from "../components/wallet-avatar.js";
-import { createComponent, createEffect, createMemo, createRenderEffect, createSignal, For, mergeProps, on as onDependencies, onMount, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, createEffect, createMemo, createRenderEffect, createSignal, mergeProps, on as onDependencies, onMount } from "../runtime/solid-reactivity.js";
 import { spread, style, use } from "../runtime/dom-properties.js";
 import { KeystoneIcon, LedgerIcon } from "../hardware/device-icons.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -18,113 +19,59 @@ import { createAccountTypeBadge } from "./account-type-badge.js";
 import { SortableList } from "./sortable-list.js";
 
 const AddressTags = createAccountTypeBadge({
-  useWallet, LedgerIcon: props => LedgerIcon(props), KeystoneIcon: props => KeystoneIcon(props), classes: mergeClasses,
+  useWallet, LedgerIcon, KeystoneIcon, classes: mergeClasses,
 });
 
-const useCachedAccountBalances = () => ({
-    query: useQuery(() => ({
-      queryKey: ["account-balances"],
-      queryFn: async () => WalletClient.getCachedAccountBalances(),
-      refetchInterval: 3e4
-    }))
-  });
-
-function iconElement(name) {
-  const icon = document.createElement("span");
-  icon.className = `${name} size-5`;
-  return icon;
+function useCachedAccountBalances() {
+  const query = useQuery(() => ({
+    queryKey: ["account-balances"],
+    queryFn: () => WalletClient.getCachedAccountBalances(),
+    refetchInterval: 30_000,
+  }));
+  return { query };
 }
 
-const AccountMenu = props => {
-  const navigate = useNavigate(),
-    {
-      updateUserSettings
-    } = useSettings(),
-    {
-      accounts,
-      refresh
-    } = useWallet(),
-    {
-      openExplorer
-    } = useBlockExplorer(),
-    modal = useModal(),
-    menuItems = createMemo(() => [{
-      title: "Rename Wallet",
-      icon: "i-tabler:edit",
-      onClick: () => {
-        navigate(WalletRoute.ACCOUNTS_RENAME(props.account.address));
-      }
-    }, {
-      title: "Export Key/Seed",
-      icon: "i-tabler:key",
-      onClick: () => {
-        navigate(WalletRoute.ACCOUNTS_KEY(props.account.address));
+function AccountMenu(props) {
+  const navigate = useNavigate();
+  const { updateUserSettings } = useSettings();
+  const { accounts, refresh } = useWallet();
+  const { openExplorer } = useBlockExplorer();
+  const modal = useModal();
+  const { address } = props.account;
+
+  function confirmDeletion() {
+    modal.confirm({
+      title: "Confirm Delete Wallet",
+      content: "Are you sure you want to delete this wallet? This action cannot be undone. Make sure you have a suitable backup of your seed phrase or private key before proceeding!",
+      confirmText: "Delete",
+      confirmStyle: "danger",
+      async onConfirm() {
+        await updateUserSettings({ type: "deleteAccount", address });
+        await refresh();
       },
-      isHidden: props.account.type !== "standalone" && props.account.type !== "mnemonic"
-    }, {
-      title: "View on Explorer",
-      icon: "i-tabler:external-link",
-      onClick: () => {
-        openExplorer({
-          type: "address",
-          value: props.account.address
-        });
-      }
-    }, {
-      title: "Delete Wallet",
-      icon: "i-tabler:trash-x",
-      onClick: () => {
-        modal.confirm({
-          title: "Confirm Delete Wallet",
-          content: "Are you sure you want to delete this wallet? This action cannot be undone. Make sure you have a suitable backup of your seed phrase or private key before proceeding!",
-          confirmText: "Delete",
-          confirmStyle: "danger",
-          onConfirm: async () => {
-            await updateUserSettings({
-              type: "deleteAccount",
-              address: props.account.address
-            });
-            await refresh();
-          }
-        });
-      },
-      isHidden: accounts().length === 1
-    }]);
+    });
+  }
+
+  const rename = iconMenuItem("Rename Wallet", "i-tabler:edit", () => navigate(WalletRoute.ACCOUNTS_RENAME(address)));
+  const explorer = iconMenuItem("View on Explorer", "i-tabler:external-link", () => openExplorer({ type: "address", value: address }));
+  const items = createMemo(() => {
+    const actions = [rename];
+    if (["standalone", "mnemonic"].includes(props.account.type)) {
+      actions.push(iconMenuItem("Export Key/Seed", "i-tabler:key", () => navigate(WalletRoute.ACCOUNTS_KEY(address))));
+    }
+    actions.push(explorer);
+    if (accounts().length > 1) actions.push(iconMenuItem("Delete Wallet", "i-tabler:trash-x", confirmDeletion, { danger: true }));
+    return actions;
+  });
   return dropdown({
     trigger: {
       label: "Wallet actions",
       class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
-      get children() {
-        return iconElement("i-tabler:dots-vertical");
-      }
+      children: iconElement("i-tabler:dots-vertical"),
     },
-    get items() {
-      return createComponent(For, {
-        get each() {
-          return menuItems();
-        },
-        children: ({
-          title,
-          icon,
-          onClick,
-          isHidden
-        }) => createComponent(Show, {
-          when: !isHidden,
-          get children() {
-            return menuItem({
-              class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
-              classList: {
-                "text-red-500": title === "Delete Wallet"
-              },
-              onSelect: onClick,
-              children: [iconElement(icon), title],
-            });
-          }
-        })
-      });
-    },
+    items,
   });
-};
+}
 
 function accountHandle(dragItem, avatar) {
   const handle = document.createElement("button");
@@ -193,67 +140,52 @@ function AccountRow(props) {
     </wa-callout>` : nothing}`);
 }
 
-const sortingTipStorage = walletStorage.defineItem("local:sorting_tip_dismissed", {
-    fallback: false
-  });
+const sortingTipStorage = walletStorage.defineItem("local:sorting_tip_dismissed", { fallback: false });
 
-const AccountList = props => {
-    const {
-        accounts,
-        selectedAccount,
-        updateAccountsOrder
-      } = useWallet(),
-      accountAddresses = createMemo(() => accounts().map(account => account.address)),
-      [showSortingTip, setShowSortingTip] = createSignal(false),
-      {
-        query: balancesQuery
-      } = useCachedAccountBalances();
-    let list;
-    createEffect(onDependencies(accountAddresses, (addresses, previousAddresses) => {
-      const isInitialList = !previousAddresses?.length,
-        scrollToAddress = isInitialList ? selectedAccount()?.address : props.scrollToNewAccounts && addresses.findLast(address => !previousAddresses.includes(address));
-      scrollToAddress && (list.querySelector(`[data-address="${scrollToAddress}"]`)?.scrollIntoView({
-        block: "center",
-        behavior: isInitialList ? "instant" : "smooth"
-      }), isInitialList || props.onFollowed());
-    }));
-    onMount(() => {
-      WalletClient.refreshAccountBalances().then(() => balancesQuery.refetch()).catch(error => {
-        console.error("Failed to refresh account balances", error);
-      });
+function AccountList(props) {
+  const { accounts, selectedAccount, updateAccountsOrder } = useWallet();
+  const accountAddresses = createMemo(() => accounts().map(account => account.address));
+  const [showSortingTip, setShowSortingTip] = createSignal(false);
+  const { query: balancesQuery } = useCachedAccountBalances();
+  let list;
+
+  createEffect(onDependencies(accountAddresses, (addresses, previous) => {
+    const initial = !previous?.length;
+    if (!initial && !props.scrollToNewAccounts) return;
+    const address = initial ? selectedAccount()?.address : addresses.findLast(item => !previous.includes(item));
+    if (!address) return;
+    list.querySelector(`[data-address="${address}"]`)?.scrollIntoView({
+      block: "center", behavior: initial ? "instant" : "smooth",
     });
-    onMount(async () => {
-      const hasDismissedTip = await sortingTipStorage.getValue();
-      setShowSortingTip(!hasDismissedTip);
+    if (!initial) props.onFollowed();
+  }));
+
+  onMount(() => {
+    WalletClient.refreshAccountBalances().then(() => balancesQuery.refetch()).catch(error => {
+      console.error("Failed to refresh account balances", error);
     });
-    function dismissSortingTip() {
-      setShowSortingTip(false);
-      sortingTipStorage.setValue(true);
-    }
-    return createComponent(SortableList, {
-      get items() {
-        return accounts();
-      },
-      save: updateAccountsOrder,
-      onDragStart: () => {
-        showSortingTip() && dismissSortingTip();
-      },
-      class: "space-y-2 pb-2",
-      ref: listElement => list = listElement,
-      children: (account, index) => createComponent(AccountRow, {
-        account,
-        get balance() {
-          return balancesQuery.data?.balances[account.address];
-        },
-        get showSortingTip() {
-          return index() === 0 && showSortingTip() && !props.isPicker;
-        },
-        onDismissSortingTip: () => dismissSortingTip(),
-        get isPicker() {
-          return props.isPicker;
-        }
-      })
-    });
-  };
+  });
+  onMount(async () => setShowSortingTip(!await sortingTipStorage.getValue()));
+
+  function dismissSortingTip() {
+    setShowSortingTip(false);
+    sortingTipStorage.setValue(true);
+  }
+
+  return createComponent(SortableList, {
+    get items() { return accounts(); },
+    save: updateAccountsOrder,
+    onDragStart() { if (showSortingTip()) dismissSortingTip(); },
+    class: "space-y-2 pb-2",
+    ref: element => { list = element; },
+    children: (account, index) => createComponent(AccountRow, {
+      account,
+      get balance() { return balancesQuery.data?.balances[account.address]; },
+      get showSortingTip() { return index() === 0 && showSortingTip() && !props.isPicker; },
+      onDismissSortingTip: dismissSortingTip,
+      get isPicker() { return props.isPicker; },
+    }),
+  });
+}
 
 export { AccountList, AddressTags, useCachedAccountBalances };

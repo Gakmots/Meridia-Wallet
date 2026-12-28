@@ -1,6 +1,6 @@
 import { isOpera } from "../../shared/browser-environment.js";
-import { desktopElement } from "../desktop-portfolio.js";
-import { dropdown, menuItem } from "../components/dropdown.js";
+import { iconElement } from "../components/icon.js";
+import { dropdown, iconMenuItem } from "../components/dropdown.js";
 import { isScreenedRoute } from "../accounts/address-screening.js";
 import { BlockedAddressNotice } from "../accounts/blocked-address-notice.js";
 import { AddressTags } from "../accounts/wallet-account-list.js";
@@ -9,7 +9,7 @@ import { ShortAddress } from "../components/short-address.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { Avatar } from "../components/wallet-avatar.js";
-import { createComponent, createMemo, For, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
 import { useViewModeSwitcher } from "../runtime/view-mode-switcher.js";
 import { BrandMark, ChangelogPrompt, isExpandedWallet, useBack, useScreening, useSettings, useWallet } from "../runtime/wallet-environment.js";
 import { useLocation, useNavigate } from "../vendor/router.js";
@@ -50,58 +50,32 @@ const WalletHeader = () => {
     }
   }
 
-  const menuItems = createMemo(() => [{
-      title: "Settings",
-      icon: "i-tabler:settings",
-      onClick: () => {
-        navigate(WalletRoute.SETTINGS);
-      }
-    }, ...(isOpera() ? [] : [settings.uiMode === "popup" ? {
-      title: "Side Panel Mode",
-      icon: "i-tabler:layout-sidebar-right",
-      onClick: () => useSidepanelMode()
-    } : {
-      title: "Popup Mode",
-      icon: "i-tabler:picture-in-picture-top",
-      onClick: () => usePopupMode()
-    }]), ...(!isExpandedWallet ? [{
-      title: "Expand View",
-      icon: "i-tabler:arrows-diagonal",
-      onClick: () => useStandaloneMode()
-    }] : []), {
-      title: "Jupiter Sync",
-      icon: "i-tabler:device-mobile-bolt",
-      onClick: () => {
-        useStandaloneMode(`${WalletRoute.ONBOARD}?type=jupiter-sync`);
-      }
-    }, {
-      title: "Lock Wallet",
-      icon: "i-tabler:lock-password",
-      onClick: () => {
-        lock();
-      }
-    }]);
-  function actions() {
-    return dropdown({
-      trigger: {
-        label: "Wallet menu",
-        class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
-        get disabled() { return !showHeaderActions(); },
-        get classList() { return { hidden: !showHeaderActions() }; },
-        get children() { return desktopElement("span", "i-tabler:dots-vertical size-5"); },
-      },
-      get items() {
-        return createComponent(For, {
-          get each() { return menuItems(); },
-          children: ({ title, icon, onClick }) => menuItem({
-            class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
-            onSelect: onClick,
-            children: [desktopElement("span", `${icon} size-5`), title],
-          }),
-        });
-      },
-    });
-  }
+  const menuItems = createMemo(() => {
+    const items = [iconMenuItem("Settings", "i-tabler:settings", () => navigate(WalletRoute.SETTINGS))];
+    if (!isOpera()) {
+      items.push(settings.uiMode === "popup"
+        ? iconMenuItem("Side Panel Mode", "i-tabler:layout-sidebar-right", () => useSidepanelMode())
+        : iconMenuItem("Popup Mode", "i-tabler:picture-in-picture-top", () => usePopupMode()));
+    }
+    if (!isExpandedWallet) {
+      items.push(iconMenuItem("Expand View", "i-tabler:arrows-diagonal", () => useStandaloneMode()));
+    }
+    items.push(
+      iconMenuItem("Jupiter Sync", "i-tabler:device-mobile-bolt", () => useStandaloneMode(`${WalletRoute.ONBOARD}?type=jupiter-sync`)),
+      iconMenuItem("Lock Wallet", "i-tabler:lock-password", () => lock()),
+    );
+    return items;
+  });
+  const menu = dropdown({
+    trigger: {
+      label: "Wallet menu",
+      class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
+      get disabled() { return !showHeaderActions(); },
+      get classList() { return { hidden: !showHeaderActions() }; },
+      children: iconElement("i-tabler:dots-vertical"),
+    },
+    items: menuItems,
+  });
 
   function accountControls(account) {
     const avatar = createComponent(Avatar, { get id() { return account().address; }, class: "size-6.5 shrink-0" });
@@ -126,7 +100,6 @@ const WalletHeader = () => {
     });
   }
 
-  const menu = actions();
   const account = createComponent(Show, {
     get when() { return visibleAccount(); },
     children: accountControls,

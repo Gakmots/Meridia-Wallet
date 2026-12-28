@@ -37,5 +37,8 @@ export {
   useContext,
 } from "solid-js";
 export { createStore, reconcile, unwrap } from "solid-js/store";
-// Extension pages always use the client reactive runtime.
-export const isServer = false;
+// Router, drag-and-drop and wallet controls must use the same reactive owner.
+export {
+  Portal, classList, className, delegateEvents, effect, getRequestEvent, insert, isServer,
+  memo, setAttribute, spread, style, template, use,
+} from "solid-js/web";

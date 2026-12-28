@@ -45,6 +45,19 @@ wa-dropdown-item::part(dropdown-item) { padding: 0; white-space: normal; }
 wa-dropdown-item::part(label) { display: flex; flex: 1; min-width: 0; }
 
 wa-details { --spacing: 0; }
+wa-details > [slot="summary"] { min-width: 0; width: 100%; }
+.disclosure-with-action {
+  position: relative;
+  --action-width: 2.5rem;
+  --summary-height: 3.25rem;
+}
+.disclosure-with-action:has(> button:not([hidden])) > wa-details > [slot="summary"] { padding-inline-end: var(--action-width); }
+.disclosure-with-action > button {
+  position: absolute;
+  inset-inline-end: .5rem;
+  top: calc(var(--summary-height) / 2);
+  transform: translateY(-50%);
+}
 wa-details::part(details) { background: transparent; border: none; }
 wa-details::part(header), wa-details::part(content), wa-tooltip::part(body) { padding: 0; }
 wa-details::part(icon) { display: none; }

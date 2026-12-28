@@ -1854,7 +1854,8 @@ test("DeFi keeps an expanded position through refresh without crashing the walle
   const platform = await waitFor(() => main.querySelector("wa-details .meridia-defi-platform-content"));
   assert.ok(platform);
   const link = main.querySelector('button[aria-label="Open Fixture Lend"]');
-  assert.equal(platform.parentElement, link?.parentElement);
+  assert.equal(platform.closest("wa-details").parentElement, link?.parentElement);
+  assert.equal(link.closest("wa-details"), null);
   assert.equal(platform.querySelector("button"), null);
   const opened = [];
   window.open = (...args) => opened.push(args);
@@ -1874,5 +1875,66 @@ test("DeFi keeps an expanded position through refresh without crashing the walle
   assert.equal(outcome, "refreshed");
   const updated = await waitFor(() => [...main.querySelectorAll('wa-details[open] .meridia-defi-platform-content')]
     .find(node => node.textContent.includes("Fixture Lend") && node.textContent.includes("$150.00")));
-  assert.equal(updated.parentElement.querySelectorAll("button, wa-button").length, 1);
+  assert.equal(updated.closest("wa-details").parentElement.querySelectorAll(".meridia-defi-platform-link").length, 1);
+});
+
+function componentContext(t) {
+  const dom = new JSDOM("<body></body>", { url: extensionBase + "wallet.html", runScripts: "outside-only" });
+  t.after(() => dom.window.close());
+  return assignGlobals(dom, transport({}));
+}
+
+test("amounts preserve zero, fractions and rolling digit columns as balances change", async t => {
+  const { BalanceAmount, CompactNumber, createSignal, createRoot } = await loadModule([
+    "src/ui/components/amount-display.js", "src/ui/components/compact-number.js", "src/ui/runtime/solid-reactivity.js",
+  ], componentContext(t));
+  const [value, setValue] = createSignal(0);
+  const { amount, compact, rolling } = createRoot(dispose => {
+    t.after(dispose);
+    const props = { get value() { return value(); }, prefix: "$", suffix: " USD", fractionClass: "cents" };
+    const amount = BalanceAmount(props);
+    const compact = CompactNumber({ ...props, showZero: true, get value() { return value(); } });
+    assert.equal(BalanceAmount({ ...props, showZero: true }).querySelector(".cents").textContent, ".00");
+    const rolling = BalanceAmount({ get value() { return value(); }, rolling: "animate" });
+    return { amount, compact, rolling };
+  });
+  assert.equal(amount.textContent, "−");
+  assert.equal(compact.textContent, "$0.00 USD");
+  setValue(1234.56);
+  assert.equal(amount.textContent, "$1,234.56 USD");
+  assert.equal(amount.querySelector(".cents").textContent, ".56");
+  assert.equal(amount.hasAttribute("value"), false);
+  setValue(0.00012345);
+  assert.equal(compact.querySelector("sub").textContent, "3");
+  assert.equal(compact.textContent, "$0.03123 USD");
+  setValue(12.35);
+  const lastColumn = () => [...rolling.querySelectorAll(".transition-transform")].at(-1);
+  const column = lastColumn();
+  assert.equal(column.style.transform, "translateY(-50%)");
+  setValue(312.36);
+  assert.equal(lastColumn(), column);
+  assert.equal(column.style.transform, "translateY(-60%)");
+});
+
+test("recipient groups respect selection, recent limits, Unicode labels, addresses and domains", async t => {
+  const { collectRecipientMatches } = await loadModule("src/ui/trade/recipient-matches.js", componentContext(t));
+  const recent = [{ address: "me" }, { address: "a" }, { address: "b" }];
+  const saved = [{ address: "a", label: "Alice" }, { address: "b", label: "İstanbul" }];
+  const wallets = [{ address: "c", type: "readonly" }, { address: "d" }, ...saved];
+  const groups = input => collectRecipientMatches({ input, recent, saved, wallets, selectedAddress: "me", recentLimit: 1 });
+  assert.equal(groups("").map(group => group.rows.map(row => row.address).join(",")).join("/"), "a/b/d");
+  const [contacts] = groups("STAN");
+  const [{ label, labelMatch }] = contacts.rows;
+  assert.equal(label.slice(labelMatch.start, labelMatch.end), "stan");
+  assert.equal(groups("alice.sol").length, 0);
+  assert.equal(groups("11111111111111111111111111111111").length, 0);
+});
+
+test("portfolio actions accept web links only", async () => {
+  const { isWebLink } = await import("../src/ui/portfolio/web-link.js");
+  for (const invalid of [null, undefined, "", "/finance", "data:text/plain,test", "javascript:void(0)", "file:///local"]) {
+    assert.equal(isWebLink(invalid), false);
+  }
+  assert.ok(isWebLink("https://example.com/finance"));
+  assert.ok(isWebLink("http://example.com"));
 });

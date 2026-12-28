@@ -130,3 +130,6 @@ textarea {
 [hidden]:where(:not([hidden=until-found])) {
   display: none !important;
 }
+
+/* Empty inline spans need a box for the Tabler mask. Utilities can override this. */
+:where(span[class*="i-tabler:"]) { display: inline-block; }

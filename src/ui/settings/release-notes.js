@@ -1,4 +1,14 @@
 export const releaseNotes = [{
+  version: "1.26.2",
+  date: "2026-12-13",
+  fixed: [
+    "Restored the wallet menu icon and corrected account badges.",
+    "Aligned DeFi balances and links across popup, side panel and expanded views.",
+    "Opening a protocol link with Enter or Space no longer toggles the position.",
+    "Token links now work independently of the token details button.",
+  ],
+  changed: ["Simplified the shared Web Awesome interface, wallet services and build process."],
+}, {
   version: "1.26.1",
   date: "2026-12-13",
   changed: [

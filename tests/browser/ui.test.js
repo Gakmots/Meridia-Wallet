@@ -8,7 +8,7 @@ const { version } = JSON.parse(await readFile("manifest.json", "utf8"));
 let browser;
 before(async () => { browser = await chromium.launch(browserOptions()); });
 after(async () => browser?.close());
-const open = (t, route, width) => walletPage(t, browser, version, route, width);
+const open = (t, route, width, options) => walletPage(t, browser, version, route, width, options);
 
 test("session duration leaves space for its description", async t => {
   const page = await open(t, "settings/auto-approve");
@@ -119,4 +119,123 @@ test("the smaller embedded ticker theme preserves native button and switch style
     });
   }), themes);
   assert.deepEqual(styles[0], styles[1]);
+});
+
+test("wallet menu has a painted icon, a full hit area and keyboard access", async t => {
+  const page = await open(t, "home");
+  const trigger = page.getByRole("button", { name: "Wallet menu" });
+  const icon = trigger.locator('[class~="i-tabler:dots-vertical"]');
+  await icon.waitFor({ state: "attached" });
+  const box = await icon.boundingBox();
+  assert.ok(box.width >= 20 && box.height >= 20, JSON.stringify(box));
+  assert.notEqual(await icon.evaluate(node => getComputedStyle(node).maskImage), "none");
+  assert.ok((await trigger.boundingBox()).width >= 44);
+  await trigger.press("Enter");
+  await page.getByText("Settings", { exact: true }).first().click();
+  await page.waitForURL(url => url.hash === "#/settings");
+});
+
+async function defiPage(t, width, platform) {
+  const page = await open(t, "home", width, { platform });
+  await page.getByText("DeFi", { exact: true }).first().click();
+  await page.locator(".meridia-defi-platform-value").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+
+for (const width of [320, 400, 1200]) {
+  test(`DeFi amounts and links align at ${width}px even with long names`, async t => {
+    const page = await defiPage(t, width);
+    const row = page.locator(".meridia-defi-platform-content");
+    for (const label of ["Loopscale", "Long protocol ".repeat(8)]) {
+      const bounds = await row.evaluate((node, label) => {
+        const details = node.closest("wa-details");
+        const title = node.querySelector(".meridia-defi-platform-name");
+        title.textContent = label;
+        const edge = details.getBoundingClientRect().right;
+        const amount = node.querySelector(".meridia-defi-platform-value").getBoundingClientRect();
+        const link = document.querySelector(".meridia-defi-platform-link").getBoundingClientRect();
+        return { gap: edge - link.right, height: node.getBoundingClientRect().height,
+          separation: link.left - amount.right, overlap: title.getBoundingClientRect().right - amount.left };
+      }, label);
+      assert.ok(bounds.gap >= 0 && bounds.gap <= 12, JSON.stringify(bounds));
+      assert.ok(bounds.height >= 48 && bounds.separation >= 20 && bounds.overlap <= 0, JSON.stringify(bounds));
+    }
+  });
+}
+
+test("DeFi links and disclosure respond independently to mouse and keyboard", async t => {
+  const page = await defiPage(t, 400);
+  const link = page.getByRole("button", { name: "Open Loopscale" });
+  const panel = page.locator("wa-details").filter({ hasText: "Loopscale" });
+  for (const key of ["Enter", "Space", "click"]) {
+    if (key === "click") await link.click();
+    else await link.press(key);
+    assert.equal(await panel.evaluate(el => el.open), false);
+  }
+  const urls = await page.evaluate(() => window.opened.map(([url]) => new URL(url).origin));
+  assert.deepEqual(urls, Array(3).fill("https://example.com"));
+  await panel.locator("summary").press("Enter");
+  await page.getByText("Lending", { exact: true }).waitFor();
+  await link.press("Space");
+  assert.equal(await panel.evaluate(el => el.open), true);
+  assert.equal(await page.evaluate(() => window.opened.length), 4);
+});
+
+test("read-only and hardware accounts render their badges without losing the header", async t => {
+  for (const accountType of ["readonly", "ledger", "keystone", "trezor"]) {
+    const page = await open(t, "home", 400, { accountType });
+    const badge = page.locator(accountType === "readonly" ? 'nav [class~="i-tabler:spy"]' : 'nav svg[class*="fill-zinc-400"]');
+    await badge.first().waitFor();
+    assert.ok((await badge.first().boundingBox()).width > 0, accountType);
+    if (accountType !== "readonly") assert.ok(await badge.locator("path").count() > 0);
+  }
+});
+
+test("a token link and the rest of its row activate independently", async t => {
+  const page = await open(t, "home");
+  const row = page.locator(".token-row").filter({ has: page.getByRole("button", { name: "SOL", exact: true }) });
+  const link = row.getByRole("button", { name: "Explore" });
+  await link.press("Enter");
+  await link.press("Space");
+  await link.click();
+  assert.equal(new URL(page.url()).hash, "#/home");
+  assert.deepEqual(await page.evaluate(() => window.opened.map(([url]) => url)), Array(3).fill("https://example.com/token"));
+  await row.click({ position: { x: 12, y: 22 } });
+  await page.waitForURL(url => url.hash.startsWith("#/assets/So"));
+});
+
+test("account menus respect watch-only wallets and the last-account guard", async t => {
+  for (const accountType of ["mnemonic", "readonly"]) {
+    const page = await open(t, "home", 400, { accountType });
+    await page.locator("nav").getByRole("button", { name: "Fixture" }).click();
+    const trigger = page.getByRole("button", { name: "Wallet actions" });
+    await trigger.press("Enter");
+    const menu = page.locator("wa-dropdown").filter({ has: trigger });
+    await menu.getByText("Rename Wallet", { exact: true }).waitFor();
+    assert.equal(await menu.getByText("Export Key/Seed").count(), accountType === "mnemonic" ? 1 : 0);
+    assert.equal(await menu.getByText("Delete Wallet").count(), 0);
+    await page.keyboard.press("Escape");
+    await trigger.waitFor();
+    assert.equal(new URL(page.url()).hash.split("?")[0], "#/accounts");
+  }
+});
+
+test("dragging an account handle persists the new order without switching wallets", async t => {
+  const page = await open(t, "home", 400, { secondAccount: true });
+  await page.locator("nav").getByRole("button", { name: "Fixture" }).click();
+  const handles = page.getByRole("button", { name: "Reorder wallet" });
+  await handles.nth(1).waitFor();
+  const rows = page.locator("[data-address]");
+  const original = await rows.evaluateAll(nodes => nodes.map(node => node.dataset.address));
+  assert.equal(original.length, 2);
+  const first = await handles.first().boundingBox();
+  const second = await handles.nth(1).boundingBox();
+  await page.mouse.move(first.x + 20, first.y + 25);
+  await page.mouse.down();
+  await page.mouse.move(second.x + 20, second.y + 35, { steps: 16 });
+  await page.mouse.up();
+  await page.waitForFunction(() => window.savedOrder?.length === 2);
+  assert.deepEqual(await page.evaluate(() => window.savedOrder), original.reverse());
+  await page.locator("nav").getByRole("button", { name: "Fixture" }).waitFor();
 });

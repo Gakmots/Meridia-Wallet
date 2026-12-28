@@ -1,5 +1,5 @@
 import { html } from "../vendor/lit-html.js";
-import { createComponent, createSignal, Show, Switch, Match } from "../runtime/solid-reactivity.js";
+import { createComponent, createSignal, Show, createMemo } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 
 const DEFAULT_SOL_PRICE = 200;
@@ -56,44 +56,36 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
       return sol === undefined ? undefined : sol * (portfolio.data?.tokens.find(token => token.id === nativeMint)?.price || DEFAULT_SOL_PRICE);
     };
 
-    const content = createComponent(Switch, {
-      get children() {
-        return [
-          createComponent(Match, { get when() { return props.isLoading; }, get children() { return renderView(document.createElement("span"), () => placeholder("w-24")); } }),
-          createComponent(Match, { get when() { return props.quote?.transaction === ""; }, children: dash }),
-          createComponent(Match, {
-            get when() { return feeInUsd() === 0; },
-            get children() {
-              return renderView(document.createElement("span"), () => html`<div class="text-primary-200 animate-duration-100 flex items-center gap-1.5 font-medium">
-                <div class="i-tabler:gas-station-off scale-110"></div><div>Gasless</div></div>`);
-            },
-          }),
-          createComponent(Match, {
-            get when() { return feeInUsd(); },
-            children: fee => createComponent(PrivateBalance, {
-              class: "flex items-center gap-1.5",
-              get children() {
-                const usd = createComponent(NumberDisplay, {
-                  get class() { return props.showFeeSol ? "leading-4 text-zinc-50" : ""; },
-                  type: "compact", prefix: "$", get value() { return fee(); },
-                });
-                const sol = createComponent(Amount, {
-                  class: "text-sm font-normal text-zinc-400", get value() { return feeInSol() ?? 0; },
-                  suffix: " SOL", override: { minimumFractionDigits: 2, maximumFractionDigits: 6 }, showZero: true,
-                });
-                return renderView(document.createElement("div"), () => props.showFeeSol
-                  ? html`<div class="flex flex-col items-end">${resolveView(usd)}${resolveView(sol)}</div>`
-                  : html`<div class="flex items-center gap-1.5"><div class="i-tabler:gas-station scale-110 text-zinc-400"></div>${resolveView(usd)}</div>`);
-              },
-            }),
-          }),
-        ];
-      },
+    const showAmounts = createMemo(() => !props.isLoading && props.quote?.transaction !== "" && Boolean(feeInUsd()));
+    const amounts = createMemo(() => {
+      if (!showAmounts()) return null;
+      return createComponent(PrivateBalance, {
+        class: "flex items-center gap-1.5",
+        get children() {
+          const usd = createComponent(NumberDisplay, {
+            get class() { return props.showFeeSol ? "leading-4 text-zinc-50" : ""; },
+            type: "compact", prefix: "$", get value() { return feeInUsd(); },
+          });
+          const sol = createComponent(Amount, {
+            class: "text-sm font-normal text-zinc-400", get value() { return feeInSol() ?? 0; },
+            suffix: " SOL", override: { minimumFractionDigits: 2, maximumFractionDigits: 6 }, showZero: true,
+          });
+          return renderView(document.createElement("div"), () => props.showFeeSol
+            ? html`<div class="flex flex-col items-end">${resolveView(usd)}${resolveView(sol)}</div>`
+            : html`<div class="flex items-center gap-1.5"><div class="i-tabler:gas-station scale-110 text-zinc-400"></div>${resolveView(usd)}</div>`);
+        },
+      });
     });
     const node = document.createElement("span");
     return renderView(node, () => {
       node.className = props.class ?? "";
-      return resolveView(content);
+      if (props.isLoading) return placeholder("w-24");
+      if (props.quote?.transaction === "") return dash;
+      if (feeInUsd() === 0) {
+        return html`<div class="text-primary-200 animate-duration-100 flex items-center gap-1.5 font-medium">
+          <div class="i-tabler:gas-station-off scale-110"></div><div>Gasless</div></div>`;
+      }
+      return resolveView(amounts);
     });
   }
 

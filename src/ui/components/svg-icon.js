@@ -1,4 +1,4 @@
-import { spread, template } from "../runtime/wallet-dom.js";
+import { spread, template } from "../vendor/solid-reactivity.js";
 
 export function createSvgIcon(markup) {
   const clone = template(markup);

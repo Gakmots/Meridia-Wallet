@@ -1,6 +1,8 @@
+import { isWebLink } from "./web-link.js";
+import { iconElement } from "../components/icon.js";
 import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
-import { createComponent, createMemo, createSignal, For, Show } from "../runtime/solid-reactivity.js";
+import { createComponent, createMemo, createRenderEffect, createSignal, For, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
@@ -90,9 +92,28 @@ export function createDefiTab({
         </div><div>${resolveView(rows())}</div>`);
     }
 
+    function platformLink(position) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "meridia-defi-platform-link hover:text-primary-200 transition-100 cursor-pointer text-zinc-500";
+      createRenderEffect(() => {
+        button.hidden = !isWebLink(position.platform.url);
+        button.setAttribute("aria-label", `Open ${position.platform.label}`);
+      });
+      button.append(iconElement("i-tabler:external-link", "size-4.5"));
+      button.addEventListener("click", () => {
+        if (!isWebLink(position.platform.url)) return;
+        const url = decorateUrl(position.platform.url, { surface: "defi_platform" });
+        window.open(url, "_blank", "noopener,noreferrer");
+      });
+      return button;
+    }
+
     function positionCard(position) {
       return disclosure({
         class: "ring-1.5 w-full rounded-xl bg-zinc-900/50 ring-zinc-900",
+        summaryClass: "meridia-defi-platform-header rounded-xl bg-zinc-900",
+        action: platformLink(position),
         onOpenChange(open) {
           if (open) sendEvent(expandedEvent, { protocol: position.platform.label, position_value_usd: position.value });
         },
@@ -100,22 +121,11 @@ export function createDefiTab({
           const logo = createComponent(Image, { get src() { return position.platform.image; }, class: "size-7 ring-0" });
           const content = document.createElement("span");
           content.className = "meridia-defi-platform-content";
-          renderView(content, () => html`
+          return renderView(content, () => html`
             <span class="meridia-defi-platform-logo">${resolveView(logo)}</span>
             <span class="meridia-defi-platform-name font-medium" title=${position.platform.label}>${position.platform.label}</span>
             <span class="meridia-defi-platform-value font-medium ${settings.showBalances ? "" : "text-zinc-400"}">${settings.showBalances ? money(position.value) : mask}</span>
             <span aria-hidden="true" class="i-tabler:chevron-down transition-100 disclosure-icon size-5 flex-none text-zinc-500 group-hover:text-zinc-50"></span>`);
-          const heading = document.createElement("div");
-          heading.className = "meridia-defi-platform-header rounded-xl bg-zinc-900";
-          renderView(heading, () => html`${resolveView(content)}
-            ${position.platform.url ? html`<button type="button" class="meridia-defi-platform-link hover:text-primary-200 transition-100 cursor-pointer text-zinc-500"
-              aria-label=${`Open ${position.platform.label}`}
-              @click=${event => {
-                event.stopPropagation();
-                window.open(decorateUrl(position.platform.url, { surface: "defi_platform" }), "_blank", "noopener,noreferrer");
-              }}>
-              <span aria-hidden="true" class="i-tabler:external-link size-4.5"></span></button>` : nothing}`);
-          return heading;
         },
         body() {
           const sections = createComponent(For, { get each() { return position.positions; }, children: positionSection });

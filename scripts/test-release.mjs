@@ -44,6 +44,11 @@ try {
     assert.ok(await tab.locator("wa-card.setup-card wa-button.settings-row").first().evaluate(
       node => node.matches(":defined") && node.getBoundingClientRect().height > 0,
     ));
+    const state = await tab.evaluate(async () => {
+      const { extensionMessenger } = await import(chrome.runtime.getURL("src/ui/runtime/extension-transport.js"));
+      return extensionMessenger.sendMessage("getWalletState", {});
+    });
+    assert.deepEqual(state, { state: "CLEAN" });
     await tab.close();
     console.log(`${entry}.html loaded from the release ZIP`);
   }

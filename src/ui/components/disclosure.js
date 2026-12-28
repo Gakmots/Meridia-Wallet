@@ -18,5 +18,11 @@ export function disclosure(props) {
       if (event.target === panel) props.onOpenChange(false);
     });
   }
-  return panel;
+  if (!props.action) return panel;
+
+  // Keep independent actions outside the keyboard handler on WA's summary.
+  const group = document.createElement("div");
+  group.className = "disclosure-with-action";
+  group.append(panel, props.action);
+  return group;
 }

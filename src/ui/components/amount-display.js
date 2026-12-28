@@ -1,7 +1,9 @@
 import { mergeClasses } from "../vendor/classes.js";
-import { className, spread } from "../runtime/dom-properties.js";
+import { spread } from "../runtime/dom-properties.js";
 import { insert } from "../runtime/dom-slots.js";
-import { createComponent, createMemo, createRenderEffect, For, Match, mergeProps, Show, Switch } from "../runtime/solid-reactivity.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
+import { html, repeat } from "../vendor/lit-html.js";
+import { mergeProps, splitProps } from "../runtime/solid-reactivity.js";
 
 export const displaySymbols = { MINUS: "−", DASH: "−", STAR: "∗" };
 export const balanceMask = displaySymbols.STAR.repeat(4);
@@ -9,125 +11,51 @@ const twoDecimals = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const fiveSignificantDigits = { minimumSignificantDigits: 5, maximumSignificantDigits: 5 };
 const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-function textSpan(content) {
+function rollingDigits(text, animate) {
+  const column = mergeClasses("absolute inset-x-0 top-0 whitespace-normal", {
+    "transition-transform duration-500 ease-out motion-reduce:transition-none": animate,
+  });
+  // Anchor columns at the least significant digit so a new leading digit
+  // doesn't reset the transforms of all the existing columns.
+  const positions = Array.from({ length: text.length }, (_, index) => text.length - index);
+  return html`<span class="relative inline-block whitespace-nowrap [font-variant-numeric:tabular-nums]"><span
+    class="text-transparent">${text}</span><span class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">${
+      repeat(positions, offset => offset, offset => {
+        const character = text.at(-offset);
+        if (!/\d/.test(character)) return html`<span>${character}</span>`;
+        return html`<span class="relative inline-block overflow-hidden align-bottom"><span
+          class="invisible">${character}</span><span class=${column} style=${`transform:translateY(-${Number(character) * 10}%)`}>${
+            digits.map(value => html`<span class="inline-block w-full">${value}</span>`)
+          }</span></span>`;
+      })
+    }</span></span>`;
+}
+
+function amountSpan(props) {
   const span = document.createElement("span");
-  insert(span, content);
+  const [, attributes] = splitProps(props, [
+    "value", "showZero", "rolling", "override", "fractionClass", "type", "prefix", "suffix", "hideBackground",
+  ]);
+  spread(span, attributes, false, true);
   return span;
 }
 
-function RollingDigits(props) {
-  const offsets = createMemo(() => Array.from({ length: props.text.length }, (_, index) => props.text.length - index));
-  const container = document.createElement("span");
-  container.className = "relative inline-block whitespace-nowrap [font-variant-numeric:tabular-nums]";
-  const placeholder = textSpan(() => props.text);
-  placeholder.className = "text-transparent";
-  const overlay = document.createElement("span");
-  overlay.className = "pointer-events-none absolute inset-0 select-none";
-  container.append(placeholder, overlay);
-
-  insert(overlay, createComponent(For, {
-    get each() { return offsets(); },
-    children: position => {
-      const character = () => props.text.at(-position) ?? "";
-      return createComponent(Show, {
-        get when() { return /\d/.test(character()); },
-        get fallback() { return textSpan(character); },
-        get children() {
-          const digit = document.createElement("span");
-          digit.className = "relative inline-block overflow-hidden align-bottom";
-          const reference = textSpan(character);
-          reference.className = "invisible";
-          const column = document.createElement("span");
-          digit.append(reference, column);
-          insert(column, createComponent(For, {
-            each: digits,
-            children: value => {
-              const entry = textSpan(value);
-              entry.className = "inline-block w-full";
-              return entry;
-            },
-          }));
-          createRenderEffect(() => {
-            className(column, mergeClasses("absolute inset-x-0 top-0 whitespace-normal", {
-              "transition-transform duration-500 ease-out motion-reduce:transition-none": props.animate,
-            }));
-            column.style.setProperty("transform", `translateY(-${Number(character()) * 10}%)`);
-          });
-          return digit;
-        },
-      });
-    },
-  }));
-  return container;
+export function renderAmount(props, format) {
+  return renderView(amountSpan(props), () => {
+    if (props.value === 0 && !props.showZero) return displaySymbols.DASH;
+    return html`${resolveView(props.prefix)}${format(props.value)}${resolveView(props.suffix)}`;
+  });
 }
 
 export function BalanceAmount(props) {
-  const formatted = createMemo(() => props.value.toLocaleString(
-    "en-US", props.override || (props.value < 10 ? fiveSignificantDigits : twoDecimals),
-  ));
-  const parts = createMemo(() => formatted().split("."));
-  function renderDigits(text) {
-    return createComponent(Show, {
-      get when() { return props.rolling; },
-      get fallback() { return text(); },
-      get children() {
-        return createComponent(RollingDigits, {
-          get text() { return text(); },
-          get animate() { return props.rolling === "animate"; },
-        });
-      },
-    });
-  }
-
-  return createComponent(Switch, {
-    get children() {
-      return [
-        createComponent(Match, {
-          get when() { return props.value === 0 && props.showZero && !props.rolling; },
-          get children() {
-            const span = document.createElement("span");
-            const zero = document.createTextNode("0");
-            const fraction = textSpan(".00");
-            span.append(zero, fraction);
-            spread(span, props, false, true);
-            insert(span, () => props.prefix, zero);
-            insert(span, () => props.suffix, null);
-            createRenderEffect(() => className(fraction, props.fractionClass));
-            return span;
-          },
-        }),
-        createComponent(Match, {
-          get when() { return props.value === 0 && !props.showZero; },
-          get children() {
-            const span = document.createElement("span");
-            spread(span, props, false, true);
-            insert(span, displaySymbols.DASH);
-            return span;
-          },
-        }),
-        createComponent(Match, {
-          get when() { return props.value !== 0 || props.rolling; },
-          get children() {
-            const span = document.createElement("span");
-            spread(span, props, false, true);
-            insert(span, () => props.prefix, null);
-            insert(span, createComponent(Show, {
-              get when() { return Boolean(props.fractionClass) && parts()[1]; },
-              get fallback() { return renderDigits(formatted); },
-              get children() {
-                const fraction = document.createElement("span");
-                fraction.textContent = ".";
-                insert(fraction, renderDigits(() => parts()[1]), null);
-                createRenderEffect(() => className(fraction, props.fractionClass));
-                return [renderDigits(() => parts()[0]), fraction];
-              },
-            }), null);
-            insert(span, () => props.suffix, null);
-            return span;
-          },
-        }),
-      ];
-    },
+  return renderAmount(props, value => {
+    const options = props.override || (value < 10 ? fiveSignificantDigits : twoDecimals);
+    const plainZero = value === 0 && !props.rolling;
+    const text = plainZero ? "0.00" : value.toLocaleString("en-US", options);
+    const display = part => props.rolling ? rollingDigits(part, props.rolling === "animate") : part;
+    const [whole, fraction] = text.split(".");
+    if (!fraction || (!props.fractionClass && !plainZero)) return display(text);
+    return html`${display(whole)}<span class=${props.fractionClass ?? ""}>.${display(fraction)}</span>`;
   });
 }
 
@@ -136,12 +64,11 @@ function amountSign(value) {
 }
 
 export function ChangeAmount(props) {
-  const span = document.createElement("span");
-  spread(span, mergeProps(props, {
+  const span = amountSpan(mergeProps(props, {
     get class() {
       return mergeClasses({ "text-green-400": props.value > 0, "text-red-400": props.value < 0 }, props.class);
     },
-  }), false, true);
+  }));
   insert(span, () => {
     const amount = Math.abs(props.value).toLocaleString("en-US", props.override ?? twoDecimals);
     return `${amountSign(props.value)}${props.prefix ?? ""}${amount}${props.suffix ?? ""}`;
@@ -150,8 +77,7 @@ export function ChangeAmount(props) {
 }
 
 export function Percentage(props) {
-  const span = document.createElement("span");
-  spread(span, mergeProps(props, {
+  const span = amountSpan(mergeProps(props, {
     get class() {
       return mergeClasses("px-1 rounded", {
         hidden: props.value === 0,
@@ -160,7 +86,7 @@ export function Percentage(props) {
         "bg-transparent px-0": props.hideBackground,
       }, props.class);
     },
-  }), false, true);
+  }));
   insert(span, () => {
     const magnitude = Math.abs(props.value);
     const formatted = magnitude < 1000 ? `${magnitude.toFixed(2)}%` : `${Math.round(magnitude / 100)}x`;

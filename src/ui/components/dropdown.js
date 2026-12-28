@@ -1,3 +1,4 @@
+import { iconElement } from "./icon.js";
 import { insert } from "../runtime/dom-slots.js";
 import { createRenderEffect } from "../runtime/solid-reactivity.js";
 
@@ -21,6 +22,15 @@ export function menuItem(props) {
   createRenderEffect(() => { item.disabled = Boolean(props.disabled); });
   actions.set(item, props.onSelect);
   return item;
+}
+
+export function iconMenuItem(title, icon, onSelect, { danger = false } = {}) {
+  return menuItem({
+    class: "flex w-full cursor-pointer items-center gap-3 rounded p-3 hover:bg-zinc-800",
+    classList: { "text-red-500": danger },
+    onSelect,
+    children: [iconElement(icon), title],
+  });
 }
 
 export function dropdown({ trigger, items, placement = "bottom-end", distance = 4, wide }) {

@@ -1,3 +1,5 @@
+import { html, nothing } from "../vendor/lit-html.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 import { ShortAddress } from "../components/short-address.js";
 import { TokenImage } from "../components/token-image.js";
 import { useAmounts } from "../components/amount-format.js";
@@ -25,48 +27,26 @@ function element(tag, className, text) {
 
 export function SearchLinkResult(props) {
   const row = element("button", `group ${rowClass}`);
-  const details = element("div", "flex min-w-0 flex-1 flex-col gap-0.5");
-  const heading = element("div", "flex items-center gap-1.5");
-  const title = element("span", titleClass);
-  const category = element("span", "shrink-0 rounded bg-zinc-400/12 px-1.5 py-0.5 text-xs text-zinc-400");
-  const external = element("div", "i-tabler:external-link group-hover:text-primary-200 size-4 shrink-0 text-zinc-400");
-  heading.append(title, category);
-  details.append(heading);
-  row.append(details, external);
+  row.type = "button";
   row.addEventListener("click", () => props.onClick());
-
-  insert(row, createComponent(Show, {
-    get when() { return props.avatarContent; },
-    get children() { return props.avatarContent; },
-    get fallback() {
-      const avatar = element("div", "flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800");
-      insert(avatar, createComponent(Show, {
-        get when() { return props.icon; },
-        get children() {
-          return createComponent(TokenImage, { get src() { return props.icon; }, class: "size-8 rounded-full" });
-        },
-        get fallback() {
-          const icon = document.createElement("div");
-          createRenderEffect(() => { icon.className = mergeClasses("size-4 text-zinc-200", props.fallbackIcon ?? "i-tabler:question-mark"); });
-          return icon;
-        },
-      }));
-      return avatar;
-    },
-  }), details);
-  insert(title, () => props.title);
-  insert(category, () => props.category);
-  insert(heading, () => props.extraTags, null);
-  insert(details, createComponent(Show, {
-    get when() { return props.subtitle; },
-    get children() {
-      const subtitle = element("span", "truncate text-left text-xs text-zinc-400");
-      insert(subtitle, () => props.subtitle);
-      return subtitle;
-    },
-  }), null);
-  insert(row, () => props.rightContent, external);
-  return row;
+  const avatar = createMemo(() => {
+    if (props.avatarContent) return props.avatarContent;
+    const icon = props.icon
+      ? createComponent(TokenImage, { get src() { return props.icon; }, class: "size-8 rounded-full" })
+      : html`<div class=${mergeClasses("size-4 text-zinc-200", props.fallbackIcon ?? "i-tabler:question-mark")}></div>`;
+    return html`<div class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800">${resolveView(icon)}</div>`;
+  });
+  return renderView(row, () => html`${resolveView(avatar)}
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div class="flex items-center gap-1.5">
+        <span class=${titleClass}>${resolveView(props.title)}</span>
+        <span class="shrink-0 rounded bg-zinc-400/12 px-1.5 py-0.5 text-xs text-zinc-400">${resolveView(props.category)}</span>
+        ${resolveView(props.extraTags)}
+      </div>
+      ${props.subtitle ? html`<span class="truncate text-left text-xs text-zinc-400">${resolveView(props.subtitle)}</span>` : nothing}
+    </div>
+    ${resolveView(props.rightContent)}
+    <div class="i-tabler:external-link group-hover:text-primary-200 size-4 shrink-0 text-zinc-400"></div>`);
 }
 
 export function VerifiedSearchSwitch(props) {
@@ -100,7 +80,7 @@ export function createSearchHistory(client) {
       insert(button, () => {
         if (item.type !== "wallet" && item.icon) return createComponent(TokenImage, { get src() { return item.icon; }, class: "size-4 rounded-full" });
         const badge = element("div", "flex size-4 shrink-0 items-center justify-center rounded-full bg-zinc-700");
-        badge.append(element("div", `i-tabler:${item.type === "wallet" ? "wallet" : "sparkles"} size-2.5 text-zinc-200`));
+        badge.append(element("div", `${item.type === "wallet" ? "i-tabler:wallet" : "i-tabler:sparkles"} size-2.5 text-zinc-200`));
         return badge;
       }, title);
       insert(title, () => item.symbol);

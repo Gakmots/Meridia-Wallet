@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { build } from "esbuild";
 import { createGenerator } from "@unocss/core";
 import { transform } from "lightningcss";
@@ -39,8 +39,7 @@ function matchIconEncoding(value) {
   return prefix + svg.replace(/[%#<>"\\\r\n]/g, character => encodeURIComponent(character)) + '")';
 }
 
-function preserveWalletUtilities(generated, tokens) {
-  const catalogueOrder = new Map([...tokens].map((token, index) => [token, index]));
+function preserveWalletUtilities(generated) {
   const childUtilities = [];
   for (const rule of [...generated.nodes]) {
     if (rule.type !== "rule" || !/^\.(?:space-[xy]-|divide-)/.test(rule.selector)) continue;
@@ -49,12 +48,12 @@ function preserveWalletUtilities(generated, tokens) {
     // Keep the wallet's child selector specificity for spacing and dividers.
     const token = rule.selector.slice(1).replace(/\\(.)/g, "$1");
     childUtilities.push({
-      order: catalogueOrder.get(token),
+      order: token === "divide-dashed" ? 1 : 0,
       rule: child.clone({ selector: `${rule.selector} > :not(:last-child)` }),
     });
     rule.remove();
   }
-  // Follow catalogue order so divider styles can override the style set by divider widths.
+  // Apply the dashed style after the solid default supplied by divider widths.
   const reducedMotion = generated.nodes.find(node => node.name === "media" && node.params.includes("prefers-reduced-motion"));
   if (!reducedMotion) throw new Error("UnoCSS did not generate the wallet's reduced-motion rules");
   for (const { rule } of childUtilities.sort((first, second) => first.order - second.order)) {
@@ -119,21 +118,33 @@ function tickerControls(css) {
   return sheet.toString();
 }
 
+async function walletTemplates() {
+  const project = new URL("../../", styles);
+  const pages = (await readdir(project)).filter(file => file.endsWith(".html"));
+  const ui = new URL("src/ui/", project);
+  const modules = (await readdir(ui, { recursive: true }))
+    .map(file => file.replaceAll("\\", "/"))
+    .filter(file => file.endsWith(".js") && !file.startsWith("vendor/"));
+  const paths = [...pages, ...modules.map(file => "src/ui/" + file)].sort();
+  const sources = await Promise.all(paths.map(file => readFile(new URL(file, project), "utf8")));
+  // A Lit interpolation can follow a class immediately, e.g. z-0${suffix}.
+  return sources.join("\n").replaceAll("${", " ${");
+}
+
 export async function buildStyleAssets(fontFiles) {
-  const [catalogue, fontFaces, base, defaults, animations, pageDefaults] = await Promise.all([
-    readStyle("utility-classes.txt"),
+  const [templates, fontFaces, base, defaults, animations, pageDefaults] = await Promise.all([
+    walletTemplates(),
     buildFontFaces(fontFiles),
     readStyle("base.css"),
     readStyle("utility-defaults.css"),
     readStyle("animations.css"),
     readStyle("page-defaults.css"),
   ]);
-  const tokens = new Set(catalogue.split(/\r?\n/).filter(line => !line.startsWith("#"))
-    .flatMap(line => line.trim().split(/\s+/)).filter(Boolean));
   const generator = await createGenerator(walletStyleConfig);
-  const { css, matched } = await generator.generate(tokens);
-  const missing = [...tokens].filter(token => !matched.has(token));
-  if (missing.length) throw new Error(`UnoCSS could not resolve: ${missing.join(", ")}`);
+  const { css, matched } = await generator.generate(templates);
+  const icons = new Set(templates.match(/\bi-tabler:[a-z0-9]+(?:-[a-z0-9]+)*/g));
+  const missing = [...icons].filter(token => !matched.has(token));
+  if (missing.length) throw new Error(`Unknown Tabler icons: ${missing.join(", ")}`);
 
   // WA components use --spacing for their own padding. Utility lengths must
   // keep the same scale in light DOM, including children assigned to slots.
@@ -149,7 +160,7 @@ export async function buildStyleAssets(fontFiles) {
   propertyFallback.replaceWith(postcss.parse(defaults));
   utilities.insertAfter(theme, postcss.parse(base));
   utilities.prepend(postcss.parse(fontFaces));
-  preserveWalletUtilities(utilities, tokens);
+  preserveWalletUtilities(utilities);
 
   const webAwesome = await build({
     entryPoints: ["src/styles/web-awesome.css"],

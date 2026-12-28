@@ -1,3 +1,4 @@
+import { iconElement } from "./components/icon.js";
 import { For, Show, createComponent, createRenderEffect } from "./runtime/solid-reactivity.js";
 import { renderView, resolveView } from "./runtime/render-view.js";
 
@@ -55,7 +56,7 @@ export function DesktopAccountRail(props) {
         select.setAttribute("aria-pressed", String(active));
         select.disabled = props.busy;
       });
-      const copy = button(desktopElement("span", "i-tabler:copy size-4"), "desktop-wallet-copy",
+      const copy = button(iconElement("i-tabler:copy", "size-4"), "desktop-wallet-copy",
         () => props.copy(account.address));
       copy.setAttribute("aria-label", `Copy ${account.label} address`);
       copy.title = "Copy address";

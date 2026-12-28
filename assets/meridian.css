@@ -205,6 +205,8 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
 
 .meridia-defi-platform-header {
   display: flex;
+  padding-inline: .75rem;
+  min-height: var(--summary-height, 3.25rem);
   align-items: center;
 }
 
@@ -213,7 +215,9 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
   display: flex;
   align-items: center;
   gap: .5rem;
-  width: 100%;
+  min-width: 0;
+  flex: 1;
+  min-height: var(--summary-height, 3.25rem);
 }
 
 .meridia-defi-platform-logo,
@@ -238,13 +242,14 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
   text-align: end;
 }
 
+.meridia-defi-platform-link[hidden] { display: none; }
+
 .meridia-defi-platform-link {
   display: grid;
   flex: none;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  margin-inline-end: .5rem;
   border-radius: .375rem;
 }
 
