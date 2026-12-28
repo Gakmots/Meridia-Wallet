@@ -2,7 +2,7 @@
   --desktop-surface: light-dark(#ffffff, #101f30);
   --desktop-line: light-dark(#c9d8e6, #253951);
   --desktop-muted: light-dark(#456079, #a3b4ce);
-  --desktop-accent: light-dark(#006b60, #7ae7d2);
+  --desktop-accent: var(--wa-color-brand-fill-loud);
   --desktop-gutter: clamp(1rem, 2.6vw, 2.75rem);
   --desktop-rail-width: clamp(15rem, 23vw, 21rem);
   --desktop-top-gap: clamp(1rem, 2.4vw, 2.5rem);
@@ -11,7 +11,7 @@
 body.meridia-expanded > #root {
   max-width: none;
   scrollbar-width: thin;
-  background: radial-gradient(ellipse at top left, light-dark(#d9f5f1, #122b3d) 0, transparent 53%), light-dark(#f2f6fa, #0b1a2b);
+  background: radial-gradient(ellipse at top left, light-dark(#d8f4fc, #122b3d) 0, transparent 53%), light-dark(#f2f6fa, #0b1a2b);
 }
 
 body.meridia-expanded .meridian-header {
@@ -37,7 +37,7 @@ body.meridia-expanded .meridian-header small { margin-left: .5rem; }
   font-weight: 650;
   border-radius: .5rem;
 }
-.desktop-portfolio-link[aria-current="page"] { background: light-dark(#d8f3ee, #173446); }
+.desktop-portfolio-link[aria-current="page"] { background: var(--wa-color-brand-fill-normal); }
 .desktop-nav-account[hidden] { display: none; }
 
 .meridia-desktop-route {
@@ -210,7 +210,7 @@ body.meridia-expanded .meridian-header small { margin-left: .5rem; }
   border-radius: .6rem;
 }
 
-.desktop-wallet-row[aria-pressed="true"] { background: light-dark(#dcf5ef, #193945); border-color: light-dark(#258579, #4a8c86); }
+.desktop-wallet-row[aria-pressed="true"] { background: var(--wa-color-brand-fill-normal); border-color: var(--wa-color-brand-border-normal); }
 .desktop-wallet-name { min-width: 0; display: grid; }
 .desktop-wallet-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
 .desktop-wallet-name span { color: var(--desktop-muted); font-size: .72rem; }
@@ -220,7 +220,7 @@ body.meridia-expanded .meridian-header small { margin-left: .5rem; }
 .meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) button:enabled { cursor: pointer; }
 .meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) button:disabled { opacity: .6; }
 .meridia-expanded :is(.desktop-dashboard, .meridia-desktop-nav) :is(button, input):focus-visible { outline: 2px solid var(--desktop-accent); outline-offset: -2px; }
-.desktop-account-rail button:enabled:hover, .desktop-portfolio-link:hover, .desktop-address-action:hover, .desktop-token-action:hover { background: light-dark(#d5edea, #214255); }
+.desktop-account-rail button:enabled:hover, .desktop-portfolio-link:hover, .desktop-address-action:hover, .desktop-token-action:hover { background: light-dark(#c9eaf4, #214255); }
 
 @media (max-width: 60rem) {
   .desktop-dashboard { grid-template-columns: minmax(0, 1fr); }

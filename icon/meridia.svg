@@ -12,7 +12,7 @@
     </linearGradient>
   </defs>
 
-  <polygon fill="#7AE7D2" points="256,6.41845 461.29606,105.28383 512,327.4323 369.93072,505.58155 142.06928,505.58155 0,327.4323 50.70394,105.28383"/>
+  <polygon fill="#7ADBE7" points="256,6.41845 461.29606,105.28383 512,327.4323 369.93072,505.58155 142.06928,505.58155 0,327.4323 50.70394,105.28383"/>
   <g transform="translate(256 260) scale(1.22) translate(-256 -260)"
      clip-path="url(#planet)" fill="none" stroke="url(#bands)">
     <circle cx="121" cy="414" r="336" stroke-width="45"/>

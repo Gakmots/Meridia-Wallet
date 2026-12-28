@@ -3,7 +3,7 @@ import { presetIcons } from "@unocss/preset-icons";
 import { presetWind4 } from "@unocss/preset-wind4";
 
 const signalColors = {
-  primary: { 100: "#c7f9ef", 200: "var(--wa-color-brand-fill-loud)", 500: "#37b8a6" },
+  primary: { 100: "#c4f4fb", 200: "var(--wa-color-brand-fill-loud)" },
   green: {
     300: "oklch(84.5% 0.143 164.978)",
     400: "oklch(76.5% 0.177 163.223)",

@@ -62,7 +62,7 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
       if (apy) options.rightContent = viewNode(html`<span class="text-xs ${key === "borrow" ? "text-red-400" : "text-green-400"}">${key === "borrow" ? "" : t("Earn ")}${apy.toFixed(2)}${t("% APY")}</span>`);
     }
     if (type === "wallet") {
-      options.avatarContent = viewNode(html`<div class="bg-primary-500 flex size-8 items-center justify-center rounded-full">
+      options.avatarContent = viewNode(html`<div class="bg-primary-200/15 flex size-8 items-center justify-center rounded-full">
         <span class="text-primary-200 text-xs font-bold">${(item.domain ?? item.address).slice(0, 2).toUpperCase()}</span></div>`);
       if (item.netWorth) options.rightContent = viewNode(html`<div class="flex items-center gap-1 text-xs">
         <span class="text-zinc-400">${t("Net Worth")}</span><span class="font-medium">$${item.netWorth.toLocaleString("en-US", {

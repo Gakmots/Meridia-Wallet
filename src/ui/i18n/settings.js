@@ -209,4 +209,8 @@ export const settings = {
     "为 Solana v1 交易增加了检查。",
     "Se añadieron comprobaciones de transacciones v1 de Solana.",
   ],
+  "Refreshed the Meridia logo and matched both themes to its cyan blue accents.": [
+    "更新了 Meridia 标志，标准和暗黑模式都采用了与新标志呼应的青蓝色。",
+    "Renovamos el logotipo de Meridia y adaptamos ambos temas a sus tonos azul cian.",
+  ],
 };

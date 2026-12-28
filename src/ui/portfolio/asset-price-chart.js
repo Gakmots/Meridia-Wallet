@@ -43,7 +43,7 @@ export function createAssetPriceChart({ NumberDisplay, fetchCandles, tokenUrl, u
       const series = chart.addSeries(AreaSeries, {
         priceLineVisible: false, lineWidth: 2,
       });
-      bindChartTheme(chart, "#09090b", series, "#c7f284", "aa");
+      bindChartTheme(chart, series, "aa");
       chart.subscribeCrosshairMove(({ point, time, seriesData }) => {
         const data = seriesData.get(series);
         const isInside = point && point.x >= 0 && point.x <= host.clientWidth && point.y >= 0 && point.y <= host.clientHeight;

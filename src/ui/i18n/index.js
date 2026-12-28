@@ -18,7 +18,7 @@ const browserLocale = globalThis.navigator?.language;
 export const language = resolveLanguage(appearance.language, browserLocale);
 export const dateLocale = browserLocale?.split("-")[0] === language.split("-")[0] ? browserLocale : language;
 export const t = createTranslator(language, messages);
-export const darkMode = () => resolveTheme(appearance.theme, system?.matches ?? true) === "dark";
+const darkMode = () => resolveTheme(appearance.theme, system?.matches ?? true) === "dark";
 
 function applyTheme() {
   const root = document.documentElement;

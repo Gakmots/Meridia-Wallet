@@ -1627,8 +1627,11 @@ test("What's New shows the new logo and retains earlier release notes", async t 
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Standard and dark themes/);
-  assert.match(latestChanges, /Simplified Chinese and Spanish/);
+  assert.match(latestChanges, /Meridia logo/);
+  assert.match(latestChanges, /cyan blue/);
+  const themes = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.27.1");
+  assert.match(themes.parentElement.nextElementSibling.textContent, /Standard and dark themes/);
+  assert.match(themes.parentElement.nextElementSibling.textContent, /Simplified Chinese and Spanish/);
   const previousLedger = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.27.0");
   assert.match(previousLedger.parentElement.nextElementSibling.textContent, /Ledger Clear Signing/);
   assert.match(previousLedger.parentElement.nextElementSibling.textContent, /decimal comma/);

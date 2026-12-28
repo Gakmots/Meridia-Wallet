@@ -1,6 +1,12 @@
 import { t } from "../i18n/index.js";
 
 export const releaseNotes = [{
+  version: "1.27.2",
+  date: "2026-12-20",
+  changed: [
+    t("Refreshed the Meridia logo and matched both themes to its cyan blue accents."),
+  ],
+}, {
   version: "1.27.1",
   date: "2026-12-20",
   added: [

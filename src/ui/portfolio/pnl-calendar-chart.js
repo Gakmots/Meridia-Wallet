@@ -53,7 +53,7 @@ export function PnlCalendarChart(props) {
     lineWidth: 2, lineType: LineType.Curved, priceLineVisible: false, lastValueVisible: false,
     autoscaleInfoProvider: priceScaleWithZero,
   });
-  bindChartTheme(chart, "#18181b");
+  bindChartTheme(chart);
   series.createPriceLine({ price: 0, color: "#3f3f46", lineWidth: 1, lineStyle: LineStyle.SparseDotted, axisLabelVisible: false });
 
   function fitRange() {

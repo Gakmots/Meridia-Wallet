@@ -1,3 +1,5 @@
+import { bindChartTheme } from "./chart-theme.js";
+import { t } from "../i18n/index.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { AreaSeries, LineType, createChart } from "../vendor/charting.js";
@@ -29,7 +31,7 @@ function shimmer(active) {
           <animate attributeName="x" from="-70" to="100" dur="1.5s" repeatCount="indefinite"></animate>
         </rect>
       </mask>
-    </defs><path stroke="#c7f284" vector-effect="non-scaling-stroke" mask=${`url(#${id})`} d=${shimmerTrace}></path>
+    </defs><path stroke="var(--wa-color-brand-fill-loud)" vector-effect="non-scaling-stroke" mask=${`url(#${id})`} d=${shimmerTrace}></path>
   </svg>`);
   createEffect(() => {
     const svg = wrapper.firstElementChild;
@@ -90,18 +92,16 @@ export function createPortfolioHistoryChart({ Tooltip, rangeMetric, useMetrics, 
     onMount(() => {
       const chart = createChart(canvas, {
         autoSize: true,
-        layout: { background: { color: props.desktop ? "#101f30" : "#18181b" }, attributionLogo: false },
+        layout: { attributionLogo: false },
         timeScale: { visible: false }, leftPriceScale: { visible: false }, rightPriceScale: { visible: false },
         grid: { horzLines: { visible: false }, vertLines: { visible: false } },
         crosshair: { horzLine: { visible: false }, vertLine: { labelVisible: false, color: "#52525b" } },
         handleScroll: false, handleScale: false,
       });
       const series = chart.addSeries(AreaSeries, {
-        lineColor: props.desktop ? "#7ae7d2" : "#c7f284",
-        topColor: props.desktop ? "#7ae7d24d" : "#c7f28466",
-        bottomColor: props.desktop ? "#7ae7d200" : "#c7f28400",
         priceLineVisible: false, lastValueVisible: false, lineWidth: 2, lineType: LineType.Curved,
       });
+      bindChartTheme(chart, series, props.desktop ? "4d" : "66");
       chart.subscribeCrosshairMove(event => {
         const all = points() ?? [];
         const index = all.findIndex(point => utcSeconds(point.time) === event.time);
@@ -138,7 +138,7 @@ export function createPortfolioHistoryChart({ Tooltip, rangeMetric, useMetrics, 
       get content() {
         const message = document.createElement("div");
         message.className = "mt-1 max-w-60 rounded bg-zinc-700/50 px-1.5 py-1 text-sm ring-1 ring-zinc-700 backdrop-blur";
-        message.textContent = "History is recorded automatically for wallets with more than 150 JUP actively staked. Wallets without recorded history have no chart data.";
+        message.textContent = t("History is recorded automatically for wallets with more than 150 JUP actively staked. Wallets without recorded history have no chart data.");
         return message;
       },
     }) : undefined);
@@ -159,7 +159,7 @@ export function createPortfolioHistoryChart({ Tooltip, rangeMetric, useMetrics, 
         ${resolveView(info())}${resolveView(options())}${resolveView(props.controls)}
       </div>
       ${props.desktop && (props.hidden || state() === "empty" || state() === "blank")
-        ? html`<p class="desktop-chart-status">${props.hidden ? "Balances hidden"
-          : state() === "empty" ? "No balance history" : "Balance history unavailable"}</p>` : nothing}`);
+        ? html`<p class="desktop-chart-status">${props.hidden ? t("Balances hidden")
+          : state() === "empty" ? t("No balance history") : t("Balance history unavailable")}</p>` : nothing}`);
   };
 }

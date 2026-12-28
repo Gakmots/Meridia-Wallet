@@ -10,13 +10,15 @@
   --wa-color-surface-border: #354d6b;
   --wa-color-text-normal: #eef4ff;
   --wa-color-text-quiet: #a3b4ce;
-  --wa-color-brand-fill-loud: #7ae7d2;
+  --wa-color-brand-fill-loud: #7adbe7;
+  --wa-color-brand-fill-quiet: #112e43;
+  --wa-color-brand-border-normal: #44889d;
   --wa-color-brand-on-loud: #0b1a2b;
-  --wa-color-brand-fill-normal: #203854;
-  --wa-color-brand-on-normal: #7ae7d2;
+  --wa-color-brand-fill-normal: #163d52;
+  --wa-color-brand-on-normal: var(--wa-color-brand-fill-loud);
   --wa-color-neutral-fill-normal: #203854;
   --wa-color-neutral-on-normal: #dce7fb;
-  --wa-color-focus: #7ae7d2;
+  --wa-color-focus: var(--wa-color-brand-fill-loud);
   --wa-form-control-border-radius: .75rem;
   --wa-form-control-background-color: var(--wa-color-surface-raised);
 }
@@ -30,15 +32,25 @@
   --wa-color-surface-border: #b7c8d9;
   --wa-color-text-normal: #102940;
   --wa-color-text-quiet: #456079;
-  --wa-color-brand-fill-loud: #006b60;
+  --wa-color-brand-fill-loud: #00667a;
+  --wa-color-brand-fill-quiet: #eaf9fc;
+  --wa-color-brand-border-normal: #32839a;
   --wa-color-brand-on-loud: white;
-  --wa-color-brand-fill-normal: #d8f3ee;
-  --wa-color-brand-on-normal: #005c52;
+  --wa-color-brand-fill-normal: #d6f3fa;
+  --wa-color-brand-on-normal: #005469;
   --wa-color-neutral-fill-normal: #e2ebf4;
   --wa-color-neutral-on-normal: #142c45;
-  --wa-color-focus: #00776a;
+  --wa-color-focus: #00758c;
   --wa-form-control-border-radius: .75rem;
   --wa-form-control-background-color: var(--wa-color-surface-raised);
+}
+
+/* Share accent states between extension pages and the isolated ticker. */
+:root:is(.wa-light, .wa-dark), .popover:is(.wa-light, .wa-dark) {
+  --wa-color-brand-border-quiet: var(--wa-color-brand-fill-normal);
+  --wa-color-brand-border-loud: var(--wa-color-focus);
+  --wa-color-brand-on-quiet: var(--wa-color-brand-fill-loud);
+  --wa-color-text-link: var(--wa-color-brand-fill-loud);
 }
 
 wa-dialog {

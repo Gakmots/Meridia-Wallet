@@ -10,17 +10,17 @@ export const badgeStyles = `
     align-items: center;
     gap: 4px;
     padding: 4px 10px;
-    background: light-dark(#e1f1ed, #203854);
+    background: light-dark(#d6f3fa, #163d52);
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
-    color: light-dark(#006b60, #7ae7d2);
+    color: light-dark(#00667a, #7adbe7);
     cursor: pointer;
     font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background 0.15s ease;
   }
   .badge:hover {
-    background: light-dark(#d2e9e3, #3f3f46);
+    background: light-dark(#c9eaf4, #214e63);
   }
   .badge-label {
     max-width: 160px;
@@ -94,7 +94,7 @@ export const popoverStyles = tickerStyles + `
   .verified-icon {
     width: 20px;
     height: 20px;
-    color: light-dark(#006b60, #7ae7d2);
+    color: var(--wa-color-brand-fill-loud);
     flex-shrink: 0;
   }
   .address-row {

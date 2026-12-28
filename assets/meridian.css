@@ -35,9 +35,8 @@ body.meridian-shell {
   --colors-zinc-800: #e1ebf4;
   --colors-zinc-900: var(--wa-color-surface-raised);
   --colors-zinc-950: var(--wa-color-surface-default);
-  --colors-primary-100: #004a42;
+  --colors-primary-100: #004659;
   --colors-primary-200: var(--wa-color-brand-fill-loud);
-  --colors-primary-500: #057969;
   --colors-green-300: #03664b;
   --colors-green-400: #007045;
   --colors-green-500: #007644;
@@ -58,8 +57,9 @@ body.meridian-shell {
 .wa-light .bg-red-500\/90, .wa-light .bg-red-500, .wa-light .bg-red-950, .wa-light .bg-green-950 {
   color: white;
 }
-.wa-dark .wallet-chart-label { text-shadow: 0 0 6px #18181b, 0 0 2px #18181b; }
-.wa-light .wallet-chart-label { text-shadow: 0 0 6px white, 0 0 2px white; }
+.wallet-chart-label {
+  text-shadow: 0 0 6px var(--wa-color-surface-raised), 0 0 2px var(--wa-color-surface-raised);
+}
 .appearance-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 55%);

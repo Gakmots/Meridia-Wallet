@@ -12,7 +12,8 @@ test("the locally bundled Web Awesome theme contains no remote styles", async ()
   const built = await readFile(new URL("assets/web-awesome.css", project), "utf8");
   const source = await readFile(new URL("src/styles/web-awesome.css", project), "utf8");
   assert.match(source, /@awesome\.me\/webawesome\/dist\/styles\/native\.css/);
-  assert.match(built, /--wa-color-brand-fill-loud:\s*#7ae7d2/);
+  assert.match(built, /--wa-color-brand-fill-loud:\s*#7adbe7/);
+  assert.match(built, /--wa-color-brand-fill-loud:\s*#00667a/);
   assert.doesNotMatch(built, /@import|url\(["']?https?:/);
 });
 

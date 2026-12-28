@@ -377,3 +377,48 @@ test("Chinese search preserves upstream categories and accepts only protocol ris
   assert.deepEqual(actual.accepted, ["Severe", "High", "Medium", "Low"]);
   assert.deepEqual(actual.groups, ["Earn", "Lend", "Multiply", "Borrow"]);
 });
+
+test("the logo and primary controls use the cyan palette with readable labels in both themes", async t => {
+  const page = await open(t, "home");
+  const selected = page.locator('.portfolio-tabs wa-button[aria-pressed="true"]');
+  await selected.waitFor();
+  const mark = page.locator("[data-wallet-brand-mark]");
+  assert.equal(await mark.getAttribute("src"), "/icon/meridia.svg");
+  const logo = await mark.evaluate(async (img, svg) => {
+    await img.decode();
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    return doc.querySelector("polygon").getAttribute("fill").toLowerCase();
+  }, await readFile("icon/meridia.svg", "utf8"));
+  assert.equal(logo, "#7adbe7");
+
+  function luminance(rgb) {
+    const [r, g, b] = rgb.match(/\d+/g).map(channel => {
+      const x = Number(channel) / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  for (const [colorScheme, accent] of [["dark", logo], ["light", "#00667a"]]) {
+    await page.emulateMedia({ colorScheme });
+    await page.locator(`html.wa-${colorScheme}`).waitFor();
+    const palette = await selected.evaluate(async tab => {
+      const button = tab.shadowRoot.querySelector("button");
+      // Measure the final theme colors after Web Awesome's foreground and background transitions.
+      await Promise.all(button.getAnimations().map(animation => animation.finished));
+      const primary = document.body.appendChild(document.createElement("button"));
+      primary.className = "wa-brand";
+      const colors = [primary, button].map(control => {
+        const style = getComputedStyle(control);
+        return [style.color, style.backgroundColor];
+      });
+      primary.remove();
+      return { colors, accent: getComputedStyle(tab).getPropertyValue("--wa-color-brand-fill-loud").trim() };
+    });
+    assert.equal(palette.accent, accent);
+    for (const pair of palette.colors) {
+      const [low, high] = pair.map(luminance).sort((a, b) => a - b);
+      assert.ok((high + 0.05) / (low + 0.05) >= 4.5, pair.join(" on "));
+    }
+  }
+});
