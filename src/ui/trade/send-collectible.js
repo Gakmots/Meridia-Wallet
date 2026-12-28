@@ -1,3 +1,4 @@
+import { transactionAction } from "./transaction-action.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, on } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -36,7 +37,7 @@ export function createSendCollectibleScreen({
       icon.className = "i-tabler:check size-5 flex-none text-green-400";
       toast.show({
         icon, message: `Sent ${result.name || "NFT"} to ${recipient}`,
-        onClick: () => openExplorer({ type: "tx", value: result.signature }),
+        action: transactionAction(result.signature, openExplorer),
       });
     }, { defer: true }));
 

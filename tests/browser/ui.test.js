@@ -239,3 +239,53 @@ test("dragging an account handle persists the new order without switching wallet
   assert.deepEqual(await page.evaluate(() => window.savedOrder), original.reverse());
   await page.locator("nav").getByRole("button", { name: "Fixture" }).waitFor();
 });
+
+test("typing a decimal comma requests 1.5 USDC and never 15 USDC", async t => {
+  const page = await open(t, "swap");
+  await page.getByText("USDC", { exact: true }).first().waitFor();
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.amounts = [];
+    window.fetch = (request, options) => {
+      const url = new URL(request.url ?? request, location.href);
+      if (url.pathname === "/swap/v2/order") window.amounts.push(url.searchParams.get("amount"));
+      return original(request, options);
+    };
+  });
+  const field = page.locator("input[inputmode=decimal]:visible").first();
+  await field.fill("");
+  await field.pressSequentially("1,5");
+  await page.waitForFunction(() => window.amounts.includes("1500000"));
+  assert.equal(await field.inputValue(), "1.5");
+  assert.ok(!await page.evaluate(() => window.amounts.includes("15000000")));
+  await field.press("Control+a");
+  await page.keyboard.insertText("1,000.50");
+  assert.ok(["1.5", ""].includes(await field.inputValue()));
+  await field.fill("125");
+  await field.evaluate(input => input.setSelectionRange(1, 2));
+  await field.press(",");
+  assert.equal(await field.inputValue(), "1.5");
+  assert.equal(await field.evaluate(input => input.selectionStart), 2);
+});
+
+test("Ledger defaults to Clear Signing and requires explicit confirmation", async t => {
+  const page = await open(t, "settings", 400, { accountType: "ledger" });
+  const control = page.locator('wa-switch[aria-label="Ledger Clear Signing"]');
+  await control.click();
+  await page.getByText("Keep enabled", { exact: true }).click();
+  assert.ok(await control.evaluate(node => node.checked));
+  await control.click();
+  await page.getByText("Turn off", { exact: true }).click();
+  await page.getByText(/Clear Signing is off/).waitFor();
+  assert.equal(await control.evaluate(node => node.checked), false);
+});
+
+test("cancelled biometric verification keeps the setting off and offers a working Settings action", async t => {
+  const page = await open(t, "settings/verify-signatures");
+  await page.getByText("Enable", { exact: true }).click();
+  const action = page.getByText("Open Settings", { exact: true });
+  await action.waitFor();
+  assert.equal(await page.locator('wa-button[aria-pressed="true"]').innerText(), "Disable");
+  await action.click();
+  await page.getByText("Manage Settings", { exact: true }).waitFor();
+});

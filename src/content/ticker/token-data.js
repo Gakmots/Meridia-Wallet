@@ -1,5 +1,5 @@
 import { hasStockIssuer, stockIssuerId, stockRedemptionTerms, stockReference } from "../../shared/stock-market.js";
-import { matchesTokenSymbol } from "../candidate-resolver.js";
+import { eligibleToken, selectToken } from "../candidate-resolver.js";
 
 const stableMints = [
   "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
@@ -58,17 +58,19 @@ async function loadRedemptions(bridge, primary, similar) {
 export async function loadTickerDetails(bridge, badge, visibility, sortBy) {
   const verified = visibility === "verified";
   const { tokens } = await bridge.datapiSearch({
-    query: badge.mint ?? badge.query, detail: "full",
+    query: badge.query, detail: "full",
     ...(verified && { filters: "verified" }), ...(sortBy && { sortBy }),
   });
-  const candidates = tokens.filter(token =>
-    (!badge.mint || token.id === badge.mint) && !token.audit?.isSus && (!verified || token.isVerified),
-  );
-  const primary = badge.kind === "symbol" && !badge.mint
-    ? candidates.find(token => matchesTokenSymbol(token, badge.query)) : candidates[0];
+  let primary = selectToken(tokens, badge, sortBy, verified);
+  if (!primary && badge.mint && !tokens.some(token => token.id === badge.mint)) {
+    const exact = await bridge.datapiSearch({
+      query: badge.mint, detail: "full", ...(verified && { filters: "verified" }),
+    });
+    primary = selectToken(exact.tokens, badge, sortBy, verified);
+  }
   if (!primary) return null;
 
-  const similar = candidates.filter(token => token !== primary).slice(0, 3);
+  const similar = tokens.filter(token => eligibleToken(token, verified) && token.id !== primary.id).slice(0, 3);
   const comparisons = primary.tags?.includes("stable") ? stableMints.filter(mint => mint !== primary.id).slice(0, 3) : null;
   const [chart, related, issuers, redemptions] = await Promise.all([
     optionalRequest("chart data", async () => {
@@ -77,7 +79,7 @@ export async function loadTickerDetails(bridge, badge, visibility, sortBy) {
     }, []),
     comparisons && optionalRequest("related tokens", async () => {
       const { tokens } = await bridge.datapiSearch({ query: comparisons.join(","), detail: "full" });
-      const byMint = new Map(tokens.map(token => [token.id, token]));
+      const byMint = new Map(tokens.filter(token => eligibleToken(token, verified)).map(token => [token.id, token]));
       return comparisons.flatMap(mint => byMint.has(mint) ? [tokenView(byMint.get(mint))] : []);
     }, []),
     primary.stockData?.id

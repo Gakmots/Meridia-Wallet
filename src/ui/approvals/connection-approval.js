@@ -1,6 +1,7 @@
+import { scanFeedback } from "./scan-feedback.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
-import { renderView } from "../runtime/render-view.js";
+import { renderView, resolveView } from "../runtime/render-view.js";
 
 const allowed = ["View your addresses", "View your balances", "View your on-chain activity"];
 const disallowed = ["Sign without your approval", "Steal your private keys"];
@@ -77,7 +78,7 @@ export function createConnectionApproval({
     const [query] = useSearchParams();
     const requestId = createMemo(() => typeof query.id === "string" ? query.id || null : null);
     const origin = createMemo(() => typeof query.origin === "string" ? query.origin : "");
-    const { scan } = useSiteScan(() => ({ site: origin() }));
+    const { scan, report } = useSiteScan(() => ({ site: origin() }));
     const { selectedAccount } = useWallet();
 
     function answer(isApproved) {
@@ -88,7 +89,8 @@ export function createConnectionApproval({
     }
 
     function Content() {
-      const malicious = createMemo(() => scan.data?.result === "MALICIOUS");
+      const malicious = createMemo(() => scan.data?.result === "MALICIOUS" || scan.data?.verdict === "MALICIOUS");
+      const feedback = scanFeedback(() => malicious() ? scan.data?.reportId : null, report);
       const warning = createMemo(() => malicious() ? RiskWarning({
         subject: "website",
         action: "proceed to connect",
@@ -106,6 +108,7 @@ export function createConnectionApproval({
           permissions("Connecting will allow the site to:", allowed, "bg-green-500/10", "i-tabler:check text-green-500"),
           permissions("This will not allow the site to:", disallowed, "bg-red-500/10", "i-tabler:x text-red-500"),
         ]}
+        ${resolveView(feedback())}
         <div class="flex-1"></div>
         <div class="text-center text-zinc-500">Only connect to websites you trust</div>
         ${buttons}

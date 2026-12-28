@@ -12,6 +12,7 @@ export function createWalletSettings({
     lockDelayMinutes: 10,
     explorer: "solscan",
     phantomCompat: false,
+    ledgerClearSignEnabled: true,
     holdingsValueFilter: 0,
     tickerWidget: "verified",
     tickerDisabledSites: [],

@@ -1,7 +1,7 @@
 import { UNSUPPORTED_TRANSACTION_VERSION } from "../../shared/hardware-transaction-version.js";
 import { openDeviceReconnect } from "../hardware/reconnect-device.js";
 import { html, nothing } from "../vendor/lit-html.js";
-import { createMemo, createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
+import { createMemo, createSignal, onCleanup, onMount, untrack } from "../runtime/solid-reactivity.js";
 
 const LEDGER_PROMPT = {
   UNLOCK: "Unlock your Ledger device",
@@ -311,6 +311,7 @@ export function createHardwareApprovals({
   }
 
   function LedgerTransactionApproval(props) {
+    const clearSigning = untrack(() => props.ledgerSigning?.enabled() !== false);
     const [error, setError] = createSignal(null);
     const { recordError } = useMetrics();
     const [progress, setProgress] = createSignal(0);
@@ -336,7 +337,7 @@ export function createHardwareApprovals({
               if (action === LedgerAction.UnlockDevice) setInstruction(LEDGER_PROMPT.UNLOCK);
               else if (action === LedgerAction.ConfirmOpenApp) setInstruction(LEDGER_PROMPT.OPEN_APP);
               else setInstruction(LEDGER_PROMPT.APPROVE);
-            });
+            }, clearSigning);
             return encodeBase64(signature);
           },
           isDisposed: () => disposed,

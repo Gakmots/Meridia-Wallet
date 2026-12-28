@@ -1,3 +1,5 @@
+import { decimalFromQuery } from "../components/decimal-input.js";
+import { transactionAction } from "./transaction-action.js";
 import { HTTPError } from "../../shared/http.js";
 import { createFeatureContext } from "../runtime/feature-context.js";
 import { batch, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "../runtime/solid-reactivity.js";
@@ -16,7 +18,7 @@ function node(className) {
 }
 
 export function createSwapState({
-  api, useSearchParams, useTokenPortfolio, useInvalidatePortfolio, useAmounts, useWallet, useMetrics, useModal, useToast,
+  api, useSearchParams, useTokenPortfolio, useInvalidatePortfolio, useAmounts, useWallet, useMetrics, useModal, useToast, useBlockExplorer,
   useTokenAccount, walletVersion, lookupTokens, scaledUiMultiplier, nativeMint, stableMint, sign, events,
 }) {
   return createFeatureContext("Swap", () => {
@@ -28,6 +30,7 @@ export function createSwapState({
     const { selectedAccount } = useWallet();
     const { sendEvent } = useMetrics();
     const modal = useModal();
+    const { openExplorer } = useBlockExplorer();
     const toast = useToast();
     const [isExecuting, setExecuting] = createSignal(false);
     const [sellAsset, setSell] = createSignal(null);
@@ -36,7 +39,7 @@ export function createSwapState({
     const [quote, setQuote] = createSignal(null);
     const [isQuoteLoading, setLoading] = createSignal(false);
     const [polling, setPolling] = createSignal(true);
-    const amount = createMemo(() => search.amount?.trim() ?? "");
+    const amount = createMemo(() => decimalFromQuery(search.amount));
     const source = () => search.source;
     const widgetHeader = createMemo(() => source() === "ticker_widget" ? api.widgetHeader : undefined);
     const mode = createMemo(() => Object.values(swapModes).includes(search.mode) ? search.mode : swapModes.MARKET);
@@ -98,7 +101,8 @@ export function createSwapState({
       const sell = sellAsset();
       const buy = buyAsset();
       activeRequest?.abort();
-      if (!value || !sell?.id || !sell.decimals || !buy?.id) {
+      if (!value || !Number(value) || !sell?.id || sell.decimals == null || !buy?.id) {
+        setLoading(false);
         setQuote(null);
         return;
       }
@@ -131,6 +135,7 @@ export function createSwapState({
     }
     createEffect(on([amount, sellAsset, buyAsset], () => {
       if (amount()) {
+        setQuote(null);
         setLoading(true);
         scheduleQuote();
       } else {
@@ -193,8 +198,18 @@ export function createSwapState({
         taker: account.address, maxSupportedTransactionVersion: 0,
       }, undefined, headers),
       sign, execute: api.postExecute, report: payload => sendEvent(events.submitted, payload),
-      showFailure: () => toast.show({ tone: "error", icon: node("i-tabler:alert-circle size-5 flex-none text-red-400"), message: "Swap failed. Please try again." }),
-      showUncertain: content => modal.alert({ title: "Swap Status Unknown", content }),
+      showFailure: signature => toast.show({
+        tone: "error", icon: node("i-tabler:alert-circle size-5 flex-none text-red-400"),
+        message: "Swap failed. Please try again.", action: transactionAction(signature, openExplorer),
+      }),
+      showUncertain(message, signature) {
+        const action = transactionAction(signature, openExplorer);
+        modal.alert({
+          title: "Swap Status Unknown",
+          content: action ? html`<p class="break-words">${message}</p>
+            <wa-button appearance="plain" @click=${action.run}>${action.label}</wa-button>` : message,
+        });
+      },
       handleError: () => false, invalidate, solMint: nativeMint,
       formatAmount: fromChainAmount, setReceipt, clearAmount: () => updateSearch({ amount: "" }),
     });

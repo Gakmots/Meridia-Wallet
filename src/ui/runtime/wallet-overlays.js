@@ -13,7 +13,7 @@ export function createWalletToast({ useLocation }) {
     stack.placement = "bottom-center";
     const location = useLocation();
 
-    function show({ message, icon, tone, duration = 2000, onClick }) {
+    function show({ message, icon, tone, action, duration = action ? 6000 : 2000, onClick }) {
       const item = document.createElement("wa-toast-item");
       item.variant = tone === "error" ? "danger" : "neutral";
       item.duration = duration;
@@ -23,7 +23,11 @@ export function createWalletToast({ useLocation }) {
         ${icon ? html`<span slot="icon">${resolveView(icon)}</span>` : nothing}
         ${onClick
           ? html`<button type="button" class="cursor-pointer text-left" @click=${onClick}>${content}</button>`
-          : content}`, item);
+          : content}
+        ${action ? html`<wa-button size="s" appearance="plain" type="button" @click=${() => {
+          action.run();
+          item.hide();
+        }}>${action.label}</wa-button>` : nothing}`, item);
       stack.append(item);
       return () => { if (item.isConnected) item.hide(); };
     }

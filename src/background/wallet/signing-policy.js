@@ -31,6 +31,7 @@ export function withSoftwareSigner(account, operation, options) {
 export async function verifyBiometricSigning(enable = false) {
   const result = await ApprovalWindowManager.runPasskeyPopup({ verify: true });
   if (!result.success || typeof result.prfOutput !== "string") {
+    if (result.cancelled) throw new Error("Biometric confirmation was cancelled.");
     throw new Error(result.error ?? "Biometric confirmation was cancelled.");
   }
   const secret = Encoding.unmarshalBase64(result.prfOutput);

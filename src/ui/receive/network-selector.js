@@ -33,7 +33,7 @@ export function createNetworkSelector({ ChainIcon }) {
             get children() {
               const name = document.createElement("span");
               name.className = "min-w-0 flex-1 text-left whitespace-nowrap";
-              name.textContent = network.label;
+              name.textContent = network.retired ? `${network.label} (Retired)` : network.label;
               return [
                 ChainIcon({ get src() { return props.iconUrl(network.key); }, native: network.key === "solana", class: "size-4.5" }),
                 name,
@@ -49,7 +49,7 @@ export function createNetworkSelector({ ChainIcon }) {
             },
           }),
         }), createComponent(Show, {
-          get when() { return props.networks.length === 1 && (props.isLoading || props.isError); },
+          get when() { return !props.networks.some(network => !network.retired && network.key !== "solana") && (props.isLoading || props.isError); },
           get children() {
             const status = document.createElement("div");
             status.className = "px-3 py-2.5 text-sm text-zinc-500";

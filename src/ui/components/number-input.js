@@ -1,18 +1,14 @@
+import { validDecimal } from "./decimal-input.js";
 import { mergeClasses } from "../vendor/classes.js";
 import { spread } from "../runtime/dom-properties.js";
 import { createEffect, createMemo, mergeProps, on, splitProps } from "../runtime/solid-reactivity.js";
-
-const decimalInput = /^\d*\.?\d*$/;
-const singleDigit = /^\d$/;
-const withoutGrouping = value => value.replaceAll(",", "");
 
 export function NumberInput(props) {
   const [input, attributes] = splitProps(props, ["class", "classList", "input", "setInput", "onValue", "max", "maxDecimals"]);
   const value = createMemo(() => input.input);
   createEffect(on(value, text => {
     if (!input.onValue) return;
-    const parsed = withoutGrouping(text);
-    input.onValue(parsed !== "" && decimalInput.test(parsed) ? parsed : null);
+    input.onValue(text && validDecimal(text, input) ? text : null);
   }, { defer: true }));
 
   const element = document.createElement("input");
@@ -24,28 +20,28 @@ export function NumberInput(props) {
     autocomplete: "off",
     spellcheck: false,
     onBeforeInput(event) {
-      const text = event.data?.trim();
-      const current = event.target.value.trim();
-      if (!text || event.inputType.startsWith("delete")) return;
-
-      const { selectionStart, selectionEnd } = event.target;
-      const next = current.substring(0, selectionStart ?? 0) + text + current.substring(selectionEnd ?? 0);
-      const parsed = withoutGrouping(next);
-      const decimal = parsed.indexOf(".");
-      if (input.maxDecimals != null && decimal !== -1
-        && (input.maxDecimals === 0 || parsed.length - decimal - 1 > input.maxDecimals)) {
+      if (!event.cancelable || !event.data || event.inputType.startsWith("delete")) return;
+      const { value, selectionStart, selectionEnd } = element;
+      // Only a single typed comma is unambiguously a decimal key. Never strip grouping from pasted amounts.
+      const insert = event.inputType === "insertText" && event.data === "," ? "." : event.data.trim();
+      const next = value.slice(0, selectionStart) + insert + value.slice(selectionEnd);
+      if (!insert || !validDecimal(next, input)) {
         event.preventDefault();
-        return;
-      }
-      if (input.max != null && parsed !== "" && Number(parsed) > input.max) {
+      } else if (insert !== event.data) {
         event.preventDefault();
-        return;
+        element.value = next;
+        input.setInput(next);
+        const caret = selectionStart + insert.length;
+        element.setSelectionRange(caret, caret);
       }
-      const singleAllowed = text.length === 1 && (singleDigit.test(text) || (text === "." && !current.includes(".")));
-      if (!singleAllowed && !decimalInput.test(parsed)) event.preventDefault();
     },
-    onInput(event) {
-      input.setInput(event.target.value.trim());
+    onInput() {
+      // Autofill and composition can bypass beforeinput. Clear the quote with invalid input.
+      const text = element.value.trim();
+      // An empty spending-limit field means unlimited. Restore that field on rejected edits.
+      const next = validDecimal(text, input) ? text : input.onValue ? "" : value();
+      if (element.value !== next) element.value = next;
+      input.setInput(next);
     },
   }), false, true);
   return element;

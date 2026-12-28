@@ -4,16 +4,22 @@ import { renderView, resolveView } from "../runtime/render-view.js";
 
 export function createApprovalScreen({
   title, className = "flex flex-1 flex-col space-y-4 p-4", useRequestId, loadPendingRequest, initialView, views,
-  AccountBoundary, Header, renderView: createReview,
+  AccountBoundary, Header, createRequestState, renderView: createReview,
 }) {
   const reviewByName = new Map(views);
 
-  function ApprovalContents({ pending, name, setView }) {
-    const hasPendingRequest = createMemo(() => Boolean(pending.latest));
+  function ApprovalContents({ pending, requestId }) {
+    const current = createMemo(() => {
+      const request = pending.latest;
+      if (!request || request.id !== requestId()) return;
+      const [name, setView] = createSignal(initialView);
+      return { request, name, setView, state: createRequestState?.(request) };
+    });
     const displayedView = createMemo(() => {
-      if (!hasPendingRequest()) return nothing;
-      const Component = reviewByName.get(name());
-      return Component ? createReview(Component, () => pending.latest, setView) : nothing;
+      const active = current();
+      if (!active) return nothing;
+      const Component = reviewByName.get(active.name());
+      return Component ? createReview(Component, () => active.request, active.setView, active.state) : nothing;
     });
     const panel = document.createElement("div");
     panel.className = className;
@@ -22,11 +28,11 @@ export function createApprovalScreen({
   }
 
   return function ApprovalScreen() {
-    const [pending] = createResource(useRequestId(), id => loadPendingRequest({ id }));
-    const [name, setView] = createSignal(initialView);
+    const requestId = useRequestId();
+    const [pending] = createResource(requestId, id => loadPendingRequest({ id }));
     return createComponent(AccountBoundary, {
       get address() { return pending.latest?.signerAddress; },
-      get children() { return createComponent(ApprovalContents, { pending, name, setView }); },
+      get children() { return createComponent(ApprovalContents, { pending, requestId }); },
     });
   };
 }

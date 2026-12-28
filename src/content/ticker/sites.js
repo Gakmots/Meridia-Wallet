@@ -13,7 +13,30 @@ const googleAiResponse = '[data-subtree="aimc"]';
 const cmcSymbol = "p.coin-item-symbol, span.sub-info";
 const chatGptActions = '[data-testid="copy-turn-action-button"]';
 const claudeStreaming = "[data-is-streaming]";
-const geminiActions = ".buttons-container-v2";
+const geminiActions = '[data-testid="chat-response-action-bar"]';
+const turnActions = "[data-talvt-turn-state] > .turn-action-controls";
+const legacyGeminiText = ".markdown.markdown-main-panel";
+const first = (root, ...selectors) => selectors.reduce((node, selector) => node ?? root.querySelector(selector), null);
+
+function tweetBody(article) {
+  const own = selector => [...article.querySelectorAll(selector)].find(node =>
+    node.closest("article") === article && !node.closest('a, [role="link"], [data-testid="User-Name"]'));
+  const body = own('[data-testid="tweetText"]') ?? own('[id$="-text"]');
+  if (body) return body.parentElement.matches('[dir="auto"]') ? body.parentElement : body;
+  const hasStatus = article.querySelector('a[href*="/status/"]') || article.ownerDocument.location.pathname.includes("/status/");
+  return hasStatus ? own('[dir="auto"]') : null;
+}
+
+function tweetText(article) {
+  const body = tweetBody(article)?.cloneNode(true);
+  if (!body) return null;
+  for (const link of body.querySelectorAll('article, [role="link"], a[href*="/status/"], .jup-ticker-badge')) link.remove();
+  return body.textContent;
+}
+
+function isPrimaryContainer(container, selector) {
+  return container.matches(selector) || !container.closest(selector);
+}
 
 function tickerSite(site, config, maxProbesPerWindow) {
   return { site, config: { badgeClass: "jup-ticker-badge", ...config }, maxProbesPerWindow };
@@ -27,10 +50,15 @@ export function createTickerSites(bridge) {
   };
   return [
     tickerSite("x", {
-      containerSelector: 'article[data-testid="tweet"]',
-      textSelector: '[data-testid="tweetText"]',
-      injectionSelector: '[data-testid="User-Name"]',
-      injectionPosition: "afterend", maxCandidates: 10, debounceMs: 100,
+      containerSelector: 'article[data-testid="tweet"], article:not(:has(article[role="none"]))',
+      textSelector: '[data-testid="tweetText"], [id$="-text"]',
+      shouldProcess: article => !article.parentElement.closest("article") &&
+        !article.querySelector('[id$="-promoted"], [data-testid="placementTracking"]'),
+      extractText: tweetText,
+      getInjectionTarget: article => [...article.querySelectorAll('[data-testid="User-Name"]')]
+        .find(node => node.closest("article") === article) ?? tweetBody(article),
+      injectionPosition: anchor => anchor.matches('[data-testid="User-Name"]') ? "afterend" : "beforebegin",
+      maxCandidates: 10, debounceMs: 100,
     }),
     tickerSite("google", {
       containerSelector: '[data-attrid="Converter"]', textSelector: "span", injectionSelector: financeLink,
@@ -76,7 +104,8 @@ export function createTickerSites(bridge) {
     }),
     tickerSite("yahooFinance", {
       containerSelector: '[data-testid="quote-title"]', textSelector: "h1", injectionSelector: "h1",
-      injectionPosition: "beforeend", maxCandidates: 1, debounceMs: 200, sortBy: "stocks", badgeContainerStyle: inline,
+      injectionPosition: "beforeend", maxCandidates: 1, debounceMs: 200, badgeContainerStyle: inline,
+      sortForPage: url => /\/(quote|chart)\/[A-Za-z]{2,10}-/.test(new URL(url).pathname) ? undefined : "stocks",
       extractText() {
         const match = window.location.pathname.match(/\/(quote|chart)\/([A-Za-z]{2,10})(-|\/|$)/);
         return match ? `$${match[2]}` : null;
@@ -86,7 +115,7 @@ export function createTickerSites(bridge) {
     tickerSite("coinMarketCap", {
       containerSelector: "tr:has(a[href^='/currencies/'])", textSelector: cmcSymbol, injectionSelector: cmcSymbol,
       injectionPosition: "afterend", maxCandidates: 2, debounceMs: 300, badgeContainerStyle: inline,
-      prepare: cmc.prepare, probeOnlyWhenVisible: true, requireVerified: true, pinToResolvedToken: true,
+      prepare: cmc.prepare, probeOnlyWhenVisible: true, requireVerified: true, useResolvedLabel: true,
       extractText(container) {
         const slug = container.querySelector("a[href^='/currencies/']")?.getAttribute("href")?.match(/\/currencies\/([a-z0-9-]+)/)?.[1];
         const addresses = slug && cmc.addressesFor(slug);
@@ -107,23 +136,29 @@ export function createTickerSites(bridge) {
       },
     }, 220),
     tickerSite("chatgpt", {
-      containerSelector: "div.agent-turn", textSelector: ".markdown", injectionSelector: chatGptActions,
+      containerSelector: "[data-turn-key], div.agent-turn", textSelector: "[data-final-response], .markdown",
       injectionPosition: "beforeend", maxCandidates: 5, debounceMs: 500, sortBy: "stocks", badgeContainerStyle: actionRow,
-      shouldProcess: container => !!container.querySelector(chatGptActions), extractText: findText(".markdown"),
-      getInjectionTarget: container => container.querySelector(chatGptActions)?.parentElement ?? null,
+      shouldProcess: container => isPrimaryContainer(container, "[data-turn-key]") &&
+        !!container.querySelector("[data-final-response], div.agent-turn .markdown") &&
+        !container.matches('[data-message-author-role="user"]'),
+      extractText: container => expandedSymbols(first(container, "[data-final-response]", ".markdown")?.textContent ?? ""),
+      getInjectionTarget: container => container.querySelector(turnActions) ?? container.querySelector(chatGptActions)?.parentElement,
     }),
     tickerSite("claude", {
-      containerSelector: "div.group:has(div[data-is-streaming])", textSelector: ".standard-markdown", injectionSelector: claudeStreaming,
+      containerSelector: "article:has([data-is-streaming]), div.group:has(div[data-is-streaming])", textSelector: ".standard-markdown", injectionSelector: claudeStreaming,
       injectionPosition: "afterend", maxCandidates: 5, debounceMs: 500, sortBy: "stocks",
       badgeContainerStyle: "display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px;",
-      shouldProcess: container => container.querySelector(claudeStreaming)?.getAttribute("data-is-streaming") === "false",
+      shouldProcess: container => isPrimaryContainer(container, "article:has([data-is-streaming])") &&
+        container.querySelector(claudeStreaming)?.getAttribute("data-is-streaming") === "false",
       extractText: container => expandedSymbols([...container.querySelectorAll(".standard-markdown")].map(node => node.textContent).join(" ")),
     }),
     tickerSite("gemini", {
-      containerSelector: "div.response-container", textSelector: ".markdown.markdown-main-panel", injectionSelector: geminiActions,
+      containerSelector: 'section[data-test-id="model-response"], div.response-container',
+      textSelector: "[data-model-response-turn-id], .markdown.markdown-main-panel",
       injectionPosition: "beforeend", maxCandidates: 5, debounceMs: 500, sortBy: "stocks", badgeContainerStyle: actionRow,
-      matchesUrl: isGeminiApp, shouldProcess: container => !!container.querySelector(geminiActions),
-      extractText: findText(".markdown.markdown-main-panel"),
+      matchesUrl: isGeminiApp, shouldProcess: container => isPrimaryContainer(container, 'section[data-test-id="model-response"]'),
+      getInjectionTarget: container => first(container, geminiActions, ".buttons-container-v2"),
+      extractText: container => expandedSymbols(first(container, "[data-model-response-turn-id]", legacyGeminiText)?.textContent ?? ""),
     }),
   ];
 }

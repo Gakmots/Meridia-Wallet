@@ -25,7 +25,7 @@ export function createSendScreen({
   function SendForm() {
     const {
       setView, sendResult, selectedAsset, amount, setAmount, recipient, setRecipient, recipientAddress, recipientLabel,
-      domainQuery, isExecuting, executeError, submit,
+      domainQuery, isExecuting, executeError, rawAmount, submit,
     } = useSend();
     const { selectedAccount } = useWallet();
     const portfolio = useTokenPortfolio();
@@ -47,7 +47,7 @@ export function createSendScreen({
       try {
         return !domainQuery.isLoading && !domainQuery.isError && selectedAccount()?.type !== "readonly"
           && !recipientIsToken() && !hardwareMode() && !tokenAccount.isBlocked() && !isExecuting()
-          && !!recipientAddress() && isSolanaAddress(recipientAddress()) && !!amount() && Number(amount()) <= selectedAsset().amount;
+          && !!recipientAddress() && isSolanaAddress(recipientAddress()) && BigInt(rawAmount()) > 0n && Number(amount()) <= selectedAsset().amount;
       } catch {
         return false;
       }

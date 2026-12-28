@@ -5,7 +5,7 @@ import { createWalletSettings } from "./settings-screens.js";
 export function createSettingsScreens({
   PageHeader, SiteIcon, AutoApprovePanel, NumberInput, TokenImage, WalletClient, WalletApi, browserApi,
   wellKnownTokens, defaultReserveAmount, minimumEarnReserve, jupiterLinks, explorers, registerBiometrics,
-  useAmounts, useTokenPortfolio, useAutoApproveConfig, useBack, useBlockExplorer, useModal, useSettings, useWallet,
+  useAmounts, useTokenPortfolio, useAutoApproveConfig, useBack, useBlockExplorer, useModal, useSettings, useToast, useWallet,
 }) {
   return createWalletSettings({
     PageHeader, SiteIcon, WalletClient, AutoApprovePanel, NumberInput, TokenIcon: TokenImage,
@@ -23,6 +23,7 @@ export function createSettingsScreens({
     useNavigate,
     useQuery,
     useSettings,
+    useToast,
     useWallet,
   });
 }

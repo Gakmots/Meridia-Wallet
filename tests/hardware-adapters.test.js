@@ -197,13 +197,15 @@ test("Keystone batches three paths, verifies returned origin paths and keeps ord
 
 test("Ledger delegates transaction mode to the SDK and maps v1 format rejection without mapping v0 failures", async () => {
   const interaction = "approve";
+  const signingModes = [];
   let version = 1;
   let result = { status: "completed", output: new Uint8Array(64).fill(4) };
   const progress = [];
   const wallet = createLedgerWallet({
     manager: { listConnectedDevices: () => [{ sessionId: "ledger" }] },
-    createSigner: () => ({
+    createSigner: (_sessionId, clearSigning) => ({
       signTransaction(_path, message) {
+        signingModes.push(clearSigning);
         assert.deepEqual(message, Uint8Array.of(1, 2, 3));
         return { observable: observable(
           { status: "pending", intermediateValue: { requiredUserInteraction: interaction } }, result,
@@ -222,6 +224,9 @@ test("Ledger delegates transaction mode to the SDK and maps v1 format rejection 
   const sign = () => wallet.signTransaction("44'/501'", "wallet", "wire", value => progress.push(value));
   assert.deepEqual(await sign(), result.output);
   assert.deepEqual(progress, [interaction]);
+  await wallet.signTransaction("44'/501'", "wallet", "wire", undefined, false);
+  await sign();
+  assert.deepEqual(signingModes, [true, false, true]);
   result = { status: "error", error: { errorCode: "6a80" } };
   await assert.rejects(sign(), UnsupportedTransactionVersionError);
   version = 0;

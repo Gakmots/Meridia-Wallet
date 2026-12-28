@@ -69,7 +69,7 @@ const useTokenAccount = createTokenAccountHook({ useTokenPortfolio, nativeMint: 
 
 const [SwapProvider, useSwap] = createSwapState({
   api: SwapApi, useSearchParams, useTokenPortfolio, useInvalidatePortfolio: useInvalidatePortfolio, useAmounts: useAmounts, useWallet,
-  useMetrics, useModal, useToast: useToast, useTokenAccount, walletVersion: maxTransactionVersion,
+  useMetrics, useModal, useToast, useBlockExplorer, useTokenAccount, walletVersion: maxTransactionVersion,
   lookupTokens: query => AssetDataApi.search(query), scaledUiMultiplier: scaledTokenMultiplier, nativeMint: wellKnownTokens.SOL.id, stableMint: wellKnownTokens.USDC.id,
   sign: signWalletTransaction, events: { assetChanged: walletEventTypes.SWAP_ASSET_CHANGED, submitted: walletEventTypes.SWAP_SUBMITTED },
 });

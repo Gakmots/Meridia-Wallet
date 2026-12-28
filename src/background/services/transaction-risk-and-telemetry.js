@@ -114,10 +114,13 @@ export class AutomaticApprovalRisk {
       const outcome = result === "UNKNOWN" && warnings?.length ? "warning" : riskResults[result];
       this.recordOutcome(origin, outcome, started, reason);
       if (result === "MALICIOUS" || response.verdict === "MALICIOUS") return "malicious";
-      const hasFindings = Array.isArray(response.findings) && response.findings.some(finding =>
-        finding?.severity === "MALICIOUS" || finding?.severity === "WARNING");
-      return result === "NOT_MALICIOUS" && response.verdict !== "WARNING" && !warnings?.length && !hasFindings
-        ? "clear" : "unavailable";
+      if ((warnings != null && !Array.isArray(warnings)) ||
+          (response.findings != null && !Array.isArray(response.findings))) return "unavailable";
+      const clearVerdict = response.verdict === undefined ||
+        ["NOT_MALICIOUS", "BENIGN", "SAFE", "CLEAR"].includes(response.verdict);
+      const hasWarnings = warnings?.length || response.findings?.some(finding =>
+        !["INFO", "INFORMATIONAL"].includes(finding?.severity));
+      return result === "NOT_MALICIOUS" && clearVerdict && !hasWarnings ? "clear" : "unavailable";
     } catch (error) {
       console.error("Auto-approve scan guard: scan failed", error);
       this.recordOutcome(origin, error instanceof TimeoutError ? "timed_out" : "failed", started);

@@ -37,7 +37,10 @@ export function createWalletDevices({ validator, transactions, checkVersions }) 
   const manager = new DeviceManagementKitBuilder().addTransport(webHidTransportFactory).build();
   const LedgerWallet = createLedgerWallet({
     manager,
-    createSigner: sessionId => new SignerSolanaBuilder({ dmk: manager, sessionId, originToken: undefined }).build(),
+    createSigner: (sessionId, clearSigning) => new SignerSolanaBuilder({
+      dmk: manager, sessionId, originToken: undefined,
+      ...(clearSigning === false && { disabledFeatures: ["transactionChecks", "genericClearSign"] }),
+    }).build(),
     action: UserInteractionRequired,
     messageVersion: SignMessageVersion.V1,
     isDeviceError: isSolanaAppError,

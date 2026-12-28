@@ -35,6 +35,7 @@ export function createApprovalContext({ WalletApi, WalletClient, useScreening })
 
   function useSiteScan(readRequest) {
     return {
+      report: id => WalletApi.reportFalsePositive(id),
       scan: useQuery(() => ({
         queryKey: ["scan", readRequest()],
         queryFn: () => WalletApi.scan(readRequest()),

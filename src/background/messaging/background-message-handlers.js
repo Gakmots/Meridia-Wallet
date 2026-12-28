@@ -177,7 +177,7 @@ class BackgroundMessenger {
       const addressesOnly = request.query.split(",").every(isSolanaAddress);
       const params = {
         query: request.query,
-        limit: full ? "8" : request.sortBy === "stocks" ? "5" : "1",
+        limit: full ? "8" : addressesOnly ? "1" : "5",
         ...(!addressesOnly && { searchFields: "symbol" }),
         ...(request.filters === "verified" && { filters: request.filters }),
         ...(request.sortBy === "stocks" && { sortBy: request.sortBy }),

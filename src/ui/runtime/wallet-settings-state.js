@@ -15,6 +15,7 @@ export function createWalletSettingsState({ walletClient, defaults, supportsPass
     passkeyKdfSalt: defaults.passkeyKdfSalt,
     biometricSigning: false,
     jupiterTelemetry: false,
+    ledgerClearSignEnabled: true,
   };
 
   const settingKeys = Object.keys(defaultSettings);

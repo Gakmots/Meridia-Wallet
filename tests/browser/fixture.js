@@ -50,7 +50,10 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
   if (secondAccount) accounts.push({ address: tokens[0].id, type: "readonly", label: "Second" });
   const replies = {
     getWalletState: { state: location.hash.includes("unlock") ? "LOCKED" : "UNLOCKED" },
-    getUserSettings: { uiMode: "popup", showBalances: true },
+    getUserSettings: {
+      uiMode: "popup", showBalances: true,
+      ...(location.hash.includes("verify-signatures") && { passkeyCredentialId: "fixture", passkeyKdfSalt: "fixture" }),
+    },
     getAccounts: { accounts, selectedAddress: address },
     getCachedAccountBalances: { balances: {} }, getConnectedApps: { domains: [] },
     listSavedContacts: { contacts: [] }, listRecentContacts: { contacts: [] }, screenAddresses: { flagged: null },
@@ -66,6 +69,10 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
           replies.getAccounts.accounts = data.addresses.map(id => accounts.find(account => account.address === id));
           window.savedOrder = data.addresses;
         }
+        if (type === "updateUserSettings" && data.type === "setLedgerClearSign") {
+          replies.getUserSettings.ledgerClearSignEnabled = data.value;
+        }
+        if (type === "setBiometricSigning") throw new Error("Biometric confirmation was cancelled.");
         if (type === "setAutoApproveConfig") Object.assign(replies.getAutoApproveConfig, data);
         return { res: structuredClone(replies[type] ?? {}) };
       },

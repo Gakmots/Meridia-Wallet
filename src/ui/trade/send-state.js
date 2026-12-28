@@ -1,3 +1,5 @@
+import { decimalFromQuery } from "../components/decimal-input.js";
+import { transactionAction } from "./transaction-action.js";
 import { walletEvents } from "../../shared/wallet-metrics.js";
 import { isAddress } from "../../shared/solana-kit.js";
 import { scaledTokenMultiplier } from "../portfolio/asset-data-api.js";
@@ -48,9 +50,21 @@ function sendContext(initialize, errorMessage) {
 export const sendViews = { FORM: "form", ASSET: "asset" };
 
 export function createSendProviders({
-  WalletApi, WalletClient, AssetDataApi, useWallet, useTokenPortfolio, useAmounts, useMetrics, useContacts,
+  WalletApi, WalletClient, AssetDataApi, useWallet, useTokenPortfolio, useAmounts, useMetrics, useContacts, useBlockExplorer, useToast,
   useDomainResolution, useCollectibleAsset, prefetchScreening, signWalletTransaction,
 }) {
+  function useSendErrors() {
+    const [executeError, setExecuteError] = createSignal(null);
+    const toast = useToast();
+    const { openExplorer } = useBlockExplorer();
+    function reportFailure(message, signature) {
+      setExecuteError(message);
+      const action = transactionAction(signature, openExplorer);
+      if (action) toast.show({ tone: "error", message: "Could not confirm transfer.", action });
+    }
+    return { executeError, setExecuteError, reportFailure };
+  }
+
   function collectibleSendState() {
     const [search, writeSearch] = useSearchParams();
     const { accounts, selectedAccount } = useWallet();
@@ -58,7 +72,7 @@ export function createSendProviders({
     const refreshPortfolio = useInvalidatePortfolio();
     const { sendEvent, recordError } = useMetrics();
     const [isExecuting, setExecuting] = createSignal(false);
-    const [executeError, setExecuteError] = createSignal(null);
+    const { executeError, setExecuteError, reportFailure } = useSendErrors();
     const [sendResult, setSendResult] = createSignal(null);
     const destination = useRecipient(search, writeSearch, accounts, contacts, useDomainResolution);
     const { recipient, recipientAddress, recipientLabel, domainQuery } = destination;
@@ -94,7 +108,7 @@ export function createSendProviders({
         );
         if (code !== 0) {
           recordError(new Error(`Transfer execute failed with code ${code}`), { error: { type: "nft-send:execute", code: String(code) } });
-          setExecuteError(transferErrors[code] ?? generalSendError);
+          reportFailure(transferErrors[code] ?? generalSendError, signature);
           return;
         }
 
@@ -112,7 +126,8 @@ export function createSendProviders({
         console.error("Failed to send NFT", error);
         if (isTransactionSigningCancelled(error)) return;
         recordError(error, { error: { type: "nft-send" } });
-        setExecuteError(error instanceof UncertainTransactionError ? error.message : generalSendError);
+        if (error instanceof UncertainTransactionError) reportFailure(error.message, error.signature);
+        else setExecuteError(generalSendError);
       } finally {
         setExecuting(false);
         if (signed) refreshPortfolio(sender, { affectsPositions: true, mints: [nativeToken.id] });
@@ -133,7 +148,7 @@ export function createSendProviders({
     const { accounts, selectedAccount } = useWallet();
     const contacts = useContacts();
     const [isExecuting, setExecuting] = createSignal(false);
-    const [executeError, setExecuteError] = createSignal(null);
+    const { executeError, setExecuteError, reportFailure } = useSendErrors();
     const destination = useRecipient(search, writeSearch, accounts, contacts, useDomainResolution);
     const { recipient, recipientAddress, recipientLabel, domainQuery } = destination;
     const mint = createMemo(() => search.mint?.trim() ?? nativeToken.id);
@@ -162,7 +177,7 @@ export function createSendProviders({
       const fallback = previous.id === mint() ? previous : { id: mint(), symbol: "", decimals: 0, price: 0, priceChange: 0 };
       return { ...(unheldAsset.data ?? fallback), amount: 0, rawAmount: "0", value: 0, aggregateBalance: undefined };
     }, nativeToken);
-    const amount = createMemo(() => search.amount?.trim() ?? "");
+    const amount = createMemo(() => decimalFromQuery(search.amount));
     const rawAmount = createMemo(() => {
       if (!amount()) return "";
       const asset = selectedAsset();
@@ -175,7 +190,8 @@ export function createSendProviders({
 
     async function submit() {
       const account = selectedAccount();
-      if (!account || !recipientAddress() || !isAddress(recipientAddress()) || Number(amount()) <= 0) return;
+      if (!account || !recipientAddress() || !isAddress(recipientAddress())) return;
+      if (!/^\d+$/.test(rawAmount()) || BigInt(rawAmount()) <= 0n) return;
       const sender = account.address;
       prefetchScreening([sender]);
       setExecuting(true);
@@ -203,7 +219,7 @@ export function createSendProviders({
         if (code !== 0) {
           failedExecution = true;
           recordError(new Error(`Transfer execute failed with code ${code}`), { error: { type: "send:execute", code: String(code) } });
-          setExecuteError(transferErrors[code] ?? generalSendError);
+          reportFailure(transferErrors[code] ?? generalSendError, signature);
           return;
         }
 
@@ -224,7 +240,8 @@ export function createSendProviders({
         console.error(error);
         if (isTransactionSigningCancelled(error)) return;
         recordError(error, { error: { type: "send" } });
-        setExecuteError(error instanceof UncertainTransactionError ? error.message : generalSendError);
+        if (error instanceof UncertainTransactionError) reportFailure(error.message, error.signature);
+        else setExecuteError(generalSendError);
       } finally {
         setExecuting(false);
         if (signed) refreshPortfolio(sender, { mints: [failedExecution ? nativeToken.id : mintId] });

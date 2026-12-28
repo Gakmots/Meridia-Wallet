@@ -1,4 +1,5 @@
-import { html } from "../vendor/lit-html.js";
+import { ledgerSigningControl } from "../hardware/clear-signing.js";
+import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
 import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
@@ -25,13 +26,19 @@ function settingsSection(title, rows) {
 
 export function createSettingsHome({
   PageHeader, feedbackUrl, manifestVersion, useAutoApproveConfig, useAutoEarnConfig, useBlockExplorer,
-  useConnectedApps, useNavigate, useSettings, useWallet,
+  useConnectedApps, useModal, useNavigate, useSettings, useWallet,
 }) {
   return function SettingsScreen() {
     const navigate = useNavigate();
     const { selectedExplorer } = useBlockExplorer();
-    const { settings, isPasskeySupported, isBiometricEnabled } = useSettings();
-    const { selectedAccount } = useWallet();
+    const { settings, updateUserSettings, isPasskeySupported, isBiometricEnabled } = useSettings();
+    const { selectedAccount, accounts } = useWallet();
+    const modal = useModal();
+    const ledgerSettings = createMemo(() => accounts().some(account => account.type === "ledger")
+      ? ledgerSigningControl({
+        enabled: () => settings.ledgerClearSignEnabled !== false,
+        change: value => updateUserSettings({ type: "setLedgerClearSign", value }), modal,
+      }) : nothing);
     const connectedApps = useConnectedApps();
     const accountAddress = createMemo(() => selectedAccount()?.address);
     const autoEarn = useAutoEarnConfig(accountAddress);
@@ -99,6 +106,7 @@ export function createSettingsHome({
           { title: "Reset Wallet", icon: "i-tabler:trash", activate: go(WalletRoute.SETTINGS_RESET_WALLET) },
           { title: "Address Book", icon: "i-tabler:address-book", activate: go(WalletRoute.ADDRESS_BOOK) },
         ])}
+        ${ledgerSettings()}
         ${settingsSection("Support", [
           {
             title: "Feedback", icon: "i-tabler:pencil-heart",

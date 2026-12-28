@@ -1,4 +1,20 @@
 export const releaseNotes = [{
+  version: "1.27.0",
+  date: "2026-12-20",
+  added: [
+    "Choose Ledger Clear Signing for all requests or just the transaction under review.",
+    "Report incorrect site or transaction warnings directly from the approval screen.",
+  ],
+  fixed: [
+    "Typing a decimal comma now enters a decimal point. Ambiguous pasted amounts are rejected.",
+    "Ticker badges keep the same token when search rankings change.",
+    "Auto Approve checks simulation data more strictly and recognizes verified Meteora position closures.",
+  ],
+  changed: [
+    "Updated ticker integrations and transaction notifications. Sui is retired for Universal Deposit.",
+    "Added extra Solana v1 transaction checks.",
+  ],
+}, {
   version: "1.26.2",
   date: "2026-12-13",
   fixed: [

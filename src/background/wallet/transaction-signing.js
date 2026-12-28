@@ -110,7 +110,7 @@ export async function signTransactions(request, sender) {
 
   const needsPassphrase = account.requiresPassphrase && !passphrases.has(account.address);
   const decision = request.skipApproval || needsPassphrase ? { mode: "manual" }
-    : await getAutoApproveSettingsForTransactions(request.origin, sender, request.transactions, account.address);
+    : await getAutoApproveSettingsForTransactions(request.origin, sender, request.transactions, account.address, sanitizedRequest);
   const automatic = decision.mode === "session";
   let viewMode;
   let signedTransactions;

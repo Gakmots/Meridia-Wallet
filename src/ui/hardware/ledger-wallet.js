@@ -90,9 +90,9 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
       });
     }
 
-    static async getConnectedSignerSolana() {
+    static async getConnectedSignerSolana(clearSigning = true) {
       const { sessionId } = await this.getConnectedDevice();
-      return createSigner(sessionId);
+      return createSigner(sessionId, clearSigning);
     }
 
     static async getAddress(options) {
@@ -114,11 +114,11 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
       });
     }
 
-    static async signTransaction(path, signerAddress, transaction, onProgress) {
+    static async signTransaction(path, signerAddress, transaction, onProgress, clearSigning = true) {
       const validated = validator.validate(transaction, signerAddress);
       checkVersions([validated], "ledger");
       const { messageBytes, signatures } = validated;
-      const signer = await this.getConnectedSignerSolana();
+      const signer = await this.getConnectedSignerSolana(clearSigning);
       const { observable } = signer.signTransaction(path, new Uint8Array(messageBytes));
       return new Promise((resolve, reject) => {
         const request = observable.subscribe({

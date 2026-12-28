@@ -41,7 +41,9 @@ export function createSiteContextManager({ addFont, mountBadge }) {
       if (this.#destroyed) return;
       this.#mutationObserver = new MutationObserver(() => this.#scheduleScan());
       this.#mutationObserver.observe(document.body, {
-        childList: true, subtree: true, characterData: this.#config.requireQuietMs !== undefined,
+        childList: true, subtree: true,
+        ...(this.#site === "claude" && { attributeFilter: ["data-is-streaming"] }),
+        characterData: this.#config.requireQuietMs !== undefined,
       });
       if (this.#config.probeOnlyWhenVisible) {
         this.#visible = new WeakSet();
@@ -167,8 +169,9 @@ export function createSiteContextManager({ addFont, mountBadge }) {
 
       const processed = this.#processed;
       processed.set(container, state);
+      const sortBy = config.sortForPage ? config.sortForPage(this.#page) : config.sortBy;
       const resolutions = await Promise.all(candidates.map(async candidate => ({
-        candidate, resolution: await this.#resolver.resolve(candidate, config.sortBy, config.requireVerified),
+        candidate, resolution: await this.#resolver.resolve(candidate, sortBy, config.requireVerified),
       })));
       if (this.#destroyed || processed !== this.#processed || processed.get(container) !== state) return;
       if (!container.isConnected || (!anchor.isConnected && !(anchor = target())?.isConnected)) {
@@ -179,16 +182,16 @@ export function createSiteContextManager({ addFont, mountBadge }) {
       const accepted = resolutions.filter(({ candidate, resolution }) =>
         !resolution.token || config.acceptToken?.(resolution.token, candidate) !== false,
       );
-      const badges = selectBadges(accepted, config.pinToResolvedToken);
+      const badges = selectBadges(accepted, config.useResolvedLabel);
       if (badges.length) {
-        state.badge = this.#attach(container, badges, anchor);
+        state.badge = this.#attach(container, badges, anchor, sortBy);
         if (!state.badge) processed.delete(container);
       } else if (resolutions.some(({ resolution }) => !resolution.checked && resolution.reason === "budget")) {
         processed.delete(container);
       }
     }
 
-    #attach(source, badges, anchor) {
+    #attach(source, badges, anchor, sortBy) {
       const config = this.#config;
       if (source.querySelector(`.${config.badgeClass}`)) return null;
       const container = document.createElement("div");
@@ -199,12 +202,13 @@ export function createSiteContextManager({ addFont, mountBadge }) {
         host.style.cssText = "position: relative; display: inline-block;";
         container.append(host);
         return mountBadge({
-          host, badge, visibility: this.#visibility, sortBy: config.sortBy, pageSurface: config.pageSurface,
+          host, badge, visibility: this.#visibility, sortBy, pageSurface: config.pageSurface,
           site: this.#site, onVisibilityChange: this.#onVisibilityChange,
         });
       });
       this.#active.set(container, { source, disposers });
-      anchor.insertAdjacentElement(config.injectionPosition, container);
+      const position = config.injectionPosition;
+      anchor.insertAdjacentElement(typeof position === "function" ? position(anchor) : position, container);
       return container;
     }
   };

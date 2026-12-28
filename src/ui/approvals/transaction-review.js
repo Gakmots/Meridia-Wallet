@@ -1,3 +1,6 @@
+import { validBalanceChanges } from "../../shared/simulation-data.js";
+import { scanFeedback } from "./scan-feedback.js";
+import { ledgerSigningControl } from "../hardware/clear-signing.js";
 import { disclosure } from "../components/disclosure.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { For, createComponent, createMemo, untrack } from "../runtime/solid-reactivity.js";
@@ -107,7 +110,7 @@ export function createTransactionReview({
   return function TransactionReview(props) {
     const [query] = useSearchParams();
     const origin = createMemo(() => typeof query.origin === "string" ? query.origin : "");
-    const { scan } = useSiteScan(() => ({
+    const { scan, report } = useSiteScan(() => ({
       site: origin(), tx: props.pendingTx.transactions, account: props.pendingTx.signerAddress, scanTrustedSites: true,
     }));
     const malicious = createMemo(() => scan.data?.verdict === "MALICIOUS" || scan.data?.result === "MALICIOUS");
@@ -137,7 +140,7 @@ export function createTransactionReview({
     const summary = createMemo(() => summarizeSimulation(simulation.data, props.pendingTx.signerAddress));
     const rfqBalanceChanges = createMemo(() => {
       const reply = simulation.data;
-      if (!reply || !("status" in reply) || reply.status !== "revert" || !reply.rfqEstimate) return;
+      if (reply?.status !== "revert" || !validBalanceChanges(reply.rfqEstimate?.balanceChanges)) return;
       const changes = reply.rfqEstimate.balanceChanges[props.pendingTx.signerAddress];
       return changes?.length ? changes : undefined;
     });
@@ -145,7 +148,10 @@ export function createTransactionReview({
     const transactionChanges = createMemo(() => summarizeTransactionChanges(simulation.data, props.pendingTx.signerAddress));
     const trustedOrigin = createMemo(() => isExtensionUrl(origin()) || isAutoApproveHost(origin()));
     const host = createMemo(() => hostnameFromOrigin(origin()));
-    const { alert } = useModal();
+    const modal = useModal();
+    const { alert } = modal;
+    const ledgerControl = props.ledgerSigning
+      ? ledgerSigningControl({ ...props.ledgerSigning, temporary: true, modal }) : nothing;
 
     async function answer(isApproved) {
       const request = props.pendingTx;
@@ -170,7 +176,8 @@ export function createTransactionReview({
       get warnings() { return warningLines(); },
       get reason() { return scan.data?.reason; },
     }) : nothing);
-    const hasWarnings = createMemo(() => !malicious() && (warningLines().length > 0 || scan.data?.verdict === "WARNING"));
+    const hasWarnings = createMemo(() => !malicious() && (warningLines().length > 0 || scan.data?.verdict === "WARNING" || scan.data?.result === "WARNING"));
+    const feedback = scanFeedback(() => malicious() || hasWarnings() ? scan.data?.reportId : null, report);
     const advisory = createMemo(() => hasWarnings() ? RiskAdvisory({
       get warnings() { return warningLines(); },
       get reason() { return scan.data?.reason; },
@@ -197,7 +204,7 @@ export function createTransactionReview({
 
     function simulationPreview() {
       if (simulation.isPending) return [BALANCE_PLACEHOLDER, BALANCE_PLACEHOLDER];
-      const isReverted = simulation.data && "status" in simulation.data && simulation.data.status === "revert";
+      const isReverted = simulation.data?.status === "revert";
       if (isReverted && !rfqBalanceChanges()) {
         return html`<div class=${FAILURE_CLASS}>Simulation failed. This transaction will likely fail even if submitted on-chain.</div>`;
       }
@@ -224,6 +231,7 @@ export function createTransactionReview({
       return html`
         ${threat()}
         ${advisory()}
+        ${resolveView(feedback())}
         <div class="leading-5 text-zinc-400">Balance changes are estimated. Amounts shown are not guaranteed on execution.</div>
         <div class="space-y-3 rounded-xl bg-zinc-900 px-4 py-3">
           <div class="text-zinc-400">Balance Changes</div>
@@ -237,6 +245,7 @@ export function createTransactionReview({
             Signs ${transactionCount} transactions. Ensure you trust the dapp at <span class="font-semibold">${host()}</span> as it may not submit all transactions.
           </div>` : nothing}
         ${resolveView(individualChanges())}
+        ${ledgerControl}
         <div class="divide-y divide-zinc-800 rounded-xl bg-zinc-900">
           <div class="flex h-13 items-center justify-between px-4">
             <div class="text-zinc-400">Signer</div>

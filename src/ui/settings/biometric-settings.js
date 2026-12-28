@@ -1,7 +1,15 @@
+import { WebAuthnPrf } from "../webauthn-prf.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createSignal } from "../runtime/solid-reactivity.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { preferenceRow, renderSettingsPage } from "./settings-layout.js";
+
+function cancellationNotice(toast, navigate) {
+  toast.show({
+    message: "Biometric verification cancelled. Settings unchanged.",
+    action: { label: "Open Settings", run: () => navigate(WalletRoute.SETTINGS) },
+  });
+}
 
 const passwordField = "password-input";
 const waitingForBiometrics = "Waiting for biometrics...";
@@ -34,10 +42,11 @@ function passwordPrompt({ disable, submitting, progress, error, cancel, clearErr
   </form>`;
 }
 
-export function createBiometricSigningScreen({ PageHeader, WalletClient, useSettings, useNavigate }) {
+export function createBiometricSigningScreen({ PageHeader, WalletClient, useSettings, useNavigate, useToast }) {
   return function BiometricSigningScreen() {
     const { settings, refresh, isBiometricEnabled } = useSettings();
     const navigate = useNavigate();
+    const toast = useToast();
     const [busy, setBusy] = createSignal(false);
     const [showPassword, setShowPassword] = createSignal(false);
     const [error, setError] = createSignal("");
@@ -51,6 +60,7 @@ export function createBiometricSigningScreen({ PageHeader, WalletClient, useSett
         await refresh();
         setShowPassword(false);
       } catch (failure) {
+        if (failure?.message === "Biometric confirmation was cancelled.") return cancellationNotice(toast, navigate);
         setError(failure instanceof Error ? failure.message : "Could not update signature verification.");
       } finally {
         setBusy(false);
@@ -90,8 +100,10 @@ export function createBiometricSigningScreen({ PageHeader, WalletClient, useSett
   };
 }
 
-export function createBiometricSettings({ PageHeader, WalletClient, registerBiometrics, useModal, useSettings }) {
+export function createBiometricSettings({ PageHeader, WalletClient, registerBiometrics, useModal, useSettings, useNavigate, useToast }) {
   return function PasskeySettingsScreen() {
+    const navigate = useNavigate();
+    const toast = useToast();
     const { alert } = useModal();
     const { refresh, isPasskeySupported, isBiometricEnabled } = useSettings();
     const [busy, setBusy] = createSignal(false);
@@ -121,6 +133,10 @@ export function createBiometricSettings({ PageHeader, WalletClient, registerBiom
         await refresh();
         setMode(null);
       } catch (failure) {
+        if (WebAuthnPrf.isCancellation(failure)) {
+          setMode(null);
+          return cancellationNotice(toast, navigate);
+        }
         console.error("Biometric registration failed", failure);
         alert({
           title: "Setup Failed",

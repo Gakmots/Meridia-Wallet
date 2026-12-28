@@ -43,15 +43,20 @@ export async function isAutoApproveSessionCurrent(approval, requireActive = true
     current.minutes === approval.minutes && current.perTxUsd === approval.perTxUsd && current.dailyUsd === approval.dailyUsd;
 }
 
-export async function getAutoApproveSettingsForTransactions(origin, sender, transactions, address) {
-  if (transactions.some(isDurableNonce)) return { mode: "manual" };
+export async function getAutoApproveSettingsForTransactions(origin, sender, transactions, address, validated) {
+  if (!validated.length || validated.length !== transactions.length || validated.some(isDurableNonce)) return { mode: "manual" };
   const context = await getAutoApproveContext(origin, sender, address);
   if (!context) return { mode: "manual" };
-  const [amount, verdict] = await Promise.all([
-    TransactionSpendingLimit.estimateOutflow(transactions, address),
+  const [estimate, verdict] = await Promise.all([
+    TransactionSpendingLimit.estimateOutflow(transactions, address, origin, validated),
     AutomaticApprovalRisk.verdict(origin, transactions, address),
   ]);
-  if (amount === null || verdict !== "clear" || !await isAutoApproveSessionCurrent(context, false)) {
+  if (estimate.reason) {
+    console.warn("Auto Approve requires manual review", estimate);
+    return { mode: "manual" };
+  }
+  const { amount } = estimate;
+  if (!Number.isFinite(amount) || verdict !== "clear" || !await isAutoApproveSessionCurrent(context, false)) {
     return { mode: "manual" };
   }
   const assessment = await AutoApproveSessions.assess({ ...context, amount });

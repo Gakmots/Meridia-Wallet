@@ -1,3 +1,7 @@
+export function validScanReportId(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+}
+
 const DEPOSIT_API_TIMEOUT = 35_000;
 
 function validateHoldings(reply) {
@@ -109,6 +113,13 @@ export function createWalletApi({ http, HttpError, isBlockhash }) {
         } : {},
         timeout: 2e4
       }).json();
+    }
+
+    static async reportFalsePositive(reportId) {
+      if (!validScanReportId(reportId)) throw new Error("Invalid scan report ID");
+      await http.post(`${this.#endpoint}/v2/scan/report`, {
+        json: { reportId, kind: "FALSE_POSITIVE" }, retry: 0, redirect: "error", credentials: "omit",
+      });
     }
 
     static async scan(request, options) {

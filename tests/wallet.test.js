@@ -446,6 +446,18 @@ test("protected accounts accept passphrases in the active signing flow and clear
   assert.deepEqual(v1Wire.subarray(0, v1Message.length), v1Message);
   assert.ok(verify(null, v1Message, expected.publicKey, v1Wire.subarray(v1Message.length)));
 
+  const unsignedV1 = Buffer.concat([v1Message, Buffer.alloc(64)]);
+  const reservedFlag = Buffer.from(unsignedV1);
+  reservedFlag[7] |= 0x80;
+  const wrongCount = Buffer.from(unsignedV1);
+  wrongCount[1] = 2;
+  for (const invalid of [unsignedV1.subarray(0, -1), Buffer.concat([unsignedV1, Buffer.of(0)]), reservedFlag, wrongCount]) {
+    await assert.rejects(
+      wallet.dispatch("signTransactions", { ...v1Request, transactions: [invalid.toString("base64")] }),
+      /Invalid Solana transaction/,
+    );
+  }
+
   const invalidV1 = Buffer.concat([v1Message, Buffer.alloc(64)]);
   invalidV1.writeUInt32LE(0, v1Message.length - v1Resources.length);
   await assert.rejects(
@@ -550,6 +562,10 @@ test("optional telemetry is off by default and follows the setting without disab
   const collected = () => requests.filter(({ url }) => url.pathname === "/v1/collect");
   const add = seed => dispatch("import", { type: "standalone", privateKey: fixture(seed).seed, password: testPassword });
   assert.equal((await dispatch("getUserSettings")).jupiterTelemetry, false);
+  assert.equal((await dispatch("getUserSettings")).ledgerClearSignEnabled, true);
+  await assert.rejects(dispatch("updateUserSettings", { type: "setLedgerClearSign", value: "false" }), /Invalid Ledger/);
+  await dispatch("updateUserSettings", { type: "setLedgerClearSign", value: false });
+  assert.equal((await dispatch("getUserSettings")).ledgerClearSignEnabled, false);
   await add(41);
   await nextTick(20);
   assert.equal(collected().length, 0);
@@ -570,10 +586,11 @@ test("optional telemetry is off by default and follows the setting without disab
 test("Orb starts a reviewed session and keeps malicious or over-budget transactions manual", async t => {
   const account = fixture(69);
   let verdict = "NOT_MALICIOUS";
+  let simulationOverride;
   const wallet = await loadWallet({ routeReplies: {
-    "/v1/simulate": { status: "success", networkFee: { payer: "sponsored" }, balanceChanges: {
+    "/v1/simulate": () => simulationOverride ?? ({ status: "success", networkFee: { payer: "sponsored" }, balanceChanges: {
       [account.address]: [{ id: "fixture-mint", amount: -1, value: 40 }],
-    } },
+    } }),
     "/v2/scan": () => ({ result: verdict }),
   } });
   t.after(wallet.close);
@@ -599,6 +616,14 @@ test("Orb starts a reviewed session and keeps malicious or over-budget transacti
   await malicious;
   assert.equal((await dispatch("getAutoApproveConfig")).orbAutoApprove, true);
   verdict = "NOT_MALICIOUS";
+  for (const balanceChanges of [[], {}, { [account.address]: [{ amount: -1, value: 2 }] },
+    { [account.address]: [{ id: "gift", amount: -1, value: 0, isBurnedNft: true }] }]) {
+    simulationOverride = { status: "success", networkFee: { payer: "sponsored" }, balanceChanges };
+    const denied = assert.rejects(dispatch("signTransactions", request, sender), /reject/i);
+    await approve("#/approve/transaction", false);
+    await denied;
+  }
+  simulationOverride = undefined;
   const second = await dispatch("signTransactions", request, sender);
   assert.equal(second.signedTransactions.length, 1);
   assert.equal(wallet.approvals.length, 0);

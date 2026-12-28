@@ -8,7 +8,7 @@ import {
 } from "../hardware/ledger-wallet.js";
 import { LedgerAction } from "../hardware/wallet-devices.js";
 import { Encoding } from "../runtime/codecs.js";
-import { createComponent } from "../runtime/solid-reactivity.js";
+import { createComponent, createSignal } from "../runtime/solid-reactivity.js";
 import { useQuery } from "../vendor/query.js";
 import { useSearchParams } from "../vendor/router.js";
 import { ApprovalButtons, RiskAdvisory, RiskWarning } from "./approval-controls.js";
@@ -20,7 +20,7 @@ import { summarizeSimulation, summarizeTransactionChanges } from "./transaction-
 export function createSignatureScreens({
   WalletApi, WalletClient, Keystone, Ledger, Header, AccountBoundary, MessageReview, useRequestId,
   isAutoApproveHost, isExtensionUrl, hasExtraSigners, isOffchainMessageUnsupported,
-  transactionValidator, transactionTools, useMetrics, useModal, useSiteScan,
+  transactionValidator, transactionTools, useMetrics, useModal, useSiteScan, useSettings,
 }) {
   const hardware = createHardwareApprovals({
     ApprovalButtons, Keystone, Ledger, LedgerAction, WalletApi, WalletClient, hasExtraSigners,
@@ -62,14 +62,20 @@ export function createSignatureScreens({
     useRequestId, AccountBoundary, Header,
     loadPendingRequest: request => WalletClient.getPendingTransaction(request),
     initialView: "simulation",
+    createRequestState(request) {
+      if (request.type !== "ledger") return;
+      const { settings } = useSettings();
+      const [override, setOverride] = createSignal();
+      return { enabled: () => override() ?? (settings.ledgerClearSignEnabled !== false), change: setOverride };
+    },
     views: [
       ["simulation", TransactionReview],
       ["ledger", hardware.LedgerTransactionApproval],
       ["keystone", hardware.KeystoneTransactionApproval],
       ["trezor", hardware.TrezorTransactionApproval],
     ],
-    renderView: (Component, request, setView) => createComponent(Component, {
-      setView,
+    renderView: (Component, request, setView, ledgerSigning) => createComponent(Component, {
+      setView, ledgerSigning,
       get pendingTx() { return request(); },
     }),
   });

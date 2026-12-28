@@ -19,6 +19,11 @@ let accountSelectionRevision = 0;
 
 export async function updateUserSettings(request) {
   switch (request.type) {
+    case "setLedgerClearSign":
+      if (typeof request.value !== "boolean") throw new Error("Invalid Ledger preference.");
+      await WalletSettings.update({ ledgerClearSignEnabled: request.value });
+      return {};
+
     case "setJupiterTelemetry":
       if (typeof request.value !== "boolean") throw new Error("Invalid telemetry preference.");
       await WalletSettings.update({ jupiterTelemetry: request.value });

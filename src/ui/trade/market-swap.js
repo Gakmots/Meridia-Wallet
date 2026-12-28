@@ -79,7 +79,7 @@ export function createMarketSwapSubmit({
       if (reply.code !== 0) {
         phase = "failed";
         report(swapMetric({ ...details, outcome: "execute_failed", signature: reply.signature, errorCode: reply.code }));
-        showFailure();
+        showFailure(reply.signature);
         return;
       }
 
@@ -100,7 +100,7 @@ export function createMarketSwapSubmit({
         return;
       }
       report(swapMetric({ ...details, outcome: phase === "sign" ? "sign_failed" : "execute_failed" }));
-      if (error instanceof UncertainTransactionError && showUncertain) showUncertain(error.message);
+      if (error instanceof UncertainTransactionError && showUncertain) showUncertain(error.message, error.signature);
       else if (!handleError(error)) {
         console.error(error);
         showFailure();

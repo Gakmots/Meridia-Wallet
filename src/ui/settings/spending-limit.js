@@ -16,7 +16,7 @@ export function createSpendingLimit({
 }) {
   function parse(input, currentLimit) {
     if (input === null) return { value: currentLimit, invalid: false };
-    const text = input.trim().replace(/,/g, "");
+    const text = input.trim();
     if (!text) return { value: null, invalid: false };
     const value = round(Number(text), 2);
     const invalid = !Number.isFinite(value) || value <= 0 || value > maximumLimit;

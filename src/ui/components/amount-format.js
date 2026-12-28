@@ -1,3 +1,4 @@
+import { validDecimal } from "./decimal-input.js";
 import { displaySymbols } from "./amount-display.js";
 
 const units = [
@@ -39,7 +40,8 @@ function fromChainAmount(raw, decimals, multiplier) {
 }
 
 function toChainAmount(input, decimals, multiplier) {
-  const [integer, fraction] = input.split(/[.,]/);
+  if (!validDecimal(input)) throw new Error("Invalid decimal amount");
+  const [integer, fraction] = input.split(".");
   const digits = (integer ?? "") + (fraction ?? "").padEnd(decimals, "0").slice(0, decimals);
   const raw = removeInsignificantZeros(digits);
   return !multiplier || multiplier === 1

@@ -190,6 +190,14 @@ export function createSolanaTransactionValidator({
       validateAccountLayout(message);
 
       const signerAddresses = Object.freeze(message.staticAccounts.slice(0, message.header.numSignerAccounts));
+      if (version === 1) {
+        const signatureBytes = signerAddresses.length * SIGNATURE_LENGTH;
+        if (bytes.length !== transaction.messageBytes.length + signatureBytes ||
+            Object.keys(transaction.signatures).length !== signerAddresses.length ||
+            signerAddresses.some(address => !Object.hasOwn(transaction.signatures, address))) {
+          rejectTransaction("invalid-signature-layout");
+        }
+      }
       if (requiredSigner && !signerAddresses.includes(requiredSigner)) rejectTransaction("signer-not-required");
 
       const instructions = getInstructions(message);

@@ -4,10 +4,47 @@ const MAX_CACHED_POSITIVES = 500;
 const PROBE_WINDOW_MS = 60_000;
 const LAUNCHPAD_SUFFIXES = ["pump", "bonk", "moon", "meta", "BAGS", "swrm", "here"];
 
-export function matchesTokenSymbol(token, query) {
-  if (!token.stockData) return true;
-  const symbol = query.toUpperCase();
-  return [token.symbol, token.stockData.underlyingSymbol].some(value => value?.toUpperCase() === symbol);
+const normalize = value => typeof value === "string" ? value.trim().replace(/^\$/, "").toUpperCase() : "";
+const wrappedPairs = new Set(["SOL", "BTC", "ETH"]);
+
+function matchRank(token, query, preferStocks) {
+  const symbol = normalize(token.symbol);
+  const underlying = normalize(token.stockData?.underlyingSymbol);
+  if (preferStocks && token.stockData && (symbol === query || underlying === query)) return 3;
+  if (symbol === query) return 2;
+  if (underlying === query) return 1;
+  if ((wrappedPairs.has(query) && symbol === `W${query}`) ||
+      (wrappedPairs.has(symbol) && query === `W${symbol}`)) return 0;
+  return -1;
+}
+
+export function eligibleToken(token, verifiedOnly) {
+  return typeof token?.id === "string" && !!token.id.trim() && !token.audit?.isSus &&
+    (!verifiedOnly || token.isVerified === true);
+}
+
+export function selectToken(tokens, candidate, sortBy, verifiedOnly) {
+  const mint = candidate.mint ?? (candidate.kind === "address" ? candidate.query : null);
+  const query = normalize(candidate.query);
+  let best = null;
+  let bestRank = -1;
+  let bestCap = -1;
+  for (const token of tokens) {
+    if (!eligibleToken(token, verifiedOnly)) continue;
+    if (mint) {
+      if (token.id === mint) return token;
+      continue;
+    }
+    if (!query) continue;
+    const rank = matchRank(token, query, sortBy === "stocks");
+    const cap = Number.isFinite(token.mcap) ? token.mcap : 0;
+    if (rank >= 0 && (rank > bestRank || (rank === bestRank && cap > bestCap))) {
+      best = token;
+      bestRank = rank;
+      bestCap = cap;
+    }
+  }
+  return best;
 }
 
 export function createCandidateResolver(searchTokens) {
@@ -27,7 +64,7 @@ export function createCandidateResolver(searchTokens) {
 
     resolve(candidate, sortBy, requireVerified = false) {
       const verifiedOnly = this.#visibility === "verified" || requireVerified;
-      const key = `${candidate.query}|${sortBy ?? ""}|${verifiedOnly}`;
+      const key = `${candidate.kind}|${candidate.query}|${sortBy ?? ""}|${verifiedOnly}`;
       const cached = this.#positiveCache.get(key);
       if (cached) {
         this.#remember(key, cached);
@@ -76,9 +113,8 @@ export function createCandidateResolver(searchTokens) {
         ...(verifiedOnly && { filters: "verified" }),
         ...(sortBy && { sortBy }),
       });
-      const isAddress = candidate.kind === "address";
-      const token = isAddress ? tokens[0] : tokens.find(item => matchesTokenSymbol(item, candidate.query));
-      if (!token || (verifiedOnly && !token.isVerified) || (isAddress && token.audit?.isSus)) return null;
+      const token = selectToken(tokens, candidate, sortBy, verifiedOnly);
+      if (!token) return null;
       return {
         id: token.id,
         symbol: token.symbol,

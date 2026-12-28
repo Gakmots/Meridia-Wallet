@@ -895,6 +895,61 @@ test("connection approval displays site capabilities and sends the decision for 
   assert.deepEqual(JSON.parse(JSON.stringify(approval.data)), { id: screen.id, isApproved: true });
 });
 
+for (const [page, scan] of [
+  ["connect", { result: "MALICIOUS" }],
+  ["transaction", { verdict: "WARNING" }],
+  ["transaction", { verdict: "MALICIOUS" }],
+]) {
+  test(`${page} ${scan.result ?? scan.verdict} feedback never approves or dismisses a warning`, async t => {
+    const screen = await loadApproval(t, page, {
+      getPendingTransaction: { id: "approval-fixture", type: "mnemonic", signerAddress: "11111111111111111111111111111111", transactions: ["AQID"] },
+    }, {
+      "/v2/scan": { ...scan, reportId: "scan-123", warnings: ["Check this site"] },
+      "/v2/scan/report": {},
+    });
+    const feedback = await waitFor(() => screen.button("Report it"));
+    const submitted = () => screen.httpRequests.filter(item => item.path === "/v2/scan/report");
+    assert.equal(submitted().length, 0);
+    feedback.click();
+    feedback.click();
+    await waitFor(() => screen.document.body.textContent.includes("Report sent"));
+    assert.deepEqual(submitted().map(item => item.body), [{ reportId: "scan-123", kind: "FALSE_POSITIVE" }]);
+    assert.ok(screen.document.querySelector("wa-callout"));
+    assert.ok(!screen.requests.some(item => item.type === "approve"));
+  });
+}
+
+test("Ledger approval ignores site preferences and keeps overrides local to one request", async t => {
+  const screen = await loadApproval(t, "transaction", {
+    getPendingTransaction: {
+      id: "approval-fixture", type: "ledger", signerAddress: "11111111111111111111111111111111",
+      transactions: ["AQID"], ledgerClearSignEnabled: false,
+    },
+  }, { "/v2/scan": { verdict: "WARNING" } });
+  const control = await waitFor(() => screen.document.querySelector('wa-switch[aria-label="Ledger Clear Signing"]'));
+  assert.equal(control.checked, true);
+  assert.equal(screen.button("Report it"), undefined);
+  control.checked = false;
+  control.dispatchEvent(new screen.document.defaultView.Event("change"));
+  assert.equal(control.checked, true);
+  (await waitFor(() => screen.button("Turn off"))).click();
+  await waitFor(() => control.checked === false);
+  assert.ok(!screen.requests.some(item => ["approve", "updateUserSettings"].includes(item.type)));
+});
+
+test("malformed simulation results leave a working manual review screen", async t => {
+  const screen = await loadApproval(t, "transaction", {
+    getPendingTransaction: { id: "approval-fixture", type: "mnemonic", signerAddress: "signer", transactions: ["AQID"] },
+  }, {
+    "/v2/scan": { result: "NOT_MALICIOUS" },
+    "/v1/simulate": { status: "success", balanceChanges: { signer: [null] }, transactionBalanceChanges: {} },
+  });
+  await waitFor(() => screen.document.body.textContent.includes("Unable to estimate balance changes"));
+  screen.button("Cancel").click();
+  const answer = await waitFor(() => screen.requests.find(item => item.type === "approve"));
+  assert.equal(answer.data.isApproved, false);
+});
+
 test("transaction approval renders simulation results and can reject the pending request", async t => {
   const signer = "11111111111111111111111111111111";
   const screen = await loadApproval(t, "transaction", {
@@ -903,7 +958,7 @@ test("transaction approval renders simulation results and can reject the pending
     "/v2/scan": { result: "UNKNOWN" },
     "/v1/simulate": {
       status: "success", networkFee: { payer: "sponsored" },
-      balanceChanges: { [signer]: [{ symbol: "FCT", amount: -1, value: 2 }] },
+      balanceChanges: { [signer]: [{ id: "fixture-mint", symbol: "FCT", amount: -1, value: 2 }] },
     },
   });
   const root = screen.document.getElementById("root");
@@ -1098,6 +1153,18 @@ test("rename validates labels and preserves whole graphemes while editing", asyn
   const update = await waitFor(() => requests.find(request => request.data?.type === "setAccountLabel"));
   assert.deepEqual({ ...update.data }, { type: "setAccountLabel", address, label: "Savings", sourceViewMode: "window" });
   await waitFor(() => !button("Rename Wallet"));
+});
+
+test("retired Sui links cannot reveal or copy a stale deposit address", async t => {
+  const { main, button } = await openWalletPage(t, "/receive?chain=sui", transport(settingsFixture), window => {
+    window.fetch = async () => Response.json({ icons: {}, depositChains: [
+      { key: "sui", label: "Sui", chainId: 999, depositAddress: "stale-deposit" },
+    ] });
+  });
+  await waitFor(() => main.textContent.includes("no longer use Sui"));
+  assert.equal(button("Copy Address").disabled, true);
+  assert.ok(!main.textContent.includes("stale-deposit"));
+  assert.ok(!button("Confirm Sui"));
 });
 
 test("receiving on another network requires confirmation before querying tokens or copying", async t => {
@@ -1559,7 +1626,10 @@ test("What's New shows the new logo and retains earlier release notes", async t 
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Web Awesome/);
+  assert.match(latestChanges, /Ledger Clear Signing/);
+  assert.match(latestChanges, /decimal comma/);
+  const webAwesome = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.26.2");
+  assert.match(webAwesome.parentElement.nextElementSibling.textContent, /Web Awesome/);
   const logo = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.1");
   assert.match(logo.parentElement.nextElementSibling.textContent, /Updated the Meridia Wallet logo/);
   const securityRelease = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.0");

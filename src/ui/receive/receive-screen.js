@@ -6,11 +6,18 @@ import { createNetworkSelector } from "./network-selector.js";
 
 const solana = { key: "solana", label: "Solana" };
 
+const retiredSui = { key: "sui", label: "Sui", retired: true };
+const isSui = value => typeof value === "string" && /^sui(?:[ _-]mainnet)?$/i.test(value.trim());
+const retiredChain = chain => isSui(chain.key) || isSui(chain.label) || isSui(chain.chainId);
+
 function resolveNetwork(key, chains, walletAddress) {
   if (key === solana.key) {
     return { isNative: true, label: solana.label, address: walletAddress, unavailableChainName: null };
   }
   const chain = chains?.find(network => network.key === key || String(network.chainId) === key);
+  if (isSui(key) || (chain && retiredChain(chain))) {
+    return { isNative: false, chain: retiredSui, label: retiredSui.label, retired: true };
+  }
   return {
     isNative: false, chain, label: chain?.label ?? "Network",
     address: walletAddress ? chain?.depositAddress : undefined,
@@ -54,7 +61,7 @@ export function createReceiveScreen({
     const { selectedAccount } = useWallet();
     const [search, setSearch] = useSearchParams();
     const requestedKey = () => typeof search.chain === "string" && search.chain ? search.chain : solana.key;
-    const chains = useDepositAddresses(() => requestedKey() !== solana.key);
+    const chains = useDepositAddresses(() => requestedKey() !== solana.key && !isSui(requestedKey()));
     const { query: icons } = useDepositIcons();
     const activeNetwork = createMemo(() => resolveNetwork(requestedKey(), chains.data?.depositChains, selectedAccount()?.address));
     const networkKey = () => activeNetwork().chain?.key ?? requestedKey();
@@ -86,7 +93,9 @@ export function createReceiveScreen({
     }
 
     const header = PageHeader({ title: "Receive Assets" });
-    const availableNetworks = createMemo(() => [solana, ...(chains.data?.depositChains ?? [])]);
+    const availableNetworks = createMemo(() => [
+      solana, ...(chains.data?.depositChains ?? []).filter(chain => !retiredChain(chain) && chain.key !== solana.key), retiredSui,
+    ]);
     const selector = NetworkSelector({
       get selectedKey() { return networkKey(); },
       get isNative() { return activeNetwork().isNative; },
@@ -119,6 +128,9 @@ export function createReceiveScreen({
 
     function addressContents() {
       const { address, isNative, unavailableChainName } = activeNetwork();
+      if (activeNetwork().retired) {
+        return html`<wa-callout variant="warning">You can no longer use Sui with Universal Deposit. Please choose another network.</wa-callout>`;
+      }
       if (!isNative && chains.isLoading) return loadingAddress();
       if (!isNative && !address && chains.isError) {
         return html`<div class="rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">Failed to fetch deposit address. Please try again.</div>`;

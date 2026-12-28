@@ -3,7 +3,7 @@ import { Encoding } from "../runtime/codecs.js";
 import { TrezorOcmsUnsupportedError } from "../../shared/trezor-error.js";
 import { transactionTools, transactionValidator, WalletApi } from "../runtime/wallet-data.js";
 import { KeystoneWallet, LedgerWallet } from "../runtime/wallet-devices.js";
-import { BrandMark, isExtensionUrl, useMetrics, useModal, useScreening, useWallet, WalletClient } from "../runtime/wallet-environment.js";
+import { BrandMark, isExtensionUrl, useMetrics, useModal, useScreening, useSettings, useWallet, WalletClient } from "../runtime/wallet-environment.js";
 import { isAutoApproveHost } from "../runtime/wallet-view-client.js";
 import { mergeClasses } from "../vendor/classes.js";
 import { useSearchParams } from "../vendor/router.js";
@@ -34,7 +34,7 @@ const { ApproveMessageScreen, ApproveTransactionScreen } = createSignatureScreen
   WalletApi, WalletClient, Keystone: KeystoneWallet, Ledger: LedgerWallet,
   Header: ApprovalHeader, AccountBoundary: ApprovalAccountBoundary, MessageReview, useRequestId: useApprovalRequestId,
   isAutoApproveHost, isExtensionUrl, hasExtraSigners, isOffchainMessageUnsupported: error => TrezorOcmsUnsupportedError.is(error),
-  transactionValidator, transactionTools, useMetrics, useModal, useSiteScan,
+  transactionValidator, transactionTools, useMetrics, useModal, useSiteScan, useSettings,
 });
 
 export { ApproveConnectionScreen, ApproveMessageScreen, ApproveTransactionScreen, BlockedAddressScreen, SiteIcon };

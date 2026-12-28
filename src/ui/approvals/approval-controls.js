@@ -52,7 +52,7 @@ export function RiskWarning(props) {
     ${props.warnings?.length
       ? warningList(props.warnings)
       : html`<p>Do not ${props.action ?? "proceed"} unless you know what you are doing.</p>`}
-    <p>If you think this is a mistake, please <a class="underline" href="https://support.jup.ag" target="_blank">reach out to our support team</a>.</p>
+    <p>If you think this is a mistake, please <a class="underline" href="https://support.jup.ag" target="_blank" rel="noopener noreferrer">reach out to our support team</a>.</p>
   `);
 }
 

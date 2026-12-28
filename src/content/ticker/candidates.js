@@ -25,7 +25,7 @@ export function findCandidates(text, limit) {
   return [...found.values()];
 }
 
-export function selectBadges(results, pinToMint = false) {
+export function selectBadges(results, useResolvedLabel = false) {
   const preferred = new Map();
   for (const entry of results) {
     const { checked, token } = entry.resolution;
@@ -40,8 +40,8 @@ export function selectBadges(results, pinToMint = false) {
     if (!token || preferred.get(token.id) !== entry) return [];
     return [{
       ...candidate,
-      label: candidate.kind === "address" || pinToMint ? token.symbol : candidate.query,
-      ...(pinToMint && { mint: token.id }),
+      label: candidate.kind === "address" || useResolvedLabel ? token.symbol : candidate.query,
+      mint: token.id,
     }];
   });
 }
