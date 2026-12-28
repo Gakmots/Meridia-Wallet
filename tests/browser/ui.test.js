@@ -289,3 +289,91 @@ test("cancelled biometric verification keeps the setting off and offers a workin
   await action.click();
   await page.getByText("Manage Settings", { exact: true }).waitFor();
 });
+
+test("language and theme overrides persist independently and can return to automatic mode", async t => {
+  const page = await open(t, "settings", 320, { locale: "zh-Hant-TW", colorScheme: "light" });
+  const theme = page.locator('select[name="theme"]');
+  const language = page.locator('select[name="language"]');
+  const root = page.locator("html");
+  const background = () => page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
+  assert.equal(await language.inputValue(), "auto");
+  assert.equal(await root.getAttribute("lang"), "zh-CN");
+  assert.equal(await theme.inputValue(), "system");
+  assert.equal(await background(), "rgb(242, 246, 250)");
+  await theme.selectOption("dark");
+  await page.locator("html.wa-dark").waitFor();
+  assert.equal(await background(), "rgb(11, 26, 43)");
+  await language.selectOption("es");
+  await page.locator('html[lang="es"] select[name="language"]').waitFor();
+  assert.equal(await language.inputValue(), "es");
+  assert.equal(await theme.inputValue(), "dark");
+  assert.equal(await theme.getAttribute("aria-label"), "Apariencia");
+  await theme.selectOption("light");
+  await page.locator("html.wa-light").waitFor();
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.equal(await background(), "rgb(242, 246, 250)");
+  await theme.selectOption("system");
+  await page.locator("html.wa-dark").waitFor();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator("html.wa-light").waitFor();
+  await language.selectOption("auto");
+  await page.locator('html[lang="zh-CN"] select[name="language"]').waitFor();
+  assert.equal(await theme.getAttribute("aria-label"), "外观");
+  assert.equal(await language.inputValue(), "auto");
+});
+
+test("Spanish portfolio tabs fit the side panel, navigate by stable keys and fill exact swap amounts", async t => {
+  const page = await open(t, "home", 320, { locale: "es-MX", colorScheme: "light" });
+  const activity = page.getByText("Actividad", { exact: true });
+  await activity.waitFor();
+  const rows = await page.locator(".portfolio-tabs wa-button").evaluateAll(buttons => buttons.map(btn => btn.offsetTop));
+  assert.equal(rows.length, 4);
+  assert.equal(new Set(rows).size, 1);
+  await activity.click();
+  await page.getByText("Aquí aparecerá tu actividad").waitFor();
+  assert.match(page.url(), /tab=Activity/);
+  await page.getByText("Tokens", { exact: true }).first().click();
+  await page.getByText("Explore", { exact: true }).waitFor();
+  await page.getByText("Cambiar", { exact: true }).first().click();
+  await page.getByText("Mercado", { exact: true }).waitFor();
+  assert.match(page.url(), /#\/swap/);
+  const field = page.locator("input[inputmode=decimal]:visible").first();
+  await page.getByText("Mitad", { exact: true }).click();
+  assert.equal(await field.inputValue(), "2.5");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.locator("html.wa-dark").waitFor();
+  assert.equal(await field.inputValue(), "2.5");
+  await page.getByText("Máx.", { exact: true }).click();
+  assert.equal(await field.inputValue(), "5");
+});
+
+test("Chinese send and unsupported browser languages both open the original routes", async t => {
+  const page = await open(t, "home", 400, { locale: "zh-CN" });
+  await page.getByText("发送", { exact: true }).first().click();
+  await page.getByText("发送资产", { exact: true }).waitFor();
+  assert.match(page.url(), /#\/send/);
+  const fallback = await open(t, "settings", 400, { locale: "ja-JP" });
+  await fallback.getByText("Appearance", { exact: true }).waitFor();
+  assert.equal(await fallback.locator("html").getAttribute("lang"), "en");
+});
+
+test("Chinese search preserves upstream categories and accepts only protocol risk levels", async t => {
+  const page = await open(t, "home", 400, { locale: "zh-CN" });
+  await page.getByText("代币", { exact: true }).first().waitFor();
+  const actual = await page.evaluate(async () => {
+    const { createSearchApi } = await import("/src/ui/search/search-api.js");
+    const { groupSearchResults } = await import("/src/ui/search/search-results.js");
+    const categories = ["Earn", "Lend", "Multiply", "Borrow"];
+    const grouped = groupSearchResults(categories.map(category => ({ type: "lend-token", category })));
+    let risk;
+    const api = createSearchApi({ get: () => ({ json: async () => ({ risk }) }) });
+    const accepted = [];
+    for (risk of ["Severe", "High", "Medium", "Low", "高", "unknown"]) {
+      try { accepted.push((await api.getChainalysisRisk("fixture")).risk); }
+      catch (error) { if (error.message !== "Invalid chainalysis response") throw error; }
+    }
+    return { accepted, groups: categories.map(name => grouped[name.toLowerCase()][0]?.category) };
+  });
+  assert.deepEqual(actual.accepted, ["Severe", "High", "Medium", "Low"]);
+  assert.deepEqual(actual.groups, ["Earn", "Lend", "Multiply", "Borrow"]);
+});

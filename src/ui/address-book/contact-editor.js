@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -29,10 +30,10 @@ export function createContactEditor({
     const validation = createMemo(() => recipientError({
       recipient: inputAddress(), address: address(), isDomainLoading: domain.isLoading,
       isDomainError: domain.isError, isToken: false, isTouched: touched(),
-    }) ?? (token() ? "This is a token address, saving it is blocked." : undefined));
+    }) ?? (token() ? t("This is a token address, saving it is blocked.") : undefined));
     const editing = () => search.type === "edit";
     const newContact = () => search.type === "new";
-    const title = () => newContact() ? "Save Address" : "Edit Address";
+    const title = () => newContact() ? t("Save Address") : t("Edit Address");
     const resolved = createMemo(() => validAddress() && domain.data ? createComponent(ResolvedAddress, {
       get address() { return domain.data; },
       class: "mt-6.75",
@@ -41,7 +42,7 @@ export function createContactEditor({
     const header = PageHeader({ get title() { return title(); } });
     const label = LabelField({
       class: "transition-100 w-full rounded-xl bg-zinc-900 p-3 ring-1 ring-zinc-800 outline-none",
-      placeholder: "Enter a label for this address",
+      placeholder: t("Enter a label for this address"),
       id: labelField, name: labelField, type: "text", minLength: 1, required: true,
       maxGraphemes: maxAddressLabelGraphemes,
       setInput: setName,
@@ -50,7 +51,7 @@ export function createContactEditor({
     });
     const buttons = ApprovalButtons({
       onCancelClick: back, onApproveClick: () => {},
-      get approveTitle() { return newContact() ? "Save" : "Update"; },
+      get approveTitle() { return newContact() ? t("Save") : t("Update"); },
       get isApproveDisabled() { return !validAddress() || !!addressLabelError(name()); },
       get isApproveLoading() { return domain.isLoading || saving(); },
     });
@@ -77,11 +78,11 @@ export function createContactEditor({
       return html`<div class="space-y-4 p-4">${header}</div>
         <form class="flex flex-1 flex-col space-y-3 px-4 pb-4" @submit=${save}>
           <div class="flex flex-col">
-            <label class="text-zinc-400" for="address-input">Address</label>
+            <label class="text-zinc-400" for="address-input">${t("Address")}</label>
             <div class="relative">
               <textarea id="address-input" name="address-input" rows="2" required
                 class="block w-full outline-none rounded-xl p-3 bg-zinc-900 transition-100 resize-none ${ring} ${state}"
-                placeholder="Enter a valid Solana address or domain (.sns, .skr)"
+                placeholder=${t("Enter a valid Solana address or domain (.sns, .skr)")}
                 .value=${inputAddress()} ?disabled=${editing()}
                 @blur=${() => setTouched(true)}
                 @input=${event => setSearch({ address: event.currentTarget.value }, { replace: true })}></textarea>
@@ -89,17 +90,17 @@ export function createContactEditor({
             </div>
           </div>
           ${editing() ? html`
-            <div class="flex flex-col"><label class="text-zinc-400">Current Label</label>
-              <div class="w-full outline-none rounded-xl p-3 bg-zinc-900 text-zinc-400 cursor-not-allowed">${search.label ?? "Unknown"}</div>
+            <div class="flex flex-col"><label class="text-zinc-400">${t("Current Label")}</label>
+              <div class="w-full outline-none rounded-xl p-3 bg-zinc-900 text-zinc-400 cursor-not-allowed">${search.label ?? t("Unknown")}</div>
             </div>` : nothing}
           <div class="flex flex-col">
-            <label class="text-zinc-400" for=${labelField}>${editing() ? "New Label" : "Label"}</label>
+            <label class="text-zinc-400" for=${labelField}>${editing() ? t("New Label") : t("Label")}</label>
             ${label}${resolveView(resolved())}
           </div>
           <div class="flex-1"></div>
           ${validAddress() && !isOnCurve(address()) ? html`
             <div class="rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800">
-              Recipient address is not a standard user wallet, please double check the address before saving.
+              ${t("Recipient address is not a standard user wallet, please double check the address before saving.")}
             </div>` : nothing}
           ${buttons}
         </form>`;

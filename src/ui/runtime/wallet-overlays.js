@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing, render } from "../vendor/lit-html.js";
 import { walletDialog } from "../components/dialog.js";
 import { renderView, resolveView } from "./render-view.js";
@@ -81,7 +82,7 @@ export function createWalletModal() {
       clearDelay();
       let actions = options.actions;
       if (!actions && "onConfirm" in options) {
-        const confirm = createAction(options.confirmText || "Confirm", () => {
+        const confirm = createAction(options.confirmText || t("Confirm"), () => {
           if (confirm.disabled) return;
           options.onConfirm();
           close();
@@ -90,7 +91,7 @@ export function createWalletModal() {
           confirm.disabled = true;
           enableConfirmation = setTimeout(() => { confirm.disabled = false; }, options.confirmDelayMs);
         }
-        const cancel = createAction(options.cancelText || "Cancel", () => {
+        const cancel = createAction(options.cancelText || t("Cancel"), () => {
           options.onCancel?.();
           close();
         });

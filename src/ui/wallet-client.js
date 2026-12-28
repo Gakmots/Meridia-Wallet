@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.js";
 import { extensionMessenger } from "./runtime/extension-transport.js";
 import { SigningPromptCancelled } from "./signing-passphrase-sheet.js";
 import { WalletRoute } from "./wallet-routes.js";
@@ -141,7 +142,7 @@ export function createWalletClient({
           ? request : { ...request, signingPassphrase: passphrase }));
       } catch (error) {
         if (!(error instanceof SigningPromptCancelled)) {
-          alert({ title: "Could not approve signing", content: "Review the request and try again." });
+          alert({ title: t("Could not approve signing"), content: t("Review the request and try again.") });
         }
       }
     }

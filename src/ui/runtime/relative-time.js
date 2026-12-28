@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { createEffect, onCleanup } from "./solid-reactivity.js";
 
 const SECOND = 1000;
@@ -8,12 +9,12 @@ const DAY = 24 * HOUR;
 function shortDuration(milliseconds) {
   const duration = Math.abs(milliseconds);
   const days = Math.round(duration / DAY);
-  if (days > 120) return `${Math.round(days / 30)}mo`;
-  if (days > 0) return `${days}d`;
+  if (days > 120) return t`${Math.round(days / 30)}mo`;
+  if (days > 0) return t`${days}d`;
   const hours = Math.round(duration / HOUR);
-  if (hours) return `${hours}h`;
+  if (hours) return t`${hours}h`;
   const minutes = Math.round(duration / MINUTE);
-  return minutes ? `${minutes}m` : `${Math.round(duration / SECOND)}s`;
+  return minutes ? t`${minutes}m` : t`${Math.round(duration / SECOND)}s`;
 }
 
 export function RelativeTime(props) {
@@ -26,7 +27,8 @@ export function RelativeTime(props) {
     let timer;
     function tick() {
       const age = Date.now() - date.getTime();
-      element.textContent = shortDuration(age) + (withoutSuffix ? " " : " ago");
+      const duration = shortDuration(age);
+      element.textContent = withoutSuffix ? duration + " " : t`${duration} ago`;
       timer = setTimeout(tick, age > 2 * MINUTE ? 20 * SECOND : SECOND);
     }
     tick();

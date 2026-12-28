@@ -10,7 +10,7 @@ import {
 } from "./account-and-request-state.js";
 import { AutoApproveSessions, TransactionRequest } from "./settings-and-request-policy.js";
 import { getAutoApproveSettingsForTransactions, isAutoApproveSessionCurrent } from "./automatic-approval.js";
-import { sendNotification } from "./notifications.js";
+import { notifyTransactionSigned } from "./notifications.js";
 import { passphrases } from "./operation-state.js";
 import { signWithSoftwareSigner, signingPassphraseApproval } from "./signing-policy.js";
 import {
@@ -156,7 +156,7 @@ export async function signTransactions(request, sender) {
   }
   await recordSignatures(signedTransactions, viewMode);
   if (automatic && decision.shouldNotify) {
-    sendNotification({ title: "Transaction Signed", description: "Transaction signed successfully on " + request.origin + "." });
+    notifyTransactionSigned(request.origin);
   }
   return { signedTransactions };
 }

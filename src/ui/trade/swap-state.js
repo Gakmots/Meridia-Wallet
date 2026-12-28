@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { decimalFromQuery } from "../components/decimal-input.js";
 import { transactionAction } from "./transaction-action.js";
 import { HTTPError } from "../../shared/http.js";
@@ -9,7 +10,7 @@ import { createMarketSwapSubmit } from "./market-swap.js";
 
 export const swapViews = { FORM: "form", SELL_ASSET: "sell_asset", BUY_ASSET: "buy_asset" };
 export const swapModes = { MARKET: "market", LIMIT: "limit", DCA: "recurring" };
-export const swapModeLabels = { [swapModes.MARKET]: "Market", [swapModes.LIMIT]: "Limit", [swapModes.DCA]: "DCA" };
+export const swapModeLabels = { [swapModes.MARKET]: t("Market"), [swapModes.LIMIT]: t("Limit"), [swapModes.DCA]: "DCA" };
 
 function node(className) {
   const element = document.createElement("div");
@@ -122,7 +123,7 @@ export function createSwapState({
         if (request.signal.aborted) return;
         console.error("Swap order request failed", error);
         result = { error: error instanceof HTTPError && error.response.status === 429
-          ? "Too many swap requests. Please try again shortly." : "Swap is temporarily unavailable. Please try again." };
+          ? t("Too many swap requests. Please try again shortly.") : t("Swap is temporarily unavailable. Please try again.") };
       }
       if (!request.signal.aborted && value === amount() && sell.id === sellAsset()?.id && buy.id === buyAsset()?.id) {
         batch(() => { setLoading(false); setQuote(result); });
@@ -184,12 +185,12 @@ export function createSwapState({
       getSellAsset: sellAsset, getBuyAsset: buyAsset, getAmount: amount, getSource: source, getHeaders: widgetHeader,
       confirmPriceImpact: message => new Promise(resolve => {
         const title = renderView(node("flex items-center gap-2 text-red-400"), () =>
-          html`<span class="i-tabler:alert-triangle-filled size-6 flex-none"></span><span>Severe Price Impact</span>`);
+          html`<span class="i-tabler:alert-triangle-filled size-6 flex-none"></span><span>${t("Severe Price Impact")}</span>`);
         const content = document.createElement("span");
         content.className = "text-red-400";
         content.textContent = message;
         dismissWarning = modal.confirm({
-          title, content, confirmText: "Swap anyway", confirmStyle: "danger", confirmDelayMs: 1_000,
+          title, content, confirmText: t("Swap anyway"), confirmStyle: "danger", confirmDelayMs: 1_000,
           onConfirm: () => resolve(true), onClose: () => resolve(false),
         });
       }),
@@ -200,12 +201,12 @@ export function createSwapState({
       sign, execute: api.postExecute, report: payload => sendEvent(events.submitted, payload),
       showFailure: signature => toast.show({
         tone: "error", icon: node("i-tabler:alert-circle size-5 flex-none text-red-400"),
-        message: "Swap failed. Please try again.", action: transactionAction(signature, openExplorer),
+        message: t("Swap failed. Please try again."), action: transactionAction(signature, openExplorer),
       }),
       showUncertain(message, signature) {
         const action = transactionAction(signature, openExplorer);
         modal.alert({
-          title: "Swap Status Unknown",
+          title: t("Swap Status Unknown"),
           content: action ? html`<p class="break-words">${message}</p>
             <wa-button appearance="plain" @click=${action.run}>${action.label}</wa-button>` : message,
         });

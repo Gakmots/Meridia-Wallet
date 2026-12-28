@@ -1,3 +1,4 @@
+import { bindChartTheme } from "./chart-theme.js";
 import { html } from "../vendor/lit-html.js";
 import { BaselineSeries, LineStyle, LineType, createChart } from "../vendor/charting.js";
 import { createEffect, on, onCleanup } from "../runtime/solid-reactivity.js";
@@ -36,7 +37,7 @@ export function PnlCalendarChart(props) {
     </svg>`);
 
   const chart = createChart(host, {
-    layout: { background: { color: "#18181b" }, attributionLogo: false },
+    layout: { attributionLogo: false },
     timeScale: { visible: false }, leftPriceScale: { visible: false }, rightPriceScale: { visible: false },
     grid: { horzLines: { visible: false }, vertLines: { visible: false } },
     crosshair: {
@@ -52,6 +53,7 @@ export function PnlCalendarChart(props) {
     lineWidth: 2, lineType: LineType.Curved, priceLineVisible: false, lastValueVisible: false,
     autoscaleInfoProvider: priceScaleWithZero,
   });
+  bindChartTheme(chart, "#18181b");
   series.createPriceLine({ price: 0, color: "#3f3f46", lineWidth: 1, lineStyle: LineStyle.SparseDotted, axisLabelVisible: false });
 
   function fitRange() {

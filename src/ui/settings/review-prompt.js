@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { walletEvents } from "../../shared/wallet-metrics.js";
 import { isFirefox } from "../../shared/browser-environment.js";
 import { jupiterLinks } from "../runtime/jupiter-links.js";
@@ -40,11 +41,11 @@ export function createReviewPrompt({ storage, useMetrics, useModal }) {
 
         let responded = false;
         modal.confirm({
-          title: "Enjoying Meridia Wallet?",
-          content: "A quick review helps more people discover us. It only takes about 10 seconds.",
-          cancelText: "Maybe later",
+          title: t("Enjoying Meridia Wallet?"),
+          content: t("A quick review helps more people discover us. It only takes about 10 seconds."),
+          cancelText: t("Maybe later"),
           cancelStyle: "text",
-          confirmText: "Leave a review",
+          confirmText: t("Leave a review"),
           onCancel() {
             responded = true;
             sendEvent(walletEvents.RATE_PROMPT_MAYBE_LATER_CLICKED);

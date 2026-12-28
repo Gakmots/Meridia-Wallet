@@ -1,13 +1,14 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import { releaseNotes } from "./release-notes.js";
 import { renderSettingsPage } from "./settings-layout.js";
 
 const categories = [
-  { key: "added", title: "New Features", icon: "i-tabler:sparkles", color: "text-green-400" },
-  { key: "changed", title: "Changes", icon: "i-tabler:refresh", color: "text-zinc-300" },
-  { key: "removed", title: "Removed", icon: "i-tabler:trash", color: "text-red-400" },
-  { key: "fixed", title: "Bug Fixes", icon: "i-tabler:hammer", color: "text-yellow-400" },
+  { key: "added", title: t("New Features"), icon: "i-tabler:sparkles", color: "text-green-400" },
+  { key: "changed", title: t("Changes"), icon: "i-tabler:refresh", color: "text-zinc-300" },
+  { key: "removed", title: t("Removed"), icon: "i-tabler:trash", color: "text-red-400" },
+  { key: "fixed", title: t("Bug Fixes"), icon: "i-tabler:hammer", color: "text-yellow-400" },
 ];
 
 function categoryContent({ title, icon, color }, changes) {
@@ -37,7 +38,7 @@ export function ReleaseChanges({ entry }) {
 
 export function createChangelogScreen(PageHeader) {
   return function ChangelogScreen() {
-    return renderSettingsPage(PageHeader, "What's New", header => html`
+    return renderSettingsPage(PageHeader, t("What's New"), header => html`
       ${header}
       ${releaseNotes.map(entry => html`
         <div class="space-y-1">

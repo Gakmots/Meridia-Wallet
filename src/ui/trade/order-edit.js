@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -8,14 +9,14 @@ import { tradeErrorMessage } from "./trade-errors.js";
 export function orderEditFields(order) {
   const entry = {
     price: "triggerPriceUsd", slippage: "slippageBps",
-    label: order.orderType === "single" ? "Trigger price" : "Entry trigger",
-    slippageLabel: order.orderType === "single" ? "Slippage" : "Entry slippage",
+    label: order.orderType === "single" ? t("Trigger price") : t("Entry trigger"),
+    slippageLabel: order.orderType === "single" ? t("Slippage") : t("Entry slippage"),
   };
   const bracket = [
-    { price: "tpPriceUsd", slippage: "tpSlippageBps", label: "Take profit", slippageLabel: "TP slippage" },
-    { price: "slPriceUsd", slippage: "slSlippageBps", label: "Stop loss", slippageLabel: "SL slippage" },
+    { price: "tpPriceUsd", slippage: "tpSlippageBps", label: t("Take profit"), slippageLabel: t("TP slippage") },
+    { price: "slPriceUsd", slippage: "slSlippageBps", label: t("Stop loss"), slippageLabel: t("SL slippage") },
   ];
-  if (isTrailingOrder(order)) return [{ ...entry, price: "trailingBps", label: "Trailing stop", trailing: true }];
+  if (isTrailingOrder(order)) return [{ ...entry, price: "trailingBps", label: t("Trailing stop"), trailing: true }];
   if (order.orderType === "single") return [entry];
   return order.orderType === "oco" ? bracket : [entry, ...bracket];
 }
@@ -72,10 +73,10 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
       try {
         await callWithAuthRetry(token => updateOrder(order.id, body, token));
         await query.refetch();
-        notice(true, "Order updated");
+        notice(true, t("Order updated"));
         props.onExitEdit();
       } catch (error) {
-        notice(false, ["Failed to update order: ", await tradeErrorMessage(error)]);
+        notice(false, [t("Failed to update order: "), await tradeErrorMessage(error)]);
       } finally {
         setSaving(false);
       }
@@ -96,10 +97,10 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
         });
         return renderView(fieldNode, () => html`
           <div class="flex items-center justify-between text-xs"><span class="text-zinc-500">${field.label}</span>
-            <span class="text-zinc-500">Current: ${field.trailing ? `${formatPriceInput(order.trailingBps / 100)}%` : `$${formatPriceInput(order[field.price])}`}</span></div>
+            <span class="text-zinc-500">${t("Current:")} ${field.trailing ? `${formatPriceInput(order.trailingBps / 100)}%` : `$${formatPriceInput(order[field.price])}`}</span></div>
           ${field.trailing ? html`<div class="flex items-center rounded bg-zinc-800 px-3 py-2"><span class="text-sm text-zinc-500">%</span>${resolveView(input)}</div>` : resolveView(input)}
           ${field.trailing && draft()[field.price].trim() && parseTrailingPct(draft()[field.price]) === null
-            ? html`<div class="text-xs text-yellow-400">Must be between ${minimumTrailingPct}% and ${maximumTrailingPct}%.</div>` : nothing}
+            ? html`<div class="text-xs text-yellow-400">${t("Must be between")} ${minimumTrailingPct}${t("% and")} ${maximumTrailingPct}%.</div>` : nothing}
           <div class="flex items-center justify-between gap-2"><span class="text-xs text-zinc-500">${field.slippageLabel}</span>
             <div class="flex gap-1">${[50, 100, 500, 2_000].map(bps => html`<button type="button"
               class="transition-100 cursor-pointer rounded px-2 py-0.5 text-xs font-semibold ${draft()[field.slippage] === bps ? "bg-primary-200 text-zinc-950" : "bg-zinc-800 text-zinc-400 hover:text-zinc-100"}"
@@ -113,9 +114,9 @@ export function createPriceOrderEditor({ NumberInput, useTriggerSession, usePric
     actions.className = "contents";
     renderView(actions, () => html`
       <div class="flex gap-2"><wa-button appearance="filled" class="flex-1"
-        ?disabled=${saving()} @click=${props.onExitEdit}>Cancel Edit</wa-button>
+        ?disabled=${saving()} @click=${props.onExitEdit}>${t("Cancel Edit")}</wa-button>
         <wa-button variant="brand" class="flex-1"
-          ?disabled=${saving() || !payload()} @click=${save}>${saving() ? "Saving…" : "Save Edit"}</wa-button></div>`);
+          ?disabled=${saving() || !payload()} @click=${save}>${saving() ? t("Saving…") : t("Save Edit")}</wa-button></div>`);
     return { fields: fieldsView, actions };
   };
 }

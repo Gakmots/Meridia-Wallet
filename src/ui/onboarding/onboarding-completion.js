@@ -1,36 +1,37 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
 import { renderView } from "../runtime/render-view.js";
 
 const features = [
   {
-    title: "DeFi Portfolio",
-    description: "Track every single token, NFT, DeFi yield and position you own across all protocols, directly on Meridia Wallet.",
+    title: t("DeFi Portfolio"),
+    description: t("Track every single token, NFT, DeFi yield and position you own across all protocols, directly on Meridia Wallet."),
     icon: "i-tabler:chart-bar"
   },
   {
-    title: "Spot PnL",
-    description: "View detailed performance metrics for all your spot trades, positions, and price movements in real-time.",
+    title: t("Spot PnL"),
+    description: t("View detailed performance metrics for all your spot trades, positions, and price movements in real-time."),
     icon: "i-tabler:trending-up"
   },
   {
     title: "Jupiter Sync",
-    description: "Sync all your wallets and keys with Jupiter Mobile securely and privately, simply by scanning a single QR code.",
+    description: t("Sync all your wallets and keys with Jupiter Mobile securely and privately, simply by scanning a single QR code."),
     icon: "i-tabler:device-mobile-bolt"
   },
   {
-    title: "Auto Approve",
-    description: "Choose whether to automatically approve eligible transactions on Jupiter, Meteora, and Orb.",
+    title: t("Auto Approve"),
+    description: t("Choose whether to automatically approve eligible transactions on Jupiter, Meteora, and Orb."),
     icon: "i-tabler:checkup-list"
   },
   {
-    title: "Ultra Swaps",
-    description: "Enjoy lightning fast swap execution with ultra low slippage and best-in-class MEV protection.",
+    title: t("Ultra Swaps"),
+    description: t("Enjoy lightning fast swap execution with ultra low slippage and best-in-class MEV protection."),
     icon: "i-tabler:arrows-left-right"
   },
   {
-    title: "10x Lower Fees",
-    description: "Enjoy all of the features mentioned, at up to 10x lower swap fees than any other wallet.",
+    title: t("10x Lower Fees"),
+    description: t("Enjoy all of the features mentioned, at up to 10x lower swap fees than any other wallet."),
     icon: "i-tabler:cash-banknote-plus"
   },
 ];
@@ -82,11 +83,11 @@ export function renderOnboardingCompletion({ BrandMark, getActionSettings }) {
   renderView(section, () => html`
     ${logo}
     <h1 id="meridia-onboard-complete-title" class="mt-6 mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-center text-3xl font-semibold">Meridia Wallet</h1>
-    <p class="mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-center text-lg text-zinc-50/50">Your personal portal into Solana</p>
-    <ul class="meridia-onboard-features" aria-label="Wallet features">${features.map(featureCard)}</ul>
+    <p class="mb-2 animate-[fadeInUp_0.5s_ease_backwards] text-center text-lg text-zinc-50/50">${t("Your personal portal into Solana")}</p>
+    <ul class="meridia-onboard-features" aria-label=${t("Wallet features")}>${features.map(featureCard)}</ul>
     <a href="https://github.com/gakmots/meridia-wallet"
       class="bg-primary-200 shadow-primary-200/20 group inline-flex animate-[fadeInUp_0.6s_ease_0.5s_backwards] items-center gap-2 rounded-full px-7 py-3 text-center text-base font-semibold text-zinc-950 shadow-lg">
-      <span>Star Meridia on GitHub</span>
+      <span>${t("Star Meridia on GitHub")}</span>
       <span class="i-tabler:arrow-right transition-100 size-5 shrink-0 group-hover:translate-x-1.5" aria-hidden="true"></span>
     </a>
   `);
@@ -98,9 +99,9 @@ export function renderOnboardingCompletion({ BrandMark, getActionSettings }) {
         </svg>
       </div>
       <div class="rounded-xl bg-green-300 px-4 py-3">
-        <div class="font-bold">Pin the Meridia Wallet</div>
+        <div class="font-bold">${t("Pin the Meridia Wallet")}</div>
         <div class="flex items-center font-semibold opacity-70">
-          First click <div class="i-tabler:puzzle mx-1 size-5"></div> then <div class="i-tabler:pinned mx-0.5 size-5"></div>
+          ${t("First click")} <div class="i-tabler:puzzle mx-1 size-5"></div> ${t("then")} <div class="i-tabler:pinned mx-0.5 size-5"></div>
         </div>
       </div>
     </div>` : nothing];
@@ -112,8 +113,8 @@ export function renderOnboardingFooter({ version, terms, privacy, support }) {
   return renderView(footer, () => html`
     <div>Meridia Wallet V${version}</div>
     <div class="flex-1"></div>
-    <a target="_blank" class="hover:text-zinc-50" href=${terms}>Terms</a>
-    <a target="_blank" class="hover:text-zinc-50" href=${privacy}>Policy</a>
-    <a target="_blank" class="hover:text-zinc-50" href=${support}>Help Center</a>
+    <a target="_blank" class="hover:text-zinc-50" href=${terms}>${t("Terms")}</a>
+    <a target="_blank" class="hover:text-zinc-50" href=${privacy}>${t("Policy")}</a>
+    <a target="_blank" class="hover:text-zinc-50" href=${support}>${t("Help Center")}</a>
   `);
 }

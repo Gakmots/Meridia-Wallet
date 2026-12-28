@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, onCleanup, untrack } from "../runtime/solid-reactivity.js";
 import { renderView } from "../runtime/render-view.js";
@@ -15,9 +16,9 @@ export function createUnlockScreens({
 
     function confirmReset() {
       modal.confirm({
-        title: "Confirm Reset Wallet",
-        content: "This will permanently wipe your wallet and reset it to the default state and cannot be undone. Ensure that you have backed up your wallet before proceeding!",
-        confirmText: "Reset",
+        title: t("Confirm Reset Wallet"),
+        content: t("This will permanently wipe your wallet and reset it to the default state and cannot be undone. Ensure that you have backed up your wallet before proceeding!"),
+        confirmText: t("Reset"),
         confirmStyle: "danger",
         onConfirm: async () => {
           await WalletClient.factoryReset({});
@@ -38,15 +39,15 @@ export function createUnlockScreens({
       </button>
       <div class="flex flex-1 flex-col items-center justify-center">
         ${logo}
-        <h1 class="mb-3 text-center text-3xl font-semibold">Forgot your password?</h1>
+        <h1 class="mb-3 text-center text-3xl font-semibold">${t("Forgot your password?")}</h1>
         <p class="text-center leading-5 opacity-60">
-          Unfortunately, we can't retrieve your password since it's stored solely on your device. You can either attempt more passwords, or do a full wipe and reset of your wallet.
+          ${t("Unfortunately, we can't retrieve your password since it's stored solely on your device. You can either attempt more passwords, or do a full wipe and reset of your wallet.")}
         </p>
       </div>
       <wa-button appearance="filled" class="w-full"
-        @click=${showUnlock}>Try More Passwords</wa-button>
+        @click=${showUnlock}>${t("Try More Passwords")}</wa-button>
       <wa-button variant="danger" class="w-full"
-        @click=${confirmReset}>Wipe &amp; Reset Wallet</wa-button>
+        @click=${confirmReset}>${t("Wipe & Reset Wallet")}</wa-button>
     `);
   }
 
@@ -66,9 +67,9 @@ export function createUnlockScreens({
     const canEnroll = createMemo(() => isLoaded() && isPasskeySupported() && !isBiometricEnabled());
     const enrollmentDescription = createMemo(() => {
       const state = enrollment();
-      if (state === "registering") return "Registering...";
-      if (state === "verifying") return "Verifying...";
-      return "Unlock faster next time";
+      if (state === "registering") return t("Registering...");
+      if (state === "verifying") return t("Verifying...");
+      return t("Unlock faster next time");
     });
     const [query] = useSearchParams();
     const approvalId = createMemo(() => typeof query.id === "string" ? query.id : null);
@@ -111,7 +112,7 @@ export function createUnlockScreens({
       } catch (error) {
         if (!WebAuthnPrf.isCancellation(error)) {
           console.error("Biometric unlock failed", error);
-          setBiometricError("Biometric unlock failed. Try again or use your password.");
+          setBiometricError(t("Biometric unlock failed. Try again or use your password."));
         }
       } finally {
         prfBytes?.fill(0);
@@ -129,8 +130,8 @@ export function createUnlockScreens({
         if (!WebAuthnPrf.isCancellation(error)) {
           console.error("Biometric setup on unlock failed", error);
           modal.alert({
-            title: "Setup Failed",
-            content: "Biometric registration failed. You can enable it later in Settings.",
+            title: t("Setup Failed"),
+            content: t("Biometric registration failed. You can enable it later in Settings."),
           });
         }
       } finally {
@@ -153,7 +154,7 @@ export function createUnlockScreens({
         }
       } catch (error) {
         console.error("Unlock failed", error);
-        setPasswordError("Incorrect Password");
+        setPasswordError(t("Incorrect Password"));
       } finally {
         setUnlocking(false);
       }
@@ -179,7 +180,7 @@ export function createUnlockScreens({
       get checked() { return enableBiometrics(); },
       get disabled() { return enrollment() !== null; },
       onChange: setEnableBiometrics,
-      title: "Biometric Unlock",
+      title: t("Biometric Unlock"),
       get description() { return enrollmentDescription(); },
     }) : nothing);
 
@@ -189,8 +190,8 @@ export function createUnlockScreens({
       return html`
         <div class="mt-4 flex items-center gap-2 rounded-xl bg-yellow-900/15 px-4 py-3 text-sm ring-1 ring-yellow-800">
           <div class="i-tabler:info-circle size-4 flex-none text-yellow-400"></div>
-          <span class="flex-1 text-yellow-400">Skip the password next time: enable Biometric Unlock in <span
-            class="i-tabler:settings inline-block size-4 align-text-bottom"></span> Settings.</span>
+          <span class="flex-1 text-yellow-400">${t("Skip the password next time: enable Biometric Unlock in")} <span
+            class="i-tabler:settings inline-block size-4 align-text-bottom"></span> ${t("Settings.")}</span>
         </div>
       `;
     }
@@ -211,7 +212,7 @@ export function createUnlockScreens({
         <div class="space-y-3">
           <form @submit=${submitPassword}>
             <div class="relative">
-              <input class="${PASSWORD_INPUT_STYLE} ${inputRing}" placeholder="Enter password to unlock"
+              <input class="${PASSWORD_INPUT_STYLE} ${inputRing}" placeholder=${t("Enter password to unlock")}
                 id=${PASSWORD_FIELD} name=${PASSWORD_FIELD} minlength="6" spellcheck="false"
                 type=${passwordHidden() ? "password" : "text"} @input=${clearPasswordError}>
               <button class="transition-100 absolute right-0 h-12 cursor-pointer px-3.5 text-zinc-500 hover:text-zinc-300"
@@ -221,18 +222,18 @@ export function createUnlockScreens({
             </div>
             ${biometricEnrollment()}
             <button class="wa-brand mt-4 w-full" type="submit" ?disabled=${passwordDisabled()}>
-              ${passwordError() || "Unlock"}
+              ${passwordError() || t("Unlock")}
             </button>
           </form>
           <div class="flex justify-between">
             ${isBiometricEnabled() ? html`
               <button class="transition-100 flex cursor-pointer items-center gap-1 font-medium text-zinc-400 hover:text-zinc-50"
                 @click=${() => setShowPassword(false)}>
-                <div class="i-tabler:fingerprint size-4"></div>Unlock with Biometrics
+                <div class="i-tabler:fingerprint size-4"></div>${t("Unlock with Biometrics")}
               </button>` : nothing}
             <div class="flex-1"></div>
             <button class="transition-100 cursor-pointer font-medium text-zinc-400 hover:text-zinc-50"
-              @click=${() => props.showForgotPasswordView()}>Forgot Password?</button>
+              @click=${() => props.showForgotPasswordView()}>${t("Forgot Password?")}</button>
           </div>
         </div>
       `;
@@ -245,11 +246,11 @@ export function createUnlockScreens({
           <wa-button variant="brand" class="w-full"
             type="button" @click=${unlockBiometrically} ?disabled=${biometricPending()}>
             <div class="i-tabler:fingerprint size-5.5"></div>
-            ${biometricPending() ? "Waiting for Biometrics..." : "Unlock with Biometrics"}
+            ${biometricPending() ? t("Waiting for Biometrics...") : t("Unlock with Biometrics")}
           </wa-button>
           <div class="flex justify-end">
             <button class="transition-100 cursor-pointer font-medium text-zinc-400 hover:text-zinc-50"
-              @click=${() => setShowPassword(true)}>Unlock with Password</button>
+              @click=${() => setShowPassword(true)}>${t("Unlock with Password")}</button>
           </div>
         </div>
       `;
@@ -261,8 +262,8 @@ export function createUnlockScreens({
     renderView(screen, () => html`
       <div class="flex flex-col items-center gap-2 text-center">
         ${logo}
-        <h1 class="text-3xl font-semibold">Welcome Back</h1>
-        <p class="text-lg opacity-60">Your personal portal into Solana</p>
+        <h1 class="text-3xl font-semibold">${t("Welcome Back")}</h1>
+        <p class="text-lg opacity-60">${t("Your personal portal into Solana")}</p>
       </div>
       ${isBiometricEnabled() && !showPassword() ? biometricPrompt() : passwordForm()}
     `);

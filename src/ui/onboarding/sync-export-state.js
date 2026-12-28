@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { createUuidV7 } from "../../shared/uuid-v7.js";
 import { createMemo, createSignal, createStore, onCleanup } from "../runtime/solid-reactivity.js";
 import { OnboardingStep } from "./setup-state.js";
@@ -31,8 +32,8 @@ export function useSyncExportState({ WalletClient, useWallet, useModal, useOnboa
 
   function pairingError() {
     modal.alert({
-      title: "Could Not Verify Pairing",
-      content: "Go back to start a new sync and scan the new QR code. If pairing still fails, update Jupiter Mobile and try again.",
+      title: t("Could Not Verify Pairing"),
+      content: t("Go back to start a new sync and scan the new QR code. If pairing still fails, update Jupiter Mobile and try again."),
     });
   }
 
@@ -46,8 +47,8 @@ export function useSyncExportState({ WalletClient, useWallet, useModal, useOnboa
       onDisconnected() {
         if (closed) return;
         modal.alert({
-          title: "Jupiter Sync Disconnected",
-          content: "The connection closed before your phone confirmed the import. Start a new sync to try again.",
+          title: t("Jupiter Sync Disconnected"),
+          content: t("The connection closed before your phone confirmed the import. Start a new sync to try again."),
         });
         setStep(OnboardingStep.JUPITER_SYNC_TYPE);
       },
@@ -60,7 +61,7 @@ export function useSyncExportState({ WalletClient, useWallet, useModal, useOnboa
   }
 
   function incorrectPassword() {
-    modal.alert({ title: "Incorrect Password", content: "The password you entered is incorrect." });
+    modal.alert({ title: t("Incorrect Password"), content: t("The password you entered is incorrect.") });
   }
 
   async function confirm(event) {
@@ -101,7 +102,7 @@ export function useSyncExportState({ WalletClient, useWallet, useModal, useOnboa
     try {
       sendPayload(payload);
     } catch {
-      modal.alert({ title: "Jupiter Sync Disconnected", content: "The wallets could not be sent. Start a new sync to try again." });
+      modal.alert({ title: t("Jupiter Sync Disconnected"), content: t("The wallets could not be sent. Start a new sync to try again.") });
       setStep(OnboardingStep.JUPITER_SYNC_TYPE);
     }
   }

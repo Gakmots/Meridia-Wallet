@@ -19,9 +19,9 @@ export function browserOptions() {
 function installFixtures({ version, platform, accountType, secondAccount }) {
   const address = "11111111111111111111111111111111";
   const tokens = [
-    { id: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 2, usdPrice: 100, price: 100, value: 200,
+    { id: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 2, rawAmount: "2000000000", usdPrice: 100, price: 100, value: 200,
       links: [{ label: "Explore", url: "https://example.com/token" }] },
-    { id: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6, amount: 5, usdPrice: 1, price: 1, value: 5,
+    { id: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6, amount: 5, rawAmount: "5000000", usdPrice: 1, price: 1, value: 5,
       reclaimableLamports: "2039280", reclaimAccounts: [{ reclaimAction: "close", reclaimableLamports: "2039280" }] },
   ];
   window.fetch = async request => {
@@ -33,6 +33,7 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
       };
       return Response.json({ totalValue: 630.33, allFetchersSucceeded: true, airdrops: [], platforms: [position] });
     }
+    if (pathname.includes("/v1/transactions/")) return Response.json({ transactions: [] });
     if (pathname.includes("/holdings/")) return Response.json({ tokens, totalValue: 205 });
     if (pathname.endsWith("/assets/search")) return Response.json(tokens);
     if (pathname.endsWith("/shield")) return Response.json({ warnings: {} });
@@ -45,7 +46,19 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
   window.open = (...args) => window.opened.push(args);
   Object.defineProperty(navigator, "clipboard", { value: { writeText: async value => window.copies.push(value) } });
   const quiet = { addListener() {}, removeListener() {} };
-  const storage = { get: async () => ({ last_seen_changelog_version: version }), set: async () => {}, remove: async () => {} };
+  const storage = {
+    async get() {
+      return { last_seen_changelog_version: version, ...JSON.parse(sessionStorage.getItem("preferences") ?? "{}") };
+    },
+    async set(values) {
+      const preferences = await this.get();
+      for (const key of ["meridiaLanguage", "meridiaTheme"]) {
+        if (key in values) preferences[key] = values[key];
+      }
+      sessionStorage.setItem("preferences", JSON.stringify(preferences));
+    },
+    async remove() {},
+  };
   const accounts = [{ address, type: accountType, label: "Fixture" }];
   if (secondAccount) accounts.push({ address: tokens[0].id, type: "readonly", label: "Second" });
   const replies = {
@@ -83,10 +96,11 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
 }
 
 export async function walletPage(t, browser, version, route, width = 400, {
+  locale = "en-US", colorScheme = "dark",
   platform = "Loopscale", accountType = "mnemonic", secondAccount = false,
   entry = width < 400 ? "sidepanel" : width > 600 ? "wallet" : "popup",
 } = {}) {
-  const page = await browser.newPage({ viewport: { width, height: 600 } });
+  const page = await browser.newPage({ locale, colorScheme, viewport: { width, height: 600 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   t.after(async () => {

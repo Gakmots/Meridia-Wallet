@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { walletDialog } from "../components/dialog.js";
@@ -5,9 +6,9 @@ import { renderView } from "../runtime/render-view.js";
 
 const passwordField = "password-input";
 const keyWarnings = [
-  "Anyone with your keys will have complete control of your wallet",
-  "Never share your keys with any app or website",
-  "Jupiter will never ask you for your keys",
+  t("Anyone with your keys will have complete control of your wallet"),
+  t("Never share your keys with any app or website"),
+  t("Jupiter will never ask you for your keys"),
 ];
 
 export function createKeyExportDialog({ WalletClient, useModal }) {
@@ -32,8 +33,8 @@ export function createKeyExportDialog({ WalletClient, useModal }) {
         setOpen(false);
       } catch (error) {
         alert({
-          title: "Could not reveal wallet keys",
-          content: error.message === "unauthorized" ? "The wallet password is incorrect." : error.message,
+          title: t("Could not reveal wallet keys"),
+          content: error.message === "unauthorized" ? t("The wallet password is incorrect.") : error.message,
         });
       } finally {
         setSubmitting(false);
@@ -43,7 +44,7 @@ export function createKeyExportDialog({ WalletClient, useModal }) {
     function dialogContent() {
       const notice = document.createElement("div");
       notice.className = "leading-5 text-zinc-400";
-      notice.textContent = "On the next screen, your private key and seed phrase will be revealed.";
+      notice.textContent = t("On the next screen, your private key and seed phrase will be revealed.");
       const warnings = document.createElement("div");
       warnings.className = "space-y-5 rounded-md bg-zinc-950 p-4 text-zinc-300 ring-1 ring-zinc-800";
       renderView(warnings, () => keyWarnings.map(text => html`
@@ -53,12 +54,12 @@ export function createKeyExportDialog({ WalletClient, useModal }) {
       form.addEventListener("submit", reveal);
       renderView(form, () => html`
         <input class="focus:ring-primary-200 transition-100 w-full rounded-md bg-zinc-800 p-3 ring-1 ring-zinc-700 outline-none"
-          placeholder="Confirm password to continue" type="password" id=${passwordField} name=${passwordField} autocomplete="current-password">
+          placeholder=${t("Confirm password to continue")} type="password" id=${passwordField} name=${passwordField} autocomplete="current-password">
         <div class="mt-3 flex justify-between gap-3">
           <button class="wa-neutral wa-filled flex-1"
-            type="reset" @click=${props.onExit}>Cancel</button>
+            type="reset" @click=${props.onExit}>${t("Cancel")}</button>
           <button class="wa-danger flex-1"
-            type="submit" ?disabled=${submitting()}>Reveal</button>
+            type="submit" ?disabled=${submitting()}>${t("Reveal")}</button>
         </div>`);
 
       const content = document.createElement("div");
@@ -69,7 +70,7 @@ export function createKeyExportDialog({ WalletClient, useModal }) {
 
     return walletDialog({
       when: open,
-      title: () => props.title ?? "Confirm Password",
+      title: () => props.title ?? t("Confirm Password"),
       body: dialogContent,
       close: props.onExit,
     });

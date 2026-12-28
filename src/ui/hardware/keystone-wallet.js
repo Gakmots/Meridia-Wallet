@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { getAddressCodec } from "../../shared/solana-kit.js";
 import { UnsupportedTransactionVersionError } from "../../shared/hardware-transaction-version.js";
 import { hardwareSolanaPath } from "./solana-path.js";
@@ -5,7 +6,7 @@ import { hardwareSolanaPath } from "./solana-path.js";
 class KeystoneSignerMismatchError extends Error {
   name = "KeystoneSignerMismatchError";
   constructor() {
-    super("This Keystone doesn't hold the selected account. Connect the Keystone you imported it from, with the same passphrase if you use one, then try again.");
+    super(t("This Keystone doesn't hold the selected account. Connect the Keystone you imported it from, with the same passphrase if you use one, then try again."));
   }
 }
 

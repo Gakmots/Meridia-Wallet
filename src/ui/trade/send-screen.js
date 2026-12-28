@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -59,7 +60,7 @@ export function createSendScreen({
       const displayRecipient = result.recipientLabel ?? `${address.slice(0, 5)}…${address.slice(-5)}`;
       const icon = document.createElement("div");
       icon.className = "i-tabler:check size-5 flex-none text-green-400";
-      toast.show({ icon, message: `Sent ${result.displayAmount} ${result.tokenSymbol} to ${displayRecipient}`,
+      toast.show({ icon, message: t`Sent ${result.displayAmount} ${result.tokenSymbol} to ${displayRecipient}`,
         onClick: () => setShowTransaction(true) });
     }, { defer: true }));
 
@@ -75,7 +76,7 @@ export function createSendScreen({
       navigate(`${WalletRoute.ADDRESS_BOOK}?${search}`);
     }
     const home = () => navigate(WalletRoute.HOME);
-    const header = PageHeader({ title: "Send Asset", onBack: home });
+    const header = PageHeader({ title: t("Send Asset"), onBack: home });
     const transaction = createMemo(() => sendResult() ? sendActivity(sendResult()) : null);
     const transactionDialog = createComponent(TransactionDetail, {
       get transaction() { return showTransaction() ? transaction() : null; },
@@ -117,7 +118,7 @@ export function createSendScreen({
     const notices = createComponent(AdditionalNotices, {});
     const buttons = ApprovalButtons({
       onCancelClick: home, onApproveClick: () => { if (allowed()) submit(); },
-      cancelTitle: "Back", approveTitle: "Send",
+      cancelTitle: t("Back"), approveTitle: t("Send"),
       get isApproveDisabled() { return !allowed(); },
       get isApproveLoading() { return domainQuery.isLoading || isExecuting(); },
     });
@@ -129,11 +130,11 @@ export function createSendScreen({
       return html`${header}${resolveView(transactionDialog)}
         <wa-card class="asset-card">
           <div class="flex items-center justify-between">
-            <div class="text-zinc-400">Asset</div>
+            <div class="text-zinc-400">${t("Asset")}</div>
             <div class="flex items-center text-zinc-400">
               <div class="i-tabler:wallet mr-0.5 size-4.5"></div><div>${resolveView(balance)}</div>
-              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(true)}>Half</wa-button>
-              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(false)}>Max</wa-button>
+              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(true)}>${t("Half")}</wa-button>
+              <wa-button size="xs" class="ml-1" appearance="filled" ?disabled=${isExecuting()} @click=${() => preset(false)}>${t("Max")}</wa-button>
             </div>
           </div>
           <div class="flex items-center gap-1">

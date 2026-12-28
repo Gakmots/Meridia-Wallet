@@ -1,3 +1,4 @@
+import { tickerTheme } from "./locale.js";
 import { html, render } from "../../ui/vendor/lit-html-source.js";
 import { decorateJupiterUrl } from "../../shared/jupiter-links.js";
 import { popoverView } from "./popover-view.js";
@@ -185,7 +186,7 @@ export function createTickerPopover({ root, bridge, badge, visibility, sortBy, p
   function update() {
     if (disposed) return;
     render(html`<style>${popoverStyles}</style>
-      <div class="popover wa-dark wa-palette-default" @mouseenter=${enter} @mouseleave=${leave} @click=${{ handleEvent: handleClick, capture: true }}>
+      <div class="popover ${tickerTheme} wa-palette-default" @mouseenter=${enter} @mouseleave=${leave} @click=${{ handleEvent: handleClick, capture: true }}>
         ${popoverView(state, { actions, site, chartHost: chart.host })}
       </div>`, root);
     if (state.token) chart.update(state.token);

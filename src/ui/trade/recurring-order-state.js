@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { createOrderCache, unknownOrderStatus } from "./order-cache.js";
 import { createFeatureContext } from "../runtime/feature-context.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
@@ -88,19 +89,19 @@ export function createRecurringOrderState({
       const input = amount().trim();
       const entry = source();
       if (!account || account.type === "readonly" || !sell || !buy || !interval || !count || !input) {
-        setError("Missing required fields");
+        setError(t("Missing required fields"));
         return;
       }
       if (!isIntervalValid()) {
-        setError(`Interval must be between 1 second and 1 year (got ${interval}s)`);
+        setError(t`Interval must be between 1 second and 1 year (got ${interval}s)`);
         return;
       }
       if (!isOrderCountValid()) {
-        setError(`Order count must be between ${recurringOrderLimits.minOrders} and ${recurringOrderLimits.maxOrders}`);
+        setError(t`Order count must be between ${recurringOrderLimits.minOrders} and ${recurringOrderLimits.maxOrders}`);
         return;
       }
       if (isOrderTooLow()) {
-        setError(`Each DCA order must be at least $${recurringOrderLimits.minOrderUsd}.`);
+        setError(t`Each DCA order must be at least $${recurringOrderLimits.minOrderUsd}.`);
         return;
       }
 
@@ -141,7 +142,7 @@ export function createRecurringOrderState({
         setResult(result => result + 1);
       } catch (error) {
         console.error("DCA order submission failed", error);
-        toast.show({ tone: "error", icon: errorIcon(), message: ["Order submission failed: ", await tradeErrorMessage(error)] });
+        toast.show({ tone: "error", icon: errorIcon(), message: [t("Order submission failed: "), await tradeErrorMessage(error)] });
       } finally {
         setSubmitting(false);
       }

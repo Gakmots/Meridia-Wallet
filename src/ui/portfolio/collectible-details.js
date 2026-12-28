@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, onMount } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -24,7 +25,7 @@ export function createCollectibleDetails({
     const description = createMemo(() => plainDescription(initialAsset()?.description || query.data?.description));
     const attributes = createMemo(() => {
       const items = initialAsset()?.attributes ?? query.data?.attributes ?? [];
-      return query.data?.isNonTransferable ? [{ key: "Transferable", value: "No" }, ...items] : items;
+      return query.data?.isNonTransferable ? [{ key: t("Transferable"), value: t("No") }, ...items] : items;
     });
     const canSend = () => {
       if (selectedAccount()?.type === "readonly") return false;
@@ -58,10 +59,10 @@ export function createCollectibleDetails({
     function sendAction() {
       if (selectedAccount()?.type === "readonly") return nothing;
       if (canSend()) return html`<wa-button variant="brand" class="w-full"
-        @click=${send}><div class="i-tabler:send size-5"></div><div>Send</div></wa-button>`;
+        @click=${send}><div class="i-tabler:send size-5"></div><div>${t("Send")}</div></wa-button>`;
       if (query.isError) return html`<div class="flex items-center justify-center gap-2 rounded-xl bg-zinc-800/50 py-3 text-center text-sm text-zinc-400">
-        <span>Couldn't verify whether this NFT can be sent.</span>
-        <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>Retry</button></div>`;
+        <span>${t("Couldn't verify whether this NFT can be sent.")}</span>
+        <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>${t("Retry")}</button></div>`;
       return nothing;
     }
 
@@ -73,15 +74,15 @@ export function createCollectibleDetails({
         <button class="transition-100 flex cursor-pointer items-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"
           @click=${() => copyToClipboard(params.mint)}>${resolveView(mint)}<div class="size-4 ${showCheckmark() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></div></button>
         <button class="text-primary-200 hover:text-primary-100 transition-100 flex cursor-pointer items-center gap-1 text-sm" @click=${showExplorer}>
-          <div class="i-tabler:external-link size-4"></div><span>Explorer</span></button>
+          <div class="i-tabler:external-link size-4"></div><span>${t("Explorer")}</span></button>
       </div>
       ${sendAction()}
       <div class="w-full border-b border-zinc-800"></div>
-      <div><h3 class="decoration-primary-200 font-medium underline underline-offset-8">Attributes</h3>
+      <div><h3 class="decoration-primary-200 font-medium underline underline-offset-8">${t("Attributes")}</h3>
         ${attributes().length ? html`<div class="mt-6 grid grid-cols-2 gap-4">${attributes().map(({ key, value }) => html`
           <div class="min-w-0"><div class="text-xs leading-tight font-medium break-words text-zinc-400 uppercase">${key}</div>
             <div class="text-sm leading-tight font-medium break-words">${value}</div></div>`)}</div>`
-          : initialAsset() || !query.isLoading ? html`<div class="flex h-32 w-full items-center justify-center text-sm font-semibold tracking-wider text-zinc-500">NO ATTRIBUTES</div>` : nothing}
+          : initialAsset() || !query.isLoading ? html`<div class="flex h-32 w-full items-center justify-center text-sm font-semibold tracking-wider text-zinc-500">${t("NO ATTRIBUTES")}</div>` : nothing}
       </div>`);
   };
 }

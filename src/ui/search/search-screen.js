@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { searchField } from "../components/search-field.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, For, onCleanup, onMount } from "../runtime/solid-reactivity.js";
@@ -11,7 +12,7 @@ const trendingLimit = 20;
 const queryDelayMs = 350;
 
 function spinner() {
-  return html`<div class="flex items-center justify-center py-10"><wa-spinner label="Loading" class="size-8  text-zinc-500"></wa-spinner></div>`;
+  return html`<div class="flex items-center justify-center py-10"><wa-spinner label=${t("Loading")} class="size-8  text-zinc-500"></wa-spinner></div>`;
 }
 
 export function createSearchScreen({
@@ -88,7 +89,7 @@ export function createSearchScreen({
       get items() { return history.data ?? []; },
       refetchSearchHistory: () => history.refetch(),
     });
-    const header = PageHeader({ title: "Search" });
+    const header = PageHeader({ title: t("Search") });
     const home = document.createElement("div");
     home.className = "flex flex-1 flex-col";
 
@@ -97,23 +98,23 @@ export function createSearchScreen({
         <span class="text-xs font-semibold text-zinc-400">${title}</span>${resolveView(switchView)}</div>`;
     }
     function content() {
-      if (!hasQuery()) return html`${sectionLabel("Trending")}${trending.isLoading ? spinner() : resolveView(trendRows)}`;
+      if (!hasQuery()) return html`${sectionLabel(t("Trending"))}${trending.isLoading ? spinner() : resolveView(trendRows)}`;
       if (waiting()) return spinner();
       return html`
-        ${groups().tokens.length ? html`${sectionLabel("Tokens")}${resolveView(resultRows)}
+        ${groups().tokens.length ? html`${sectionLabel(t("Tokens"))}${resolveView(resultRows)}
           ${found().length > initialResultCount ? html`<button class="flex w-full cursor-pointer items-center justify-center gap-2 py-2 text-xs text-zinc-400 hover:text-zinc-100"
             @click=${() => setExpanded(!expanded())}><div class="flex-1 border-b border-dashed border-zinc-800"></div>
-            <span class="flex items-center gap-1">${expanded() ? "See Less" : "See More"}
+            <span class="flex items-center gap-1">${expanded() ? t("See Less") : t("See More")}
               <div class="i-tabler:chevron-down size-3 transition-transform${expanded() ? " rotate-180" : ""}"></div>
             </span><div class="flex-1 border-b border-dashed border-zinc-800"></div></button>` : nothing}` : nothing}
         ${otherResults}
-        ${!anythingFound() ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No results found</div>` : nothing}`;
+        ${!anythingFound() ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-500">${t("No results found")}</div>` : nothing}`;
     }
 
     return renderView(home, () => html`
       <div class="mb-4 border-b border-zinc-700 pb-2">
         <div class="space-y-4 px-4 pt-4 pb-2">${header}
-          ${searchField(input(), setInput, { id: searchInput, placeholder: "Search token, wallet, or feature", maxLength: 50 })}
+          ${searchField(input(), setInput, { id: searchInput, placeholder: t("Search token, wallet, or feature"), maxLength: 50 })}
         </div>${resolveView(historyView)}
       </div><div class="flex-1 overflow-auto">${content()}</div>`);
   };

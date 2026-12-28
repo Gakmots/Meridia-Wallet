@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import { setupCard } from "./setup-card.js";
@@ -11,7 +12,7 @@ function choice(option, recommended) {
       <span class="flex flex-1 flex-col gap-1 text-left">
         <span class="font-medium">${option.title}</span>
         <span class="text-sm leading-tight text-zinc-400">${option.description}</span>
-        ${recommended ? html`<wa-badge variant="brand" appearance="filled">Recommended</wa-badge>` : nothing}
+        ${recommended ? html`<wa-badge variant="brand" appearance="filled">${t("Recommended")}</wa-badge>` : nothing}
       </span>
     </wa-button>
   `;
@@ -27,16 +28,16 @@ export function renderWalletChoices({ heading, options, creation = false }) {
 export function renderSeedPhraseWarning({ heading, continueToPhrase }) {
   return setupCard(() => html`
     ${heading}
-    <p class="text-zinc-400">Please read carefully before proceeding!</p>
+    <p class="text-zinc-400">${t("Please read carefully before proceeding!")}</p>
     <div class="space-y-3 rounded-lg bg-yellow-900/10 p-3 text-yellow-400 ring-1 ring-yellow-800">
       <ul class="list-outside list-disc space-y-3 pl-4 leading-tight">
-        <li>If you lose or share your seed phrase, you will lose access to all your assets permanently</li>
-        <li>Your seed phrase is only stored on your device, Jupiter can never access it</li>
-        <li>If you uninstall this wallet without backing up your seed phrase, it cannot be recovered by Jupiter</li>
-        <li>View your seed phrase in a private area and do not let anyone see it</li>
+        <li>${t("If you lose or share your seed phrase, you will lose access to all your assets permanently")}</li>
+        <li>${t("Your seed phrase is only stored on your device, Jupiter can never access it")}</li>
+        <li>${t("If you uninstall this wallet without backing up your seed phrase, it cannot be recovered by Jupiter")}</li>
+        <li>${t("View your seed phrase in a private area and do not let anyone see it")}</li>
       </ul>
     </div>
-    <wa-button variant="brand" class="mt-2 w-full" @click=${continueToPhrase}>Reveal Seed Phrase</wa-button>
+    <wa-button variant="brand" class="mt-2 w-full" @click=${continueToPhrase}>${t("Reveal Seed Phrase")}</wa-button>
   `);
 }
 
@@ -57,11 +58,11 @@ export function renderNewSeedPhrase({ heading, phrase, copy, copied, continueToW
       `)}
     </button>
     <wa-button class="w-full" appearance="outlined" @click=${copyPhrase}>
-      ${copied() ? "Copied" : "Copy Seed Phrase"}
+      ${copied() ? t("Copied") : t("Copy Seed Phrase")}
       <span slot="end" class="size-5.5 ${copied() ? "i-tabler:copy-check-filled" : "i-tabler:copy"}"></span>
     </wa-button>
     <wa-button variant="brand" class="w-full" @click=${continueToWallet}>
-      Continue <span slot="end" class="i-tabler:arrow-right size-5.5"></span>
+      ${t("Continue")} <span slot="end" class="i-tabler:arrow-right size-5.5"></span>
     </wa-button>
   `);
 }

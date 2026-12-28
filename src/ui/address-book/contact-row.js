@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createRenderEffect } from "../runtime/solid-reactivity.js";
@@ -40,9 +41,9 @@ export function createContactRow({
 
     function deleteContact() {
       confirm({
-        title: "Confirm Delete Address",
-        content: "Are you sure you want to delete this address from the address book? This action cannot be undone.",
-        confirmText: "Delete", confirmStyle: "danger",
+        title: t("Confirm Delete Address"),
+        content: t("Are you sure you want to delete this address from the address book? This action cannot be undone."),
+        confirmText: t("Delete"), confirmStyle: "danger",
         async onConfirm() {
           const tab = activeTab();
           if (tab === "recent") await WalletClient.deleteRecentContact({ address: address() });
@@ -55,7 +56,7 @@ export function createContactRow({
     return dropdown({
       trigger: {
         class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
-        label: "Address actions",
+        label: t("Address actions"),
         get children() { return menuChild("i-tabler:dots-vertical"); },
       },
       get items() {
@@ -68,12 +69,12 @@ export function createContactRow({
         const tab = activeTab();
         const saved = alreadySaved();
         return [
-          item("View on Explorer", "i-tabler:external-link", () => openExplorer({ type: "address", value: address() })),
-          tab === "saved" && item("Edit Address", "i-tabler:edit",
+          item(t("View on Explorer"), "i-tabler:external-link", () => openExplorer({ type: "address", value: address() })),
+          tab === "saved" && item(t("Edit Address"), "i-tabler:edit",
             () => navigate(contactEditorRoute(address(), "edit", contact.label))),
-          tab === "recent" && item("Save Address", saved ? "i-tabler:bookmark-filled" : "i-tabler:bookmark-plus",
+          tab === "recent" && item(t("Save Address"), saved ? "i-tabler:bookmark-filled" : "i-tabler:bookmark-plus",
             () => navigate(contactEditorRoute(address())), false, saved),
-          tab !== "my-wallets" && item("Delete Address", "i-tabler:trash-x", deleteContact, true),
+          tab !== "my-wallets" && item(t("Delete Address"), "i-tabler:trash-x", deleteContact, true),
         ];
       },
     });
@@ -88,7 +89,7 @@ export function createContactRow({
     const row = document.createElement("div");
     const handle = document.createElement("button");
     handle.className = `group relative px-4 h-full flex items-center text-zinc-50 transition-100 ${sortable ? "cursor-move" : "cursor-pointer"}`;
-    handle.setAttribute("aria-label", sortable ? "Reorder saved address" : "Address icon");
+    handle.setAttribute("aria-label", sortable ? t("Reorder saved address") : t("Address icon"));
     handle.addEventListener("click", event => event.stopPropagation());
     if (sortable) bindDragHandle(handle, () => drag.dragActivators);
     if (typeof drag.ref === "function") drag.ref(row);
@@ -126,7 +127,7 @@ export function createContactRow({
       <div class="min-w-0 text-left">
         <div class="flex items-center">
           ${contact.label ? html`<div class="truncate font-semibold">${contact.label}</div>`
-            : html`<div class="font-semibold text-zinc-400">Unknown</div>`}${resolveView(tags)}
+            : html`<div class="font-semibold text-zinc-400">${t("Unknown")}</div>`}${resolveView(tags)}
         </div>
         <button class="transition-100 flex flex-1 cursor-pointer items-center justify-center gap-1 text-sm text-zinc-400 hover:text-zinc-100"
           @click=${event => { event.stopImmediatePropagation(); copyToClipboard(contact.address); }}>

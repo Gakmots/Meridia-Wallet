@@ -1,3 +1,4 @@
+import { dateLocale, t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, For, on, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -10,11 +11,11 @@ const grid = "grid grid-cols-2 gap-3 p-3";
 
 function pagination(query, end) {
   if (query.isFetching) {
-    return html`<div class=${footerClass}><wa-spinner label="Loading" class="size-5"></wa-spinner><div>Loading more...</div></div>`;
+    return html`<div class=${footerClass}><wa-spinner label=${t("Loading")} class="size-5"></wa-spinner><div>${t("Loading more...")}</div></div>`;
   }
   if (!query.hasNextPage) return html`<div class=${footerClass}><div>${end}</div></div>`;
   return html`<button class="flex w-full cursor-pointer items-center justify-center gap-2 border-t border-zinc-800 bg-zinc-800 p-3 font-medium active:bg-zinc-800/75"
-    @click=${() => query.fetchNextPage()}><div>Load more</div></button>`;
+    @click=${() => query.fetchNextPage()}><div>${t("Load more")}</div></button>`;
 }
 
 function useScrollPagination(useScroll, isVisible, query) {
@@ -28,7 +29,7 @@ function useScrollPagination(useScroll, isVisible, query) {
 function byDay(transactions) {
   const days = new Map();
   for (const transaction of transactions) {
-    const day = new Date(transaction.timestamp).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    const day = new Date(transaction.timestamp).toLocaleDateString(dateLocale, { day: "numeric", month: "long", year: "numeric" });
     if (!days.has(day)) days.set(day, []);
     days.get(day).push(transaction);
   }
@@ -103,8 +104,8 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
     });
     function list() {
       if (query.isError && !query.data) return html`<div class="space-y-3 p-4 text-center text-sm text-zinc-400">
-        <div>Unable to load activity. Please try again.</div>
-        <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>Try again</button></div>`;
+        <div>${t("Unable to load activity. Please try again.")}</div>
+        <button class="text-primary-200 hover:text-primary-100 transition-100 cursor-pointer font-medium" @click=${() => query.refetch()}>${t("Try again")}</button></div>`;
       if (!query.data) return html`<div class="flex h-12 items-center px-4"><wa-skeleton effect="sheen" class="h-5 w-32 rounded bg-zinc-900"></wa-skeleton></div>
         ${Array.from({ length: 10 }, () => html`<div class="flex h-15 items-center gap-3 px-4">
           <wa-skeleton effect="sheen" class="size-8 rounded-full bg-zinc-900 ring-1 ring-zinc-800"></wa-skeleton>
@@ -113,7 +114,7 @@ export function createActivityTab({ Image, Amount, Empty, TransactionDetails, us
           <div class="flex-1"></div><wa-skeleton effect="sheen" class="h-4 w-24 rounded bg-zinc-900"></wa-skeleton>
         </div>`)}`;
       if (transactions().length === 0) return resolveView(empty());
-      return html`<div class="divide-y divide-zinc-800">${resolveView(days())}</div>${pagination(query, "No more activity")}`;
+      return html`<div class="divide-y divide-zinc-800">${resolveView(days())}</div>${pagination(query, t("No more activity"))}`;
     }
     return renderTab(props, () => html`${resolveView(detail)}${list()}`);
   };
@@ -173,7 +174,7 @@ export function createCollectiblesTab({ Image, Empty, useWallet, useInfiniteQuer
     return renderTab(props, () => {
       if (query.isLoading) return html`<div class=${grid}>${Array.from({ length: 6 }, () => html`<wa-skeleton effect="sheen" class="aspect-square rounded-xl bg-zinc-900"></wa-skeleton>`)}</div>`;
       if (!query.data?.pages.at(0)?.items.length) return resolveView(empty());
-      return html`<div class=${grid}>${resolveView(tiles())}</div>${pagination(query, "No more NFTs")}`;
+      return html`<div class=${grid}>${resolveView(tiles())}</div>${pagination(query, t("No more NFTs"))}`;
     });
   };
 }

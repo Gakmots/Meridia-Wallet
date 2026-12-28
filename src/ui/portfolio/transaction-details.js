@@ -1,3 +1,4 @@
+import { dateLocale, t } from "../i18n/index.js";
 import { walletDialog } from "../components/dialog.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
@@ -68,18 +69,18 @@ export function createTransactionDetails({
         return html`${resolveView(image)}
           <div class="font-medium text-zinc-400">${transaction.platform}</div>
           <div class="mt-6 flex min-h-0 w-full flex-col divide-y divide-zinc-800 rounded-b-xl bg-zinc-950">
-            <div class=${itemClass}><div class="text-zinc-400">Date</div><div class="font-medium">${new Date(transaction.timestamp).toLocaleString()}</div></div>
+            <div class=${itemClass}><div class="text-zinc-400">${t("Date")}</div><div class="font-medium">${new Date(transaction.timestamp).toLocaleString(dateLocale)}</div></div>
             <div class="flex min-h-0 flex-col"><div class="flex items-center justify-between px-4 pt-3 ${transaction.balanceChanges.length === 0 ? "pb-3" : ""}">
-              <div class="text-zinc-400">Balance Changes</div><div class="text-zinc-400">${transaction.balanceChanges.length === 0 ? dash : ""}</div></div>
+              <div class="text-zinc-400">${t("Balance Changes")}</div><div class="text-zinc-400">${transaction.balanceChanges.length === 0 ? dash : ""}</div></div>
               ${resolveView(scroll)}</div>
-            <div class=${itemClass}><div class="text-zinc-400">Status</div>
-              <div class="font-medium ${success ? "text-green-400" : transaction.status === "revert" ? "text-red-400" : ""}">${success ? "Successful" : "Failed"}</div></div>
-            <div class=${itemClass}><div class="text-zinc-400">Signature</div>${resolveView(signature)}</div>
+            <div class=${itemClass}><div class="text-zinc-400">${t("Status")}</div>
+              <div class="font-medium ${success ? "text-green-400" : transaction.status === "revert" ? "text-red-400" : ""}">${success ? t("Successful") : t("Failed")}</div></div>
+            <div class=${itemClass}><div class="text-zinc-400">${t("Signature")}</div>${resolveView(signature)}</div>
             <div class="flex items-center gap-2 px-4 py-3">
               <wa-button appearance="filled" class="flex-1"
-                @click=${() => openExplorer({ type: "tx", value: transaction.signature })}><div class="i-tabler:external-link size-5"></div>View Txn</wa-button>
+                @click=${() => openExplorer({ type: "tx", value: transaction.signature })}><div class="i-tabler:external-link size-5"></div>${t("View Txn")}</wa-button>
               ${repeat ? html`<wa-button variant="brand" class="flex-1"
-                @click=${() => { props.onClose(); navigate(repeat); }}>Swap Again</wa-button>` : nothing}
+                @click=${() => { props.onClose(); navigate(repeat); }}>${t("Swap Again")}</wa-button>` : nothing}
             </div>
           </div>`;
       });

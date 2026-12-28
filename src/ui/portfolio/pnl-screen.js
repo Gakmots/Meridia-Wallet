@@ -1,10 +1,11 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 const statLabels = [
-  ["All-time PnL", "pnlTotal"], ["Unrealised", "pnlUnrealised"], ["Realised", "pnlRealised"],
+  [t("All-time PnL"), "pnlTotal"], [t("Unrealised"), "pnlUnrealised"], [t("Realised"), "pnlRealised"],
 ];
 
 function skeleton() {
@@ -56,7 +57,7 @@ export function createPortfolioPnLScreen({
       navigate(WalletRoute.ASSETS(token.id));
     }
 
-    const header = PageHeader({ title: "Spot PnL Analysis" });
+    const header = PageHeader({ title: t("Spot PnL Analysis") });
     const calendar = createComponent(Calendar, {
       get month() { return month(); }, onMonthChange: setMonth, calendar: calendarQuery,
     });
@@ -119,13 +120,13 @@ export function createPortfolioPnLScreen({
       ${resolveView(calendar)}
       <div><table class="w-full">
         <thead><tr class="border-b border-zinc-800">
-          <th class="${sortStyle} justify-start" @click=${() => setSort("recent")}><div>Last Traded</div>${arrow("recent")}</th>
-          <th class="py-2 text-right text-sm font-normal text-zinc-400">Balance</th>
-          <th class="${sortStyle} justify-end" @click=${() => setSort("profit")}>${arrow("profit")}<div>Total PnL</div></th>
+          <th class="${sortStyle} justify-start" @click=${() => setSort("recent")}><div>${t("Last Traded")}</div>${arrow("recent")}</th>
+          <th class="py-2 text-right text-sm font-normal text-zinc-400">${t("Balance")}</th>
+          <th class="${sortStyle} justify-end" @click=${() => setSort("profit")}>${arrow("profit")}<div>${t("Total PnL")}</div></th>
         </tr></thead>
         <tbody class="divide-y divide-zinc-900">${positions.isLoading ? Array.from({ length: 20 }, skeleton) : resolveView(rows)}</tbody>
       </table>
       ${positions.isLoading ? nothing : positions.data?.positions?.length ? html`
-        <div class="border-t border-zinc-800 p-3 text-center text-zinc-500">No more trades</div>` : resolveView(empty())}</div>`);
+        <div class="border-t border-zinc-800 p-3 text-center text-zinc-500">${t("No more trades")}</div>` : resolveView(empty())}</div>`);
   };
 }

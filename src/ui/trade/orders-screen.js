@@ -1,9 +1,10 @@
+import { t } from "../i18n/index.js";
 import { choiceGroup } from "../components/choice-group.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 
-const tabs = [["limit", "Limit"], ["recurring", "DCA"]];
+const tabs = [["limit", t("Limit")], ["recurring", "DCA"]];
 
 export function createOrdersScreen({ PageHeader, OrderList, tabMetric, useSearchParams, useMetrics }) {
   return function OrdersScreen() {
@@ -15,7 +16,7 @@ export function createOrdersScreen({ PageHeader, OrderList, tabMetric, useSearch
       setSearch({ tab }, { replace: true });
     }
 
-    const header = PageHeader({ title: "Your Orders" });
+    const header = PageHeader({ title: t("Your Orders") });
     const orders = createComponent(OrderList, {
       get tab() { return current(); },
       autoSignIn: true,
@@ -23,7 +24,7 @@ export function createOrdersScreen({ PageHeader, OrderList, tabMetric, useSearch
     const page = document.createElement("div");
     page.className = "flex flex-1 flex-col space-y-4 p-4";
     return renderView(page, () => html`${header}
-      ${choiceGroup("Order type", tabs, current(), choose)}
+      ${choiceGroup(t("Order type"), tabs, current(), choose)}
       ${resolveView(orders)}`);
   };
 }

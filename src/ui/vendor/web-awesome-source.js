@@ -1,3 +1,5 @@
+import "@awesome.me/webawesome/dist/translations/es.js";
+import "@awesome.me/webawesome/dist/translations/zh-cn.js";
 // Only register the open-source components used by the extension.
 import "@awesome.me/webawesome/dist/components/button/button.js";
 import "@awesome.me/webawesome/dist/components/button-group/button-group.js";

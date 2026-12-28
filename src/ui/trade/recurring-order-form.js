@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on, Show } from "../runtime/solid-reactivity.js";
@@ -18,7 +19,7 @@ export function createRecurringOrderForm({
         class: "transition-100 focus:ring-primary-200 flex w-[5.5rem] flex-none cursor-pointer items-center justify-between gap-1 rounded-lg bg-zinc-800 py-1.5 pr-1.5 pl-2.5 font-medium text-zinc-100 outline-none hover:bg-zinc-700 focus:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
         get disabled() { return order.isSubmitting(); },
         get children() {
-          const label = renderView(document.createElement("span"), order.period);
+          const label = renderView(document.createElement("span"), () => t(order.period()));
           const arrow = document.createElement("div");
           arrow.className = "i-tabler:chevron-down size-4 flex-none text-zinc-400";
           return [label, arrow];
@@ -32,7 +33,7 @@ export function createRecurringOrderForm({
             const label = document.createElement("span");
             return renderView(label, () => {
               label.className = period === order.period() ? "text-primary-200" : "text-zinc-100";
-              return period;
+              return t(period);
             });
           },
         }));
@@ -71,15 +72,15 @@ export function createRecurringOrderForm({
       setInput("");
       const icon = document.createElement("div");
       icon.className = "i-tabler:check size-5 flex-none text-green-400";
-      toast.show({ icon, message: "DCA order placed" });
+      toast.show({ icon, message: t("DCA order placed") });
     }, { defer: true }));
 
     const estimated = createComponent(Amount, { showZero: true, get value() { return outPerOrder() ?? 0; } });
     const estimate = renderView(document.createElement("div"), () => html`
       <div class="truncate text-2xl font-semibold ${outPerOrder() ? "" : "text-zinc-500"}">${resolveView(estimated)}</div>
-      <div class="text-sm leading-4 text-zinc-500">per order</div>`);
+      <div class="text-sm leading-4 text-zinc-500">${t("per order")}</div>`);
     const assets = assetPair({
-      swap, portfolio, SellCard, BuyCard, labels: ["Spending", "Receiving"], input, setInput, disabled: order.isSubmitting,
+      swap, portfolio, SellCard, BuyCard, labels: [t("Spending"), t("Receiving")], input, setInput, disabled: order.isSubmitting,
       useBalance: portion => fillBalance(portion, setInput), flip: () => swap.swapAssetPair(), estimate,
     });
     const count = createComponent(NumberInput, {
@@ -100,8 +101,8 @@ export function createRecurringOrderForm({
     });
     const recent = createComponent(SwapAssetSummary, { get disabled() { return order.isSubmitting(); } });
     const controls = createComponent(ApprovalButtons, {
-      onCancelClick: () => back(), onApproveClick: () => order.submit(), cancelTitle: "Back",
-      get approveTitle() { return order.isOrderTooLow() ? `Min $${recurringOrderLimits.minOrderUsd} Each` : "Start DCA"; },
+      onCancelClick: () => back(), onApproveClick: () => order.submit(), cancelTitle: t("Back"),
+      get approveTitle() { return order.isOrderTooLow() ? t`Min $${recurringOrderLimits.minOrderUsd} Each` : t("Start DCA"); },
       get isApproveDisabled() { return !canSubmit(); }, get isApproveLoading() { return order.isSubmitting(); }, omitBottomSpacer: !isPopup,
     });
     const header = createComponent(Header, {});
@@ -112,20 +113,20 @@ export function createRecurringOrderForm({
       const showSchedule = order.amountPerOrder() !== null && order.orderCountNumber() && duration() && swap.sellAsset() && swap.buyAsset();
       return html`${resolveView(header)}${assets}
         <div class="space-y-3 rounded-xl bg-zinc-900 p-4">
-          <div class="text-sm text-zinc-400">Schedule</div>
-          <div class="flex items-center gap-2">${resolveView(count)}<span class="flex-none text-sm text-zinc-400">orders over</span>
+          <div class="text-sm text-zinc-400">${t("Schedule")}</div>
+          <div class="flex items-center gap-2">${resolveView(count)}<span class="flex-none text-sm text-zinc-400">${t("orders over")}</span>
             ${resolveView(interval)}${resolveView(period)}</div>
           ${!order.isOrderCountValid() && order.orderCountInput().trim() ? html`<div class="text-xs text-yellow-400">
-            Orders must be between ${recurringOrderLimits.minOrders} and ${recurringOrderLimits.maxOrders}.</div>` : nothing}
-          ${!order.isIntervalValid() && order.intervalInput().trim() ? html`<div class="text-xs text-yellow-400">Interval cannot exceed 1 year.</div>` : nothing}
+            ${t("Orders must be between")} ${recurringOrderLimits.minOrders} ${t("and")} ${recurringOrderLimits.maxOrders}.</div>` : nothing}
+          ${!order.isIntervalValid() && order.intervalInput().trim() ? html`<div class="text-xs text-yellow-400">${t("Interval cannot exceed 1 year.")}</div>` : nothing}
           ${showSchedule ? html`<div class="border-t border-zinc-800 pt-1 text-xs text-zinc-500">
-            ${resolveView(amount)} ${swap.sellAsset().symbol} every ${order.intervalNumber()} ${order.period()}${(order.intervalNumber() ?? 1) > 1 ? "s" : ""}
-            (${order.orderCountNumber()} orders over ${duration()})</div>` : nothing}
+            ${resolveView(amount)} ${swap.sellAsset().symbol} ${t("every")} ${order.intervalNumber()} ${t((order.intervalNumber() ?? 1) > 1 ? order.period() + "s" : order.period())}
+            (${order.orderCountNumber()} ${t("orders over")} ${duration()})</div>` : nothing}
         </div>
         <div class="mt-auto space-y-4">
-          ${selectedAccount()?.type === "readonly" ? html`<wa-callout variant="warning">This wallet is read-only and cannot place orders.</wa-callout>` : resolveView(notice())}
+          ${selectedAccount()?.type === "readonly" ? html`<wa-callout variant="warning">${t("This wallet is read-only and cannot place orders.")}</wa-callout>` : resolveView(notice())}
           ${issue ? html`<wa-callout variant="danger">${issue}</wa-callout>` : nothing}
-          ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any DCA order transaction.</wa-callout>` : nothing}
+          ${lowSol() ? html`<wa-callout variant="warning">${t("We recommend having at least")} ${minimumSol} ${t("SOL for any DCA order transaction.")}</wa-callout>` : nothing}
           ${order.submitError() ? html`<wa-callout variant="danger">${order.submitError()}</wa-callout>` : nothing}
           ${resolveView(recent)}${resolveView(controls)}
         </div>`;

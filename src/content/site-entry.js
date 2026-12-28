@@ -1,3 +1,4 @@
+import { configureTicker } from "./ticker/locale.js";
 const PROVIDER_PATH = "/src/provider/solana.js";
 
 export function createContentScript({
@@ -31,6 +32,7 @@ export function createContentScript({
         !tickerDisabledSites.includes(site.site) && sitePatterns[site.site].test(page),
       );
       if (matchingSites.length === 0) return;
+      await configureTicker(browser.storage?.local);
 
       const { SiteContextManager } = await loadSiteContext();
       const { CandidateResolver, MAX_PROBES_PER_WINDOW } = await loadCandidateResolver();

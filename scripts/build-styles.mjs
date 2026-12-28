@@ -124,7 +124,7 @@ async function walletTemplates() {
   const ui = new URL("src/ui/", project);
   const modules = (await readdir(ui, { recursive: true }))
     .map(file => file.replaceAll("\\", "/"))
-    .filter(file => file.endsWith(".js") && !file.startsWith("vendor/"));
+    .filter(file => file.endsWith(".js") && !file.startsWith("vendor/") && !file.startsWith("i18n/"));
   const paths = [...pages, ...modules.map(file => "src/ui/" + file)].sort();
   const sources = await Promise.all(paths.map(file => readFile(new URL(file, project), "utf8")));
   // A Lit interpolation can follow a class immediately, e.g. z-0${suffix}.

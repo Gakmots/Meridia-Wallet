@@ -1,7 +1,8 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, For, on } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
-import { canCancelOrder, createOrderAmount, formatOrderDuration, formatOrderTimestamp, isTrailingOrder, orderFill, orderStatus, trailingWatermark } from "./order-presentation.js";
+import { canCancelOrder, createOrderAmount, formatOrderDuration, formatOrderTimestamp, isTrailingOrder, orderFill, orderStatus, trailingWatermark, triggerLabel } from "./order-presentation.js";
 import { createPriceOrderEditor } from "./order-edit.js";
 import { formatSlippage } from "./limit-order-controls.js";
 import { orderActions } from "./order-list.js";
@@ -13,16 +14,16 @@ function row(label, value) {
 
 function priceRows({ order, trigger, tp, sl, watermark }) {
   const bracket = [
-    row("Take profit", tp), row("TP slippage", formatSlippage(order.tpSlippageBps)),
-    row("Stop loss", sl), row("SL slippage", formatSlippage(order.slSlippageBps)),
+    row(t("Take profit"), tp), row(t("TP slippage"), formatSlippage(order.tpSlippageBps)),
+    row(t("Stop loss"), sl), row(t("SL slippage"), formatSlippage(order.slSlippageBps)),
   ];
   if (order.orderType === "oco") return bracket;
-  if (order.orderType === "otoco") return [row(`Entry (${order.triggerCondition})`, trigger), row("Entry slippage", formatSlippage(order.slippageBps)), ...bracket];
-  const entry = row(`Trigger (${order.triggerCondition})`, trigger);
-  if (!isTrailingOrder(order)) return [entry, row("Slippage", formatSlippage(order.slippageBps))];
-  return [row("Trail", `${order.trailingBps / 100}%`), entry,
-    trailingWatermark(order) != null ? row(order.triggerCondition === "below" ? "Peak" : "Trough", watermark) : nothing,
-    row("Slippage", formatSlippage(order.slippageBps))];
+  if (order.orderType === "otoco") return [row(t`Entry (${triggerLabel(order.triggerCondition)})`, trigger), row(t("Entry slippage"), formatSlippage(order.slippageBps)), ...bracket];
+  const entry = row(t`Trigger (${triggerLabel(order.triggerCondition)})`, trigger);
+  if (!isTrailingOrder(order)) return [entry, row(t("Slippage"), formatSlippage(order.slippageBps))];
+  return [row(t("Trail"), `${order.trailingBps / 100}%`), entry,
+    trailingWatermark(order) != null ? row(order.triggerCondition === "below" ? t("Peak") : t("Trough"), watermark) : nothing,
+    row(t("Slippage"), formatSlippage(order.slippageBps))];
 }
 
 function cancelButton(props, state, recurring) {
@@ -30,7 +31,7 @@ function cancelButton(props, state, recurring) {
   if (!withdraw && !canCancelOrder(state, recurring)) return nothing;
   const action = withdraw ? "withdraw" : "cancel";
   const style = withdraw ? "bg-amber-400 hover:bg-amber-300 text-zinc-950" : "bg-red-500/90 hover:bg-red-500 text-zinc-50";
-  const title = props.isSubmitting ? orderActions[action].pending : withdraw ? "Withdraw" : "Cancel order";
+  const title = props.isSubmitting ? orderActions[action].pending : withdraw ? t("Withdraw") : t("Cancel order");
   return html`<button
     class="${recurring ? "" : "flex-1"} cursor-pointer rounded-full font-semibold py-2.5 transition-100 disabled:opacity-50 disabled:cursor-not-allowed ${style}"
     ?disabled=${props.isSubmitting} @click=${() => props.onAction(action)}>${title}</button>`;
@@ -84,8 +85,8 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
     return renderView(element, () => {
       const order = props.order;
       const edit = editing();
-      const label = recurring ? "DCA" : isTrailingOrder(order) ? "Trailing Stop Loss"
-        : order.orderType === "single" ? "Limit" : order.orderType.toUpperCase();
+      const label = recurring ? "DCA" : isTrailingOrder(order) ? t("Trailing Stop Loss")
+        : order.orderType === "single" ? t("Limit") : order.orderType.toUpperCase();
       const tokenAmount = (value, display) => value === null ? "—" : html`${resolveView(display)} ${symbol()}`;
       const parsedNextFill = Date.parse(order.nextFillAt);
       const parsedCreated = Date.parse(order.createdAt);
@@ -93,29 +94,29 @@ export function createOrderDetailsContent({ Amount, ShortAddress, NumberInput, u
         <div class="flex items-center justify-between gap-3"><div class="flex min-w-0 items-center gap-2 text-base font-semibold text-zinc-100">
           <span class="max-w-32 truncate">${symbol()}</span><span class="flex-none">→</span>
           <span class="max-w-32 truncate">${props.symbolFor(order.outputMint)}</span></div>${orderStatus(state())}</div>
-        ${edit ? html`<div class="text-primary-200 bg-primary-200/10 ring-primary-200/30 rounded-lg px-3 py-2 text-xs ring-1">You are in edit mode</div>` : nothing}
-        <div class="space-y-2">${row("Order type", label)}
+        ${edit ? html`<div class="text-primary-200 bg-primary-200/10 ring-primary-200/30 rounded-lg px-3 py-2 text-xs ring-1">${t("You are in edit mode")}</div>` : nothing}
+        <div class="space-y-2">${row(t("Order type"), label)}
           ${recurring ? [
-            row("Interval", formatOrderDuration(order.intervalSeconds)), row("Rounds", `${order.roundsFilled} / ${order.numberOfRounds}`),
-            row("Total deposit", tokenAmount(deposit(), deposited)), row("Remaining", tokenAmount(remaining(), left)),
-            order.nextFillAt ? row("Next fill", formatOrderTimestamp(parsedNextFill)) : nothing,
-            row("Created", formatOrderTimestamp(parsedCreated)),
+            row(t("Interval"), formatOrderDuration(order.intervalSeconds)), row(t("Rounds"), `${order.roundsFilled} / ${order.numberOfRounds}`),
+            row(t("Total deposit"), tokenAmount(deposit(), deposited)), row(t("Remaining"), tokenAmount(remaining(), left)),
+            order.nextFillAt ? row(t("Next fill"), formatOrderTimestamp(parsedNextFill)) : nothing,
+            row(t("Created"), formatOrderTimestamp(parsedCreated)),
           ] : [
             edit ? edit.fields : priceRows({ order, trigger, tp, sl, watermark }),
-            row("Filled", html`<div class="text-right"><div>${Math.round(orderFill(order) * 100)}%</div>
+            row(t("Filled"), html`<div class="text-right"><div>${Math.round(orderFill(order) * 100)}%</div>
               ${remaining() !== null && deposit() !== null ? html`<div class="truncate text-xs text-zinc-500">${resolveView(filled)} / ${resolveView(deposited)} ${symbol()}</div>` : nothing}</div>`),
-            row("Created", formatOrderTimestamp(order.createdAt)), row("Expires", formatOrderTimestamp(order.expiresAt)),
+            row(t("Created"), formatOrderTimestamp(order.createdAt)), row(t("Expires"), formatOrderTimestamp(order.expiresAt)),
           ]}
-          ${row("Order ID", id)}
+          ${row(t("Order ID"), id)}
         </div>
         ${!recurring && order.events.length ? html`<div class="border-t border-zinc-800 pt-2">
-          <div class="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">Transactions (${order.events.length})</div>
+          <div class="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">${t("Transactions (")}${order.events.length})</div>
           <ul class="space-y-2">${resolveView(events())}</ul></div>` : nothing}
       </div>
       ${edit ? edit.actions : recurring ? cancelButton(props, state(), true) : html`<div class="flex gap-2">
         ${canCancelOrder(state(), false) ? html`<wa-button
           appearance="filled" class="flex-1"
-          @click=${props.onEnterEdit}><div class="i-tabler:pencil size-4"></div>Edit</wa-button>` : nothing}
+          @click=${props.onEnterEdit}><div class="i-tabler:pencil size-4"></div>${t("Edit")}</wa-button>` : nothing}
         ${cancelButton(props, state(), false)}</div>`}`;
     });
   }

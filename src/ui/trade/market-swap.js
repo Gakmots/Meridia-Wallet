@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { UNSUPPORTED_TRANSACTION_VERSION } from "../../shared/hardware-transaction-version.js";
 import { executeSignedTransaction, UncertainTransactionError } from "./execute-signed-transaction.js";
 
@@ -29,9 +30,9 @@ function swapMetric({ outcome, signature, errorCode, inputMint, outputMint, uiAm
 function priceImpactWarning(quote) {
   if (quote.inUsdValue > 0 && quote.outUsdValue > 0) {
     const loss = (-quote.priceImpact).toFixed(2);
-    return `There's a ${loss}% difference between the USD value you pay and receive, meaning you're making an immediate loss with this swap.`;
+    return t`There's a ${loss}% difference between the USD value you pay and receive, meaning you're making an immediate loss with this swap.`;
   }
-  return "Price impact can't be estimated because one of these tokens has no USD price. Only swap if you understand the risk.";
+  return t("Price impact can't be estimated because one of these tokens has no USD price. Only swap if you understand the risk.");
 }
 
 export function createMarketSwapSubmit({

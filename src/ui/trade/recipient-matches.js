@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isAddress as isSolanaAddress } from "../../shared/solana-kit.js";
 import { isSupportedRecipientDomain } from "./recipient-domain.js";
 
@@ -32,8 +33,8 @@ export function collectRecipientMatches({ input, recent, saved, wallets, selecte
     groups.push({ title, rows });
   }
 
-  if (!query) addGroup("Recent", recent, recentLimit);
-  addGroup("Contacts", saved);
-  addGroup("Your wallets", wallets.filter(wallet => wallet.type !== "readonly"));
+  if (!query) addGroup(t("Recent"), recent, recentLimit);
+  addGroup(t("Contacts"), saved);
+  addGroup(t("Your wallets"), wallets.filter(wallet => wallet.type !== "readonly"));
   return groups;
 }

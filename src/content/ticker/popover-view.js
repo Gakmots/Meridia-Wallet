@@ -1,3 +1,4 @@
+import { t } from "./locale.js";
 import { html, nothing } from "../../ui/vendor/lit-html-source.js";
 import { chevronIcon, copyIcon, settingsIcon, shieldIcon, verifiedIcon } from "./icons.js";
 import { siteNames } from "./site-patterns.js";
@@ -60,24 +61,24 @@ function marketStats(token) {
   const ref = token.stockReference;
   const underlying = ref?.underlyingSymbol ? ` ($${ref.underlyingSymbol})` : "";
   return html`<div class="stats-row">
-    ${ref?.marketCap ? stat("Stock MCap", compactUsd(ref.marketCap), "Market cap of the underlying stock" + underlying) : stat("Market Cap", compactUsd(token.mcap))}
+    ${ref?.marketCap ? stat(t("Stock MCap"), compactUsd(ref.marketCap), "Market cap of the underlying stock" + underlying) : stat(t("Market Cap"), compactUsd(token.mcap))}
     ${ref ? [
-      stat("Mark Price", price(ref.markPrice), html`<div><b>Mark Price:</b> Price of underlying asset${underlying}</div><div><b>Price:</b> Last traded price of token on Solana</div>`),
-      stat("Discount", percent(ref.discountPct), html`<b>Discount:</b> Percentage discount compared to mark price`, tone(ref.discountPct)),
+      stat(t("Mark Price"), price(ref.markPrice), html`<div><b>${t("Mark Price:")}</b> ${t("Price of underlying asset")}${underlying}</div><div><b>${t("Price:")}</b> ${t("Last traded price of token on Solana")}</div>`),
+      stat(t("Discount"), percent(ref.discountPct), html`<b>${t("Discount:")}</b> ${t("Percentage discount compared to mark price")}`, tone(ref.discountPct)),
     ] : nothing}
-    ${token.issuer ? stat("Liquidity", liquidity(token)) : stat("Volume (24H)", compactUsd(token.volume))}
+    ${token.issuer ? stat(t("Liquidity"), liquidity(token)) : stat(t("Volume (24H)"), compactUsd(token.volume))}
   </div>`;
 }
 
 function similarTable(state, actions) {
   const stockMode = !!state.token.issuer;
-  const headers = stockMode ? ["Issuer", "Liquidity", "Price"] : ["Price", "24h", "Market Cap", "Volume"];
+  const headers = stockMode ? [t("Issuer"), t("Liquidity"), t("Price")] : [t("Price"), "24h", t("Market Cap"), t("Volume")];
   return html`<div>
     <button class="similar-toggle" type="button" aria-expanded=${state.similarOpen} @click=${actions.toggleSimilar}>
-      <span>Similar Tokens (${state.similar.length})</span>${chevronIcon(state.similarOpen)}
+      <span>${t("Similar Tokens (")}${state.similar.length})</span>${chevronIcon(state.similarOpen)}
     </button>
     ${state.similarOpen ? html`<div class="similar-table ${stockMode ? "stock-mode" : ""}">
-      <div class="similar-header"><span class="similar-cell token-col">Token</span>
+      <div class="similar-header"><span class="similar-cell token-col">${t("Token")}</span>
         ${headers.map(header => html`<span class="similar-cell ${header === "Issuer" ? "issuer-col" : ""}">${header}</span>`)}
       </div>
       ${state.similar.map(token => {
@@ -111,7 +112,7 @@ function shieldSection(warnings, open, onToggle) {
   const formatType = type => type.toLowerCase().split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
   return html`<div class="shield-section ${highRisk(warnings) ? "high-risk" : ""}">
     <button class="shield-toggle" type="button" aria-expanded=${open} @click=${onToggle}>
-      ${shieldIcon}<span>${warnings.length} JupShield ${warnings.length === 1 ? "Warning" : "Warnings"}</span>${chevronIcon(open)}
+      ${shieldIcon}<span>${warnings.length} JupShield ${warnings.length === 1 ? t("Warning") : t("Warnings")}</span>${chevronIcon(open)}
     </button>
     ${open ? html`<div class="shield-warnings">${warnings.map(warning => html`
       <div class="shield-warning-item ${["critical", "warning"].includes(warning.severity) ? "critical" : ""}">
@@ -137,13 +138,13 @@ function settingsSwitch(title, subtitle, checked, onToggle, warning) {
 function footer(state, site, actions, message) {
   const { settings, settingsOpen } = state;
   return html`<div class="footer-row"><div class="footer-spacer"></div><div class="footer-message">${message}</div>
-    <div class="settings"><button class="settings-gear ${settingsOpen ? "open" : ""}" type="button" aria-label="Ticker settings"
+    <div class="settings"><button class="settings-gear ${settingsOpen ? "open" : ""}" type="button" aria-label=${t("Ticker settings")}
       aria-expanded=${settingsOpen} @click=${actions.toggleSettings}>${settingsIcon}</button>
       ${settingsOpen && settings ? html`<div class="settings-menu" @click=${event => event.stopPropagation()}>
-        ${settingsSwitch(`Badges on ${siteNames[site]}`, "Takes effect after you reload", settings.siteEnabled, enabled => actions.updateSetting("siteEnabled", enabled))}
+        ${settingsSwitch(t`Badges on ${siteNames[site]}`, t("Takes effect after you reload"), settings.siteEnabled, enabled => actions.updateSetting("siteEnabled", enabled))}
         ${settings.verifiedOnly === null ? nothing
-          : settingsSwitch("Verified tokens only", "Applies to every site", settings.verifiedOnly,
-            enabled => actions.updateSetting("verifiedOnly", enabled), "Unverified tokens can be scams")}
+          : settingsSwitch(t("Verified tokens only"), t("Applies to every site"), settings.verifiedOnly,
+            enabled => actions.updateSetting("verifiedOnly", enabled), t("Unverified tokens can be scams"))}
       </div>` : nothing}
     </div>
   </div>`;
@@ -157,7 +158,8 @@ const statusFields = {
 
 export function popoverView(state, { actions, site, chartHost }) {
   if (state.status !== "success") {
-    const [style, text] = statusFields[state.status];
+    const [style, message] = statusFields[state.status];
+    const text = t(message);
     return footer(state, site, actions, html`<div class=${style}>${text}</div>`);
   }
   const { token, hover } = state;
@@ -166,8 +168,8 @@ export function popoverView(state, { actions, site, chartHost }) {
     <div class="token-header">${assetIcon(token, "token-icon")}
       <div class="token-info">
         <div class="token-symbol-row"><span class="token-symbol">${token.symbol}</span>${token.isVerified ? verifiedIcon : nothing}</div>
-        <div class="address-row"><span class="token-address" title="Click to copy address" @click=${actions.copyAddress}>
-          ${state.copied ? "Copied!" : shortened(token.id)}</span>${copyIcon(actions.copyAddress)}</div>
+        <div class="address-row"><span class="token-address" title=${t("Click to copy address")} @click=${actions.copyAddress}>
+          ${state.copied ? t("Copied!") : shortened(token.id)}</span>${copyIcon(actions.copyAddress)}</div>
         ${token.issuer ? html`<div class="token-issuer">${[token.issuer, token.redemption].filter(Boolean).join(" · ")}</div>` : nothing}
       </div>
       <div class="price-section"><div class="price">${price(token.price)}</div>
@@ -183,8 +185,8 @@ export function popoverView(state, { actions, site, chartHost }) {
     ${state.similar.length ? similarTable(state, actions) : nothing}
     ${warnings.length ? shieldSection(warnings, state.warningsOpen, actions.toggleWarnings) : nothing}
     <div class="buttons-container"><div class="cta-row">
-      <button class="token-page-btn wa-neutral wa-filled" type="button" @click=${actions.openTokenPage}>View on Jupiter<span class="arrow-icon">↗</span></button>
-      <button class="swap-btn wa-brand" type="button" @click=${event => actions.openSwap(event, token, "swap")}><span class="cta-label">Buy ${tickerLabel(token.symbol)}</span><span class="arrow-icon">→</span></button>
-    </div>${footer(state, site, actions, html`<div class="disclaimer">Always verify the contract address before buying.</div>`)}</div>
+      <button class="token-page-btn wa-neutral wa-filled" type="button" @click=${actions.openTokenPage}>${t("View on Jupiter")}<span class="arrow-icon">↗</span></button>
+      <button class="swap-btn wa-brand" type="button" @click=${event => actions.openSwap(event, token, "swap")}><span class="cta-label">${t("Buy")} ${tickerLabel(token.symbol)}</span><span class="arrow-icon">→</span></button>
+    </div>${footer(state, site, actions, html`<div class="disclaimer">${t("Always verify the contract address before buying.")}</div>`)}</div>
   </div>`;
 }

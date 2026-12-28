@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { BlockedAddressNotice } from "../accounts/blocked-address-notice.js";
 import { insert } from "../runtime/dom-slots.js";
 import { Show, createComponent, createMemo } from "../runtime/solid-reactivity.js";
@@ -17,7 +18,7 @@ export function createApprovalContext({ WalletApi, WalletClient, useScreening })
     insert(panel, createComponent(BlockedAddressNotice, {
       get address() { return props.address; },
       action: {
-        label: "Close",
+        label: t("Close"),
         async onClick() { await WalletClient.approve({ id: requestId(), isApproved: false }); },
       },
     }));

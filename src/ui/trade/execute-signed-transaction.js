@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { Encoding } from "../../shared/solana-encoding.js";
 import { getTransactionDecoder } from "../../shared/solana-kit.js";
 import { HTTPError, TimeoutError } from "../../shared/http.js";
@@ -21,8 +22,8 @@ function ambiguousTransport(error) {
 export class UncertainTransactionError extends Error {
   constructor(signature) {
     super(signature
-      ? `Transaction status is unknown. Check signature ${signature} before trying again.`
-      : "Transaction status is unknown. Check your wallet activity before trying again.");
+      ? t`Transaction status is unknown. Check signature ${signature} before trying again.`
+      : t("Transaction status is unknown. Check your wallet activity before trying again."));
     this.signature = signature;
   }
 }

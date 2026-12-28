@@ -1,6 +1,7 @@
+import { t } from "../i18n/index.js";
 import { onCleanup } from "../runtime/solid-reactivity.js";
 
-export const unknownOrderStatus = "Order status unknown. We're refreshing your orders. Check Your Orders before trying again.";
+export const unknownOrderStatus = t("Order status unknown. We're refreshing your orders. Check Your Orders before trying again.");
 
 function prependOrder(cache, order) {
   if (!cache?.pages.length) {

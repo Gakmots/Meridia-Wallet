@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isWebLink } from "./web-link.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -6,7 +7,7 @@ import { renderView, resolveView } from "../runtime/render-view.js";
 import { DesktopSmallBalanceToggle, DesktopTokenSearch, DesktopTokenTable, desktopElement, matchPortfolioTokens } from "../desktop-portfolio.js";
 import { WalletRoute } from "../wallet-routes.js";
 
-const MINIMUMS = [["None", 0], ["≥$0.01", 0.01], ["≥$1.00", 1], ["≥$5.00", 5]];
+const MINIMUMS = [[t("None"), 0], ["≥$0.01", 0.01], ["≥$1.00", 1], ["≥$5.00", 5]];
 const precision = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const toolButton = "transition-100 relative flex size-11 cursor-pointer items-center justify-center border-l border-zinc-800 hover:bg-zinc-900/50 hover:text-zinc-50";
 const listEnd = "border-t border-zinc-800 p-3 text-center text-zinc-500";
@@ -39,24 +40,24 @@ export function createTokenList({
   function Funding({ navigate, sendEvent }) {
     const options = [
       {
-        icon: "i-tabler:arrow-down-left", title: "Receive on Solana", action: "receive",
-        description: "From an exchange or another wallet",
+        icon: "i-tabler:arrow-down-left", title: t("Receive on Solana"), action: "receive",
+        description: t("From an exchange or another wallet"),
         open: () => navigate(WalletRoute.RECEIVE),
       },
       {
-        icon: "i-tabler:building-bridge-2", title: "Receive from other chains", action: "receive_cross_chain",
-        description: "Ethereum, Base and more",
+        icon: "i-tabler:building-bridge-2", title: t("Receive from other chains"), action: "receive_cross_chain",
+        description: t("Ethereum, Base and more"),
         open: () => navigate(`${WalletRoute.RECEIVE}?chain=ethereum`),
       },
       {
-        icon: "i-tabler:credit-card", title: "Buy with card", action: "buy",
-        description: "Up to $50,000 · about 5 min · KYC",
+        icon: "i-tabler:credit-card", title: t("Buy with card"), action: "buy",
+        description: t("Up to $50,000 · about 5 min · KYC"),
         open: () => window.open(onRamp("empty_state_buy"), "_blank", "noopener,noreferrer"),
       },
     ];
     return html`<div class="space-y-4 p-4"><div class="space-y-1">
-      <div class="text-lg font-semibold">Add funds to get started</div>
-      <div class="text-sm text-zinc-400">Receive crypto or buy it with a card.</div></div>
+      <div class="text-lg font-semibold">${t("Add funds to get started")}</div>
+      <div class="text-sm text-zinc-400">${t("Receive crypto or buy it with a card.")}</div></div>
       <div class="space-y-2">${options.map(({ icon, title, description, action, open }) => html`
         <button class="transition-100 flex w-full cursor-pointer items-center gap-3 rounded-xl bg-zinc-900 px-4 py-2.5 text-left hover:bg-zinc-800"
           @click=${() => { sendEvent(homeMetric, { action, placement: "empty_state" }); open(); }}>
@@ -93,15 +94,15 @@ export function createTokenList({
       const trigger = document.createElement("div");
       renderView(trigger, () => {
         trigger.className = `flex items-center cursor-pointer text-zinc-400 transition-100 group border-b border-zinc-500 border-dashed gap-1 ${tooltipOpen() ? "border-zinc-300" : ""}`;
-        return html`<div>Holdings:</div>
+        return html`<div>${t("Holdings:")}</div>
           ${!query.data ? html`<wa-skeleton effect="sheen" class="h-5 w-20 rounded bg-zinc-800"></wa-skeleton>`
             : settings.showBalances ? resolveView(value) : html`<div class="text-zinc-400">${mask}</div>`}`;
       });
       const tip = document.createElement("div");
       tip.className = "mt-1.5 max-w-56 rounded-md bg-zinc-900 px-2.5 py-1.5 text-sm ring-1 ring-zinc-700";
-      renderView(tip, () => html`Excludes Jupiter Lend deposits, which are counted in DeFi positions.
+      renderView(tip, () => html`${t("Excludes Jupiter Lend deposits, which are counted in DeFi positions.")}
         ${settings.showBalances && hiddenValue() >= 0.01
-          ? html`<div class="mt-1.5">Includes ${resolveView(excluded)} in tokens hidden by your minimum value filter.</div>` : nothing}`);
+          ? html`<div class="mt-1.5">${t("Includes")} ${resolveView(excluded)} ${t("in tokens hidden by your minimum value filter.")}</div>` : nothing}`);
       const holdings = createComponent(Tooltip, { trigger, content: tip, onOpenChange: setTooltipOpen });
 
       const filterIcon = document.createElement("div");
@@ -109,7 +110,7 @@ export function createTokenList({
         ${settings.holdingsValueFilter !== 0 ? html`<div class="bg-primary-200 absolute top-1 right-1 size-2 rounded-full"></div>` : nothing}`);
       const filter = dropdown({
         trigger: {
-          label: "Minimum value", class: toolButton, children: filterIcon
+          label: t("Minimum value"), class: toolButton, children: filterIcon
         },
         items: MINIMUMS.map(([label, value]) => menuItem({
           children: label,
@@ -207,7 +208,7 @@ export function createTokenList({
       if (!query.data && (!props.desktop || !query.isError)) return Array.from({ length: props.desktop ? 4 : 20 }, loadingRow);
       if (isEmpty()) return resolveView(empty());
       if (props.desktop && query.isError && !query.data) return html`
-        <button type="button" class="desktop-text-button" @click=${() => query.refetch()}>Retry loading tokens</button>`;
+        <button type="button" class="desktop-text-button" @click=${() => query.refetch()}>${t("Retry loading tokens")}</button>`;
       return resolveView(rows());
     }
 
@@ -217,8 +218,8 @@ export function createTokenList({
       const hidden = belowMinimum().length;
       return html`<div>${resolveView(toolbar())}${body()}</div>
         ${!props.desktop && !isEmpty() ? hidden
-          ? html`<div class=${listEnd}>${hidden} hidden ${hidden === 1 ? "token" : "tokens"}</div>`
-          : query.data ? html`<div class=${listEnd}>No more tokens</div>` : nothing : nothing}`;
+          ? html`<div class=${listEnd}>${hidden === 1 ? t`${hidden} hidden token` : t`${hidden} hidden tokens`}</div>`
+          : query.data ? html`<div class=${listEnd}>${t("No more tokens")}</div>` : nothing : nothing}`;
     });
   };
 }

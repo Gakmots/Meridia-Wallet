@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { searchField } from "../components/search-field.js";
 import { assetRow } from "./asset-row.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -71,7 +72,7 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
     }
 
     const header = createComponent(PageHeader, {
-      get title() { return buys() ? "Select Buy Asset" : "Select Sell Asset"; }, onBack: back,
+      get title() { return buys() ? t("Select Buy Asset") : t("Select Sell Asset"); }, onBack: back,
     });
     const rows = createComponent(For, {
       get each() { return tokens(); },
@@ -112,8 +113,8 @@ export function createSwapAssetPicker({ PageHeader, Image, NumberDisplay, Amount
         <div class="flex flex-col items-start gap-1"><wa-skeleton effect="sheen" class="h-4 w-12 rounded bg-zinc-900"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-24 rounded bg-zinc-900"></wa-skeleton></div>
         <div class="flex-1"></div><div class="flex flex-col items-end gap-1"><wa-skeleton effect="sheen" class="h-4 w-20 rounded bg-zinc-900"></wa-skeleton><wa-skeleton effect="sheen" class="h-3 w-12 rounded bg-zinc-900"></wa-skeleton></div>
       </div>`) : html`${resolveView(rows())}${results.isError ? html`<div class="space-y-1 p-3 text-center text-zinc-400">
-        <p>Could not load token search results.</p>
-        <button class="cursor-pointer text-primary-200" type="button" @click=${() => results.refetch()}>Retry</button>
-      </div>` : portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">No more tokens</div>` : nothing}`}</div>`);
+        <p>${t("Could not load token search results.")}</p>
+        <button class="cursor-pointer text-primary-200" type="button" @click=${() => results.refetch()}>${t("Retry")}</button>
+      </div>` : portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">${t("No more tokens")}</div>` : nothing}`}</div>`);
   };
 }

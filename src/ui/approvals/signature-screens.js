@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isDurableNonceTransaction } from "../../shared/durable-nonce.js";
 import { BalanceAmount, ChangeAmount } from "../components/amount-display.js";
 import { CompactNumber } from "../components/compact-number.js";
@@ -34,7 +35,7 @@ export function createSignatureScreens({
   });
 
   const ApproveMessageScreen = createApprovalScreen({
-    title: "Sign Message", useRequestId, AccountBoundary, Header,
+    title: t("Sign Message"), useRequestId, AccountBoundary, Header,
     loadPendingRequest: request => WalletClient.getPendingMessage(request),
     initialView: "message",
     views: [
@@ -58,7 +59,7 @@ export function createSignatureScreens({
   });
 
   const ApproveTransactionScreen = createApprovalScreen({
-    title: "Confirm Transaction", className: "relative flex flex-1 flex-col space-y-4 p-4",
+    title: t("Confirm Transaction"), className: "relative flex flex-1 flex-col space-y-4 p-4",
     useRequestId, AccountBoundary, Header,
     loadPendingRequest: request => WalletClient.getPendingTransaction(request),
     initialView: "simulation",

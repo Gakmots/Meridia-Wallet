@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
@@ -24,8 +25,8 @@ export function createWalletSettings(dependencies) {
       onSpendingLimitClick: () => navigate(WalletRoute.SETTINGS_AUTO_APPROVE_LIMITS),
       onDailyLimitClick: () => navigate(WalletRoute.SETTINGS_DAILY_LIMIT),
     });
-    return renderSettingsPage(PageHeader, "Auto Approve", header => html`${header}
-      ${settings.biometricSigning ? html`<p class="leading-5 text-yellow-400">Auto Approve is paused while Verify Every Signature is enabled.</p>` : ""}
+    return renderSettingsPage(PageHeader, t("Auto Approve"), header => html`${header}
+      ${settings.biometricSigning ? html`<p class="leading-5 text-yellow-400">${t("Auto Approve is paused while Verify Every Signature is enabled.")}</p>` : ""}
       ${resolveView(panel)}`);
   }
 

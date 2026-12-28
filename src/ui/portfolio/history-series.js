@@ -1,11 +1,13 @@
-const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format;
-const utcDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }).format;
+import { dateLocale, t } from "../i18n/index.js";
+
+const timeOfDay = new Intl.DateTimeFormat(dateLocale, { hour: "2-digit", minute: "2-digit" }).format;
+const utcDate = new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "short", timeZone: "UTC" }).format;
 
 export const historyRanges = {
-  "24h": { label: "1D", slotMs: 900_000, slots: 96, formatSince: timeOfDay },
-  "7d": { label: "1W", slotMs: 86_400_000, slots: 7, formatSince: utcDate },
-  "30d": { label: "1M", slotMs: 86_400_000, slots: 30, formatSince: utcDate },
-  "90d": { label: "3M", slotMs: 86_400_000, slots: 90, formatSince: utcDate },
+  "24h": { label: t("1D"), slotMs: 900_000, slots: 96, formatSince: timeOfDay },
+  "7d": { label: t("1W"), slotMs: 86_400_000, slots: 7, formatSince: utcDate },
+  "30d": { label: t("1M"), slotMs: 86_400_000, slots: 30, formatSince: utcDate },
+  "90d": { label: t("3M"), slotMs: 86_400_000, slots: 90, formatSince: utcDate },
 };
 
 export function interpolatePortfolioHistory(history, currentValue, { slotMs, slots }, now) {

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { batch, createComponent, createEffect, createMemo, createSignal, on, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -58,8 +59,8 @@ export function createMarketSwapForm({
       toast.show({
         icon: checkIcon(),
         message: [
-          "Swapped ", createComponent(CompactNumber, { value: receipt.sellAmount, type: "compact" }), " ", receipt.sellSymbol,
-          " to ", createComponent(CompactNumber, { value: receipt.buyAmount, type: "compact" }), " ", receipt.buySymbol,
+          t("Swapped "), createComponent(CompactNumber, { value: receipt.sellAmount, type: "compact" }), " ", receipt.sellSymbol,
+          t(" to "), createComponent(CompactNumber, { value: receipt.buyAmount, type: "compact" }), " ", receipt.buySymbol,
         ],
         onClick: () => setShowReceipt(true),
       });
@@ -93,7 +94,7 @@ export function createMarketSwapForm({
           <div class="inline-flex justify-end gap-1 text-sm leading-4 text-zinc-500">${resolveView(estimatedValue)} ${resolveView(impact)}</div>`);
 
     const assets = assetPair({
-      swap, portfolio, SellCard, BuyCard, labels: ["Selling", "Buying"], input, setInput, disabled,
+      swap, portfolio, SellCard, BuyCard, labels: [t("Selling"), t("Buying")], input, setInput, disabled,
       useBalance: fraction => fillBalance(fraction, setInput), flip, estimate,
     });
     const rate = createComponent(ExchangeRate, {
@@ -104,9 +105,9 @@ export function createMarketSwapForm({
       class: "text-sm font-medium text-zinc-400", get isLoading() { return loading(); }, get quote() { return quote(); },
     });
     const fees = [
-      ["Min Receive", createComponent(MinimumReceived, { get isLoading() { return loading(); } })],
-      ["Network Fee", createComponent(NetworkFee, { get isLoading() { return loading(); }, get quote() { return quote(); } })],
-      ["Platform Fee", createComponent(PlatformFee, { get isLoading() { return loading(); }, get feeBps() { return quote()?.platformFee?.feeBps ?? 0; } })],
+      [t("Min Receive"), createComponent(MinimumReceived, { get isLoading() { return loading(); } })],
+      [t("Network Fee"), createComponent(NetworkFee, { get isLoading() { return loading(); }, get quote() { return quote(); } })],
+      [t("Platform Fee"), createComponent(PlatformFee, { get isLoading() { return loading(); }, get feeBps() { return quote()?.platformFee?.feeBps ?? 0; } })],
     ];
     const receipt = createComponent(TransactionDetails, {
       get transaction() { return showReceipt() ? receiptTransaction(swap.swapResult()) : null; },
@@ -116,7 +117,7 @@ export function createMarketSwapForm({
     const notices = createComponent(AdditionalNotices, {});
     const recent = createComponent(SwapAssetSummary, { get disabled() { return disabled(); } });
     const actions = createComponent(ApprovalButtons, {
-      onCancelClick: () => back(), onApproveClick: () => swap.submit(), cancelTitle: "Back", approveTitle: "Swap",
+      onCancelClick: () => back(), onApproveClick: () => swap.submit(), cancelTitle: t("Back"), approveTitle: t("Swap"),
       get isApproveDisabled() { return !canSubmit(); }, get isApproveLoading() { return disabled(); }, omitBottomSpacer: !isPopup,
     });
     const header = createComponent(Header, {});
@@ -134,11 +135,11 @@ export function createMarketSwapForm({
             <div class="flex-none text-zinc-400">${label}</div><div class="min-w-0 font-medium">${resolveView(value)}</div></div>`) : nothing}
         </div>${resolveView(receipt)}
         <div class="mt-auto space-y-4">
-          ${readOnly() ? html`<wa-callout variant="warning">This wallet is read-only and cannot perform any actions.</wa-callout>` : resolveView(notice())}
+          ${readOnly() ? html`<wa-callout variant="warning">${t("This wallet is read-only and cannot perform any actions.")}</wa-callout>` : resolveView(notice())}
           ${resolveView(notices)}
-          ${same ? html`<wa-callout variant="danger">Select different assets to swap.</wa-callout>` : nothing}
+          ${same ? html`<wa-callout variant="danger">${t("Select different assets to swap.")}</wa-callout>` : nothing}
           ${error ? html`<wa-callout variant="danger">${error}</wa-callout>` : nothing}
-          ${lowSol() ? html`<wa-callout variant="warning">We recommend having at least ${minimumSol} SOL for any limit or DCA swap transaction.</wa-callout>` : nothing}
+          ${lowSol() ? html`<wa-callout variant="warning">${t("We recommend having at least")} ${minimumSol} ${t("SOL for any limit or DCA swap transaction.")}</wa-callout>` : nothing}
           ${resolveView(recent)}${resolveView(actions)}</div>`;
     });
   };

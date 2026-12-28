@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { startOwnedTimer } from "../runtime/owned-browser-effects.js";
 import { batch, createEffect, createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { chunk } from "../vendor/collection-utils.js";
@@ -55,7 +56,7 @@ export function useReclaimQuote({ owner, mints, hardware }) {
     const current = quote();
     if (current && performance.now() >= quoteDeadline()) {
       setExpired(true);
-      setError("Reclaim quote expired. Go back and review again.");
+      setError(t("Reclaim quote expired. Go back and review again."));
       return null;
     }
     if (!canApprove() || !current) return null;
@@ -86,7 +87,7 @@ export function useReclaimQuote({ owner, mints, hardware }) {
       const tooSmall = entry => entry.code === amountTooSmallCode;
       const quotes = responses.some(entry => !tooSmall(entry)) ? responses.filter(entry => !tooSmall(entry)) : responses;
       const failed = quotes.find(entry => entry.code !== 0 || entry.error);
-      if (failed) throw new Error(failed.error || "Failed to craft transaction");
+      if (failed) throw new Error(failed.error || t("Failed to craft transaction"));
       if (quotes.some(entry => entry.accounts.length === 0)) throw new Error("Unable to confirm account actions. Please try again.");
       if (quotes.length === 0 || quotes.some(entry => entry.transactions.length === 0)) throw new Error("Failed to craft transaction");
 
@@ -114,7 +115,7 @@ export function useReclaimQuote({ owner, mints, hardware }) {
       batch(() => {
         setQuote(null);
         setQuotedOwner(undefined);
-        setError(reason instanceof Error ? reason.message : "Failed to craft transaction");
+        setError(reason instanceof Error ? reason.message : t("Failed to craft transaction"));
       });
     } finally {
       setRefreshing(false);

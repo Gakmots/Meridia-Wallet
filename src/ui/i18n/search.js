@@ -1,0 +1,22 @@
+// English source text → Simplified Chinese, Spanish
+export const search = {
+  "Verified": ["已验证", "Verificado"],
+  "Verified tokens only": ["仅显示已验证代币", "Solo tokens verificados"],
+  "Clear All": ["全部清除", "Borrar todo"],
+  "Earn": ["赚取收益", "Ganar"],
+  "Lend": ["借出", "Prestar"],
+  "Multiply": ["杠杆", "Multiplicar"],
+  "Borrow": ["借入", "Pedir prestado"],
+  "Perps": ["永续合约", "Perpetuos"],
+  "Screener": ["筛选器", "Filtro"],
+  "Features": ["功能", "Funciones"],
+  "Feature": ["功能", "Función"],
+  "Net Worth": ["净资产", "Patrimonio"],
+  "Spot": ["现货", "Contado"],
+  "Search": ["搜索", "Buscar"],
+  "Trending": ["热门", "Tendencias"],
+  "See Less": ["收起", "Ver menos"],
+  "See More": ["查看更多", "Ver más"],
+  "No results found": ["没有找到结果", "Sin resultados"],
+  "Search token, wallet, or feature": ["搜索代币、钱包或功能", "Buscar token, billetera o función"],
+};

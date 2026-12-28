@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { setupCard } from "./setup-card.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
@@ -27,13 +28,13 @@ export function renderWalletLabel({
 
   renderView(form, () => {
     return html`
-      <div><label class=${labelStyle}>Wallet Label</label>${labelInput}</div>
+      <div><label class=${labelStyle}>${t("Wallet Label")}</label>${labelInput}</div>
       ${passwordField(enterPassword)}
       ${passwordField(confirmPassword)}
       ${confirmation() ?? nothing}
       ${biometricToggle() ? html`<div class="pt-3">${biometricToggle()}</div>` : nothing}
       <button class="wa-brand mt-2 w-full" ?disabled=${busy()}>
-        ${saving() ? "Loading..." : "Next"}
+        ${saving() ? t("Loading...") : t("Next")}
       </button>
     `;
   });
@@ -41,8 +42,8 @@ export function renderWalletLabel({
   return setupCard(() => html`
     ${heading}
     <p class="leading-tight text-zinc-400">${hidePasswords()
-      ? "Enter a short label for your wallet."
-      : "Enter a short label for your wallet, and secure it with a strong password."}</p>
+      ? t("Enter a short label for your wallet.")
+      : t("Enter a short label for your wallet, and secure it with a strong password.")}</p>
     ${form}
   `);
 }

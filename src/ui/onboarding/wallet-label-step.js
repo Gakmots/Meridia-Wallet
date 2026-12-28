@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { indexedWalletLabel, maxWalletNameGraphemes } from "../../shared/wallet-labels.js";
 import { LabelField, walletNameError } from "../components/label-field.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
@@ -86,21 +87,21 @@ export function WalletLabelStep() {
   const [confirmationInput, setConfirmationInput] = createSignal("");
   const biometric = useWalletLabelBiometrics();
   const passphraseConfirmation = createPassphraseField({
-    label: "Confirm BIP-39 passphrase",
+    label: t("Confirm BIP-39 passphrase"),
     required: true,
-    description: "Re-enter the passphrase used to preview these addresses. The wallet will not save it.",
+    description: t("Re-enter the passphrase used to preview these addresses. The wallet will not save it."),
   });
   const form = document.createElement("form");
   const busy = createMemo(() => saving() || biometric.status() !== null);
   const canRegister = createMemo(() => isPasskeySupported() && passwordInput().length >= minimumPasswordLength && passwordInput() === confirmationInput());
   const biometricDisabled = createMemo(() => busy() || !biometric.hasPendingCredential() && !canRegister());
   const biometricDescription = createMemo(() => {
-    if (!isPasskeySupported()) return "Not available on this device";
-    if (biometric.status() === "registering") return "Registering...";
-    if (biometric.status() === "verifying") return "Verifying...";
-    if (saving()) return "Saving your wallet...";
-    if (canRegister()) return "Turning this on creates your wallet and continues to the next step";
-    return "Enter and confirm your password to enable biometric unlock";
+    if (!isPasskeySupported()) return t("Not available on this device");
+    if (biometric.status() === "registering") return t("Registering...");
+    if (biometric.status() === "verifying") return t("Verifying...");
+    if (saving()) return t("Saving your wallet...");
+    if (canRegister()) return t("Turning this on creates your wallet and continues to the next step");
+    return t("Enter and confirm your password to enable biometric unlock");
   });
   const hasWallet = createMemo(() => accounts().length > 0);
   // Keep the password fields mounted during submission, even when the account list refreshes.
@@ -115,13 +116,13 @@ export function WalletLabelStep() {
   function validatePassword(password, confirmation) {
     if (!password) return false;
     if (password !== confirmation) {
-      modal.alert({ title: "Passwords Do Not Match", content: "Please ensure that your passwords match." });
+      modal.alert({ title: t("Passwords Do Not Match"), content: t("Please ensure that your passwords match.") });
       return false;
     }
     if (password.length < minimumPasswordLength) {
       modal.alert({
-        title: "Password Too Short",
-        content: `Your password must be at least ${minimumPasswordLength} characters long.`,
+        title: t("Password Too Short"),
+        content: t`Your password must be at least ${minimumPasswordLength} characters long.`,
       });
       return false;
     }
@@ -152,7 +153,7 @@ export function WalletLabelStep() {
         await biometric.enable();
       } catch (error) {
         console.error("Biometric registration failed", error);
-        modal.alert({ title: "Setup Failed", content: "Biometric registration failed. Try again or use your password." });
+        modal.alert({ title: t("Setup Failed"), content: t("Biometric registration failed. Try again or use your password.") });
         return;
       }
       if (!biometric.hasPendingCredential()) return;
@@ -174,7 +175,7 @@ export function WalletLabelStep() {
         await biometric.save(password);
       } catch (error) {
         console.error("Failed to save biometric unlock", error);
-        modal.alert({ title: "Setup Failed", content: "Biometric unlock could not be saved. You can enable it later in Settings." });
+        modal.alert({ title: t("Setup Failed"), content: t("Biometric unlock could not be saved. You can enable it later in Settings.") });
       }
     }
     setStep(OnboardingStep.SHARED_RECOMMEMDED_SETTINGS);
@@ -189,7 +190,7 @@ export function WalletLabelStep() {
         const content = document.createElement("div");
         content.className = "break-words";
         content.textContent = error instanceof Error ? error.message : String(error);
-        modal.alert({ title: "Failed to Add Wallet", content });
+        modal.alert({ title: t("Failed to Add Wallet"), content });
       }
       setSaving(false);
     }
@@ -206,7 +207,7 @@ export function WalletLabelStep() {
         else biometric.reset();
       },
       cardClass: "bg-zinc-800",
-      title: "Biometric Unlock",
+      title: t("Biometric Unlock"),
       get description() { return biometricDescription(); },
     });
   });
@@ -214,11 +215,11 @@ export function WalletLabelStep() {
   return renderWalletLabel({
     form,
     heading: OnboardingHeading({
-      title: "Label Your Wallet", get previousStep() { return previousStep(); }, get disabled() { return busy(); },
+      title: t("Label Your Wallet"), get previousStep() { return previousStep(); }, get disabled() { return busy(); },
     }),
     labelInput: createComponent(LabelField, {
       class: "transition-100 w-full rounded-xl bg-zinc-950 p-3 ring-1 ring-zinc-800 outline-none",
-      placeholder: "eg. Trading, Savings, Investments",
+      placeholder: t("eg. Trading, Savings, Investments"),
       name: walletNameField,
       get disabled() { return busy(); },
       get input() { return labelInput(); },
@@ -228,11 +229,11 @@ export function WalletLabelStep() {
     }),
     hidePasswords,
     enterPassword: {
-      label: "Enter Password", name: passwordField, placeholder: "At least 6 characters",
+      label: t("Enter Password"), name: passwordField, placeholder: t("At least 6 characters"),
       readOnly: hasWallet, onInput: event => setPasswordInput(event.currentTarget.value),
     },
     confirmPassword: {
-      label: "Confirm Password", name: confirmPasswordField, placeholder: "Re-enter your password",
+      label: t("Confirm Password"), name: confirmPasswordField, placeholder: t("Re-enter your password"),
       readOnly: hasWallet, onInput: event => setConfirmationInput(event.currentTarget.value),
     },
     confirmation: () => importForm().type === WalletImportType.SEED_PHRASE && importForm().requiresPassphrase

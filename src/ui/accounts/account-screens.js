@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -15,7 +16,7 @@ export function createManageWalletsScreen({ PageHeader, AccountList, ScrollArea,
       window.open(`/popup.html#${WalletRoute.ONBOARD}`, "_blank");
     }
 
-    const header = PageHeader({ title: "Manage Wallets", onBack: dismissAccountPicker });
+    const header = PageHeader({ title: t("Manage Wallets"), onBack: dismissAccountPicker });
     const list = createComponent(AccountList, {
       get isPicker() { return picking(); },
       get scrollToNewAccounts() { return followNew(); },
@@ -36,7 +37,7 @@ export function createManageWalletsScreen({ PageHeader, AccountList, ScrollArea,
       ${picking() ? nothing : html`
         <div class="absolute bottom-0 left-0 w-full border-t border-zinc-700 bg-zinc-950 p-4">
           <wa-button appearance="filled" class="group relative w-full"
-            @click=${addWallet}><div>Add New Wallet</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></wa-button>
+            @click=${addWallet}><div>${t("Add New Wallet")}</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></wa-button>
         </div>`}`);
   };
 }
@@ -64,12 +65,12 @@ export function createAccountKeyScreen({ PageHeader, ConfirmExport, toBase58, us
     });
 
     const dialog = createComponent(ConfirmExport, {
-      title: "Export Key/Seed",
+      title: t("Export Key/Seed"),
       get address() { return address(); },
       onConfirm: (data, authorizedAddress) => setRecord({ address: authorizedAddress, data }),
       onExit: back,
     });
-    const header = PageHeader({ title: "Export Key/Seed" });
+    const header = PageHeader({ title: t("Export Key/Seed") });
     const page = document.createElement("div");
     page.className = "space-y-4 p-4";
     renderView(page, () => {
@@ -77,11 +78,11 @@ export function createAccountKeyScreen({ PageHeader, ConfirmExport, toBase58, us
       return html`
         <div class="flex items-center gap-2">${header}<div class="flex h-6 items-center rounded-md bg-zinc-900 px-1.5 text-sm text-zinc-400">${account()?.label}</div></div>
         ${data ? html`<div class="space-y-3">
-          ${exportField("Address", address())}
-          ${exportField("Private Key (Base 58)", base58())}
-          ${exportField("Private Key (Base 64)", data.privateKey)}
+          ${exportField(t("Address"), address())}
+          ${exportField(t("Private Key (Base 58)"), base58())}
+          ${exportField(t("Private Key (Base 64)"), data.privateKey)}
           ${data.type === "mnemonic" ? html`<div>
-            <div class="flex items-center justify-between"><div class="text-zinc-400">Seed Phrase</div><div class="text-sm text-zinc-400">${data.path}</div></div>
+            <div class="flex items-center justify-between"><div class="text-zinc-400">${t("Seed Phrase")}</div><div class="text-sm text-zinc-400">${data.path}</div></div>
             <div class="rounded-xl bg-zinc-900 p-3 whitespace-pre-wrap select-all">${data.mnemonic}</div>
           </div>` : nothing}
         </div>` : html`<div class="h-48 rounded-xl bg-zinc-900 p-3"></div>`}`;

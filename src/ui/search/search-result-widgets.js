@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { ShortAddress } from "../components/short-address.js";
@@ -17,6 +18,8 @@ import { openSearchHistoryEntry } from "./result-url.js";
 
 const rowClass = "flex h-15 w-full cursor-pointer items-center gap-4 px-4 hover:bg-zinc-900";
 const titleClass = "truncate pb-0.5 text-sm leading-none font-semibold";
+
+const searchCategories = new Set(["Spot", "Perps", "Earn", "Lend", "Multiply", "Borrow", "Screener", "Feature", "Wallet"]);
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -51,9 +54,9 @@ export function SearchLinkResult(props) {
 
 export function VerifiedSearchSwitch(props) {
   const label = element("div", "flex items-center gap-1 text-xs text-zinc-500");
-  label.append(element("div", "i-tabler:rosette-discount-check size-3.5"), element("span", undefined, "Verified"));
+  label.append(element("div", "i-tabler:rosette-discount-check size-3.5"), element("span", undefined, t("Verified")));
   label.append(renderSwitch({
-    title: "Verified tokens only",
+    title: t("Verified tokens only"),
     get checked() { return props.checked; },
     onChange: checked => props.onChange(checked),
   }));
@@ -84,7 +87,7 @@ export function createSearchHistory(client) {
         return badge;
       }, title);
       insert(title, () => item.symbol);
-      insert(category, () => item.category);
+      insert(category, () => searchCategories.has(item.category) ? t(item.category) : item.category);
       return button;
     }
 
@@ -93,12 +96,12 @@ export function createSearchHistory(client) {
       get children() {
         const panel = element("div", "space-y-2 px-4 py-2");
         const header = element("div", "flex items-center justify-between");
-        const clear = element("button", "transition-100 cursor-pointer text-xs text-zinc-400 hover:text-zinc-100", "Clear All");
+        const clear = element("button", "transition-100 cursor-pointer text-xs text-zinc-400 hover:text-zinc-100", t("Clear All"));
         clear.addEventListener("click", async () => {
           await client.resetGlobalSearchHistory();
           props.refetchSearchHistory();
         });
-        header.append(element("span", "text-xs font-semibold text-zinc-400", "Recent"), clear);
+        header.append(element("span", "text-xs font-semibold text-zinc-400", t("Recent")), clear);
         const items = element("div", "flex flex-wrap items-center gap-1.5");
         panel.append(header, items);
         insert(items, createComponent(For, { get each() { return props.items; }, children: renderEntry }));

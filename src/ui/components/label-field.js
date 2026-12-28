@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import {
@@ -50,9 +51,9 @@ export { walletNameError } from "../../shared/wallet-labels.js";
 
 export function addressLabelError(label) {
   return {
-    empty: "Label can't be empty.",
-    unsafe: "Label has invalid characters.",
-    tooLong: "Label too long.",
+    empty: t("Label can't be empty."),
+    unsafe: t("Label has invalid characters."),
+    tooLong: t("Label too long."),
   }[validateLabel(label, maxAddressLabelGraphemes)];
 }
 

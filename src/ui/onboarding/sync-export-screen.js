@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { setupCard } from "./setup-card.js";
 import { syncWalletList } from "./sync-wallet-list.js";
@@ -14,27 +15,27 @@ export function JupiterSyncExport() {
     WalletClient, useWallet, useModal, useOnboarding,
   });
   const header = createComponent(OnboardingHeading, {
-    title: "Desktop to Mobile", previousStep: OnboardingStep.JUPITER_SYNC_TYPE,
+    title: t("Desktop to Mobile"), previousStep: OnboardingStep.JUPITER_SYNC_TYPE,
   });
   const wallets = syncWalletList(() => exportable, (index, account) => setExportable(index, "isSelected", !account.isSelected));
   const qr = createComponent(Show, {
     get when() { return view() === syncExportViews.QR_CODE; },
-    get children() { return SyncQr({ readPayload: qrPayload, direction: "Desktop to Mobile" }); },
+    get children() { return SyncQr({ readPayload: qrPayload, direction: t("Desktop to Mobile") }); },
   });
   function content() {
     const count = selectedCount();
     if (view() === syncExportViews.CHOOSE_WALLETS) {
-      return html`<p class="leading-tight text-zinc-400">Choose which wallets to export (Hardware wallets cannot be synced):</p>
-        ${exportable.length ? resolveView(wallets) : html`<wa-callout>NO VALID WALLETS FOUND</wa-callout>`}
-        <wa-button variant="brand" class="w-full" ?disabled=${!count} @click=${() => start()}>Continue</wa-button>`;
+      return html`<p class="leading-tight text-zinc-400">${t("Choose which wallets to export (Hardware wallets cannot be synced):")}</p>
+        ${exportable.length ? resolveView(wallets) : html`<wa-callout>${t("NO VALID WALLETS FOUND")}</wa-callout>`}
+        <wa-button variant="brand" class="w-full" ?disabled=${!count} @click=${() => start()}>${t("Continue")}</wa-button>`;
     }
     if (view() === syncExportViews.QR_CODE) return resolveView(qr);
     const exporting = view() === syncExportViews.CONFIRMATION_EXPORTING;
     if (!exporting && view() !== syncExportViews.CONFIRMATION) return nothing;
-    return html`<p class="leading-tight">You are exporting ${count} ${count > 1 ? "wallets" : "wallet"} to Jupiter Mobile. Please confirm your password to complete the sync.</p>
+    return html`<p class="leading-tight">${t("You are exporting")} ${count} ${count > 1 ? "wallets" : "wallet"} ${t("to Jupiter Mobile. Please confirm your password to complete the sync.")}</p>
       <form class="space-y-2" @submit=${confirm}>
-        <input placeholder="Confirm password to export" type="password" id="password-input" name="password-input">
-        <button class="wa-brand w-full" type="submit" ?disabled=${exporting}>${exporting ? "Exporting..." : "Export"}</button>
+        <input placeholder=${t("Confirm password to export")} type="password" id="password-input" name="password-input">
+        <button class="wa-brand w-full" type="submit" ?disabled=${exporting}>${exporting ? t("Exporting...") : t("Export")}</button>
       </form>`;
   }
   return setupCard(() => html`${resolveView(header)}${content()}`);

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createSignal } from "../runtime/solid-reactivity.js";
 
@@ -12,7 +13,7 @@ export function useDerivationInput(validate, alert) {
     confirm(select) {
       const path = readPath() || undefined;
       if (path && !validate(path)) {
-        alert({ title: "Invalid Derivation Path", content: "The custom derivation path you have entered is not valid." });
+        alert({ title: t("Invalid Derivation Path"), content: t("The custom derivation path you have entered is not valid.") });
       } else {
         select(path);
       }
@@ -21,9 +22,9 @@ export function useDerivationInput(validate, alert) {
       return html`<button type="button" class="wa-neutral wa-plain"
         aria-expanded=${String(expanded())} @click=${() => setExpanded(!expanded())}>
         <div class="i-tabler:caret-right-filled transition-100 -ml-1 size-5${expanded() ? " rotate-90" : ""}"></div>
-        <div>Use a custom derivation path</div></button>
+        <div>${t("Use a custom derivation path")}</div></button>
         ${expanded() ? html`<input class="${derivationInputClass}" type="text"
-          placeholder="eg. m/44'/501'/0'/0'" .value=${input()} @input=${event => setInput(event.currentTarget.value)}>` : nothing}`;
+          placeholder=${t("eg. m/44'/501'/0'/0'")} .value=${input()} @input=${event => setInput(event.currentTarget.value)}>` : nothing}`;
     },
   };
 }

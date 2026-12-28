@@ -1,11 +1,12 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { ApprovalButtons } from "../approvals/approval-controls.js";
 import { renderSettingsPage } from "./settings-layout.js";
 
 const passwordFields = [
-  { name: "current-input", label: "Current Password", placeholder: "Enter your current password" },
-  { name: "new-input", label: "New Password", placeholder: "Enter your new password" },
-  { name: "confirm-input", label: "Confirm New Password", placeholder: "Confirm your new password" },
+  { name: "current-input", label: t("Current Password"), placeholder: t("Enter your current password") },
+  { name: "new-input", label: t("New Password"), placeholder: t("Enter your new password") },
+  { name: "confirm-input", label: t("Confirm New Password"), placeholder: t("Confirm your new password") },
 ];
 
 export function createChangePasswordSettings({ PageHeader, WalletClient, useBack, useModal, useSettings }) {
@@ -13,7 +14,7 @@ export function createChangePasswordSettings({ PageHeader, WalletClient, useBack
     const { alert } = useModal();
     const { refresh, isBiometricEnabled } = useSettings();
     const back = useBack();
-    const buttons = ApprovalButtons({ onApproveClick: () => {}, onCancelClick: back, approveTitle: "Update" });
+    const buttons = ApprovalButtons({ onApproveClick: () => {}, onCancelClick: back, approveTitle: t("Update") });
 
     async function updatePassword(event) {
       event.preventDefault();
@@ -23,7 +24,7 @@ export function createChangePasswordSettings({ PageHeader, WalletClient, useBack
       );
       if ([oldPassword, newPassword, confirmedPassword].some(password => password.length < 6)) return;
       if (newPassword !== confirmedPassword) {
-        alert({ title: "Failed to Update Password", content: "New passwords do not match." });
+        alert({ title: t("Failed to Update Password"), content: t("New passwords do not match.") });
         return;
       }
       const biometricWasEnabled = isBiometricEnabled();
@@ -31,23 +32,23 @@ export function createChangePasswordSettings({ PageHeader, WalletClient, useBack
         await WalletClient.updatePassword({ oldPassword, newPassword });
         await refresh();
         alert({
-          title: "Password Updated",
+          title: t("Password Updated"),
           content: biometricWasEnabled
-            ? "Your password has been updated successfully. Biometric unlock has been disabled and will need to be re-enabled."
-            : "Your password has been updated successfully.",
+            ? t("Your password has been updated successfully. Biometric unlock has been disabled and will need to be re-enabled.")
+            : t("Your password has been updated successfully."),
         });
         back();
       } catch (error) {
         console.error("Failed to update password", error);
-        alert({ title: "Failed to Update Password", content: "Current password entered is incorrect." });
+        alert({ title: t("Failed to Update Password"), content: t("Current password entered is incorrect.") });
       }
     }
 
-    return renderSettingsPage(PageHeader, "Change Password", header => html`${header}
+    return renderSettingsPage(PageHeader, t("Change Password"), header => html`${header}
       ${isBiometricEnabled() ? html`
         <div class="flex items-start gap-2 rounded-xl bg-yellow-500/10 p-3 text-sm leading-tight text-yellow-200">
           <div class="i-tabler:alert-triangle mt-0.5 size-5 shrink-0"></div>
-          <span>Changing your password will disable biometric unlock. You'll need to re-enable it after updating your password.</span>
+          <span>${t("Changing your password will disable biometric unlock. You'll need to re-enable it after updating your password.")}</span>
         </div>` : nothing}
       <form class="space-y-3" @submit=${updatePassword}>
         ${passwordFields.map(({ name, label, placeholder }) => html`

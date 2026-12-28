@@ -1,10 +1,11 @@
+import { t } from "../i18n/index.js";
 import { scanFeedback } from "./scan-feedback.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 
-const allowed = ["View your addresses", "View your balances", "View your on-chain activity"];
-const disallowed = ["Sign without your approval", "Steal your private keys"];
+const allowed = [t("View your addresses"), t("View your balances"), t("View your on-chain activity")];
+const disallowed = [t("Sign without your approval"), t("Steal your private keys")];
 
 export function hostnameFromOrigin(origin) {
   if (typeof origin !== "string") return "unknown";
@@ -92,25 +93,25 @@ export function createConnectionApproval({
       const malicious = createMemo(() => scan.data?.result === "MALICIOUS" || scan.data?.verdict === "MALICIOUS");
       const feedback = scanFeedback(() => malicious() ? scan.data?.reportId : null, report);
       const warning = createMemo(() => malicious() ? RiskWarning({
-        subject: "website",
-        action: "proceed to connect",
+        subject: t("website"),
+        action: t("proceed to connect"),
         get warnings() { return scan.data?.warnings; },
       }) : null);
       const panel = document.createElement("div");
       panel.className = "flex flex-1 flex-col space-y-4 p-4";
-      const header = ApprovalHeader({ title: "Approve Connection" });
+      const header = ApprovalHeader({ title: t("Approve Connection") });
       const buttons = ApprovalButtons({
-        onCancelClick: () => answer(false), onApproveClick: () => answer(true), approveTitle: "Connect",
+        onCancelClick: () => answer(false), onApproveClick: () => answer(true), approveTitle: t("Connect"),
       });
       return renderView(panel, () => html`
         ${header}
         ${warning() ?? [
-          permissions("Connecting will allow the site to:", allowed, "bg-green-500/10", "i-tabler:check text-green-500"),
-          permissions("This will not allow the site to:", disallowed, "bg-red-500/10", "i-tabler:x text-red-500"),
+          permissions(t("Connecting will allow the site to:"), allowed, "bg-green-500/10", "i-tabler:check text-green-500"),
+          permissions(t("This will not allow the site to:"), disallowed, "bg-red-500/10", "i-tabler:x text-red-500"),
         ]}
         ${resolveView(feedback())}
         <div class="flex-1"></div>
-        <div class="text-center text-zinc-500">Only connect to websites you trust</div>
+        <div class="text-center text-zinc-500">${t("Only connect to websites you trust")}</div>
         ${buttons}
       `);
     }

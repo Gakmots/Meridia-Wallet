@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
 import { renderView } from "../runtime/render-view.js";
@@ -34,7 +35,7 @@ export function createTokenRisk({ Tooltip, ScrollArea, useQuery, fetchWarnings }
     }));
     const severe = createMemo(() => query.data?.filter(({ severity }) => severity === "critical" || severity === "warning") ?? []);
     const info = createMemo(() => query.data?.filter(({ severity }) => severity === "info") ?? []);
-    const label = () => (query.data?.length ?? 0) === 1 ? "1 Warning" : `${(query.data?.length ?? 0)} Warnings`;
+    const label = () => (query.data?.length ?? 0) === 1 ? t("1 Warning") : t`${(query.data?.length ?? 0)} Warnings`;
     return createComponent(Show, {
       get when() { return query.data?.length; },
       get children() {
@@ -52,7 +53,7 @@ export function createTokenRisk({ Tooltip, ScrollArea, useQuery, fetchWarnings }
               class: "max-h-50vh space-y-3 p-3", gradientClass: "rounded-md",
               get children() {
                 return renderView(document.createElement("div"), () => html`
-                  <h1 class="font-semibold ${warningColor(severe().length > 0)}">${(query.data?.length ?? 0)} JupShield ${(query.data?.length ?? 0) === 1 ? "Warning" : "Warnings"}</h1>
+                  <h1 class="font-semibold ${warningColor(severe().length > 0)}">${(query.data?.length ?? 0)} JupShield ${(query.data?.length ?? 0) === 1 ? t("Warning") : t("Warnings")}</h1>
                   ${severe().length ? html`<div class="mt-3 w-full space-y-3 rounded-md bg-rose-400/8 p-3">${severe().map(item => warningMessage(item, true))}</div>` : nothing}
                   ${info().length ? html`<div class="mt-3 w-full space-y-3 px-3">${info().map(item => warningMessage(item, false))}</div>` : nothing}`);
               },

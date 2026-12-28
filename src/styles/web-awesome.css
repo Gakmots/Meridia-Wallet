@@ -21,6 +21,26 @@
   --wa-form-control-background-color: var(--wa-color-surface-raised);
 }
 
+:root.wa-light, .popover.wa-light {
+  color-scheme: light;
+  --wa-font-family-body: "Inter Variable", system-ui, sans-serif;
+  --wa-color-surface-default: #f2f6fa;
+  --wa-color-surface-raised: #ffffff;
+  --wa-color-surface-lowered: #e8eff6;
+  --wa-color-surface-border: #b7c8d9;
+  --wa-color-text-normal: #102940;
+  --wa-color-text-quiet: #456079;
+  --wa-color-brand-fill-loud: #006b60;
+  --wa-color-brand-on-loud: white;
+  --wa-color-brand-fill-normal: #d8f3ee;
+  --wa-color-brand-on-normal: #005c52;
+  --wa-color-neutral-fill-normal: #e2ebf4;
+  --wa-color-neutral-on-normal: #142c45;
+  --wa-color-focus: #00776a;
+  --wa-form-control-border-radius: .75rem;
+  --wa-form-control-background-color: var(--wa-color-surface-raised);
+}
+
 wa-dialog {
   --width: min(28rem, 95vw);
   --spacing: 1rem;

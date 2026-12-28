@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { address as assertSolanaAddress } from "../../shared/solana-kit.js";
 import { createComponent, createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -12,7 +13,7 @@ import { OnboardingStep, WalletImportType } from "./setup-state.js";
 function connectionErrorMessage(error) {
   if (typeof error === "string") return error;
   if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
-  return "An unknown error has occured, please try again.";
+  return t("An unknown error has occured, please try again.");
 }
 
 export function ImportTrezor() {
@@ -37,7 +38,7 @@ export function ImportTrezor() {
     } catch (reason) {
       console.error(reason);
       const message = connectionErrorMessage(reason);
-      modal.alert({ title: "Failed to Connect", content: message });
+      modal.alert({ title: t("Failed to Connect"), content: message });
       recordError(reason, { error: { type: "trezor:import" } });
       setError(message);
       setConnecting(false);
@@ -46,7 +47,7 @@ export function ImportTrezor() {
 
   onMount(() => connect());
   const header = createComponent(OnboardingHeading, {
-    title: "Connect Trezor", previousStep: OnboardingStep.IMPORT_HARDWARE_WALLET,
+    title: t("Connect Trezor"), previousStep: OnboardingStep.IMPORT_HARDWARE_WALLET,
   });
   function reconnect() {
     if (connecting()) return;
@@ -55,12 +56,12 @@ export function ImportTrezor() {
   }
   return setupCard(() => html`${resolveView(header)}
     <ul class="list-inside list-decimal space-y-2">
-      <li>Connect and unlock your Trezor device</li>
-      <li>Approve all relevant browser permissions</li>
-      <li>Follow the instructions in Trezor Suite</li>
+      <li>${t("Connect and unlock your Trezor device")}</li>
+      <li>${t("Approve all relevant browser permissions")}</li>
+      <li>${t("Follow the instructions in Trezor Suite")}</li>
     </ul>
     <wa-button variant="brand" class="w-full" ?disabled=${connecting()} @click=${reconnect}>
-      ${connecting() ? "Connecting..." : "Reconnect"}
+      ${connecting() ? t("Connecting...") : t("Reconnect")}
     </wa-button>
-    ${error() ? html`<wa-callout variant="danger">Error: ${error()}</wa-callout>` : nothing}`);
+    ${error() ? html`<wa-callout variant="danger">${t("Error:")} ${error()}</wa-callout>` : nothing}`);
 }

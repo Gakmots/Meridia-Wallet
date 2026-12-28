@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isOpera } from "../../shared/browser-environment.js";
 import { iconElement } from "../components/icon.js";
 import { dropdown, iconMenuItem } from "../components/dropdown.js";
@@ -51,24 +52,24 @@ const WalletHeader = () => {
   }
 
   const menuItems = createMemo(() => {
-    const items = [iconMenuItem("Settings", "i-tabler:settings", () => navigate(WalletRoute.SETTINGS))];
+    const items = [iconMenuItem(t("Settings"), "i-tabler:settings", () => navigate(WalletRoute.SETTINGS))];
     if (!isOpera()) {
       items.push(settings.uiMode === "popup"
-        ? iconMenuItem("Side Panel Mode", "i-tabler:layout-sidebar-right", () => useSidepanelMode())
-        : iconMenuItem("Popup Mode", "i-tabler:picture-in-picture-top", () => usePopupMode()));
+        ? iconMenuItem(t("Side Panel Mode"), "i-tabler:layout-sidebar-right", () => useSidepanelMode())
+        : iconMenuItem(t("Popup Mode"), "i-tabler:picture-in-picture-top", () => usePopupMode()));
     }
     if (!isExpandedWallet) {
-      items.push(iconMenuItem("Expand View", "i-tabler:arrows-diagonal", () => useStandaloneMode()));
+      items.push(iconMenuItem(t("Expand View"), "i-tabler:arrows-diagonal", () => useStandaloneMode()));
     }
     items.push(
       iconMenuItem("Jupiter Sync", "i-tabler:device-mobile-bolt", () => useStandaloneMode(`${WalletRoute.ONBOARD}?type=jupiter-sync`)),
-      iconMenuItem("Lock Wallet", "i-tabler:lock-password", () => lock()),
+      iconMenuItem(t("Lock Wallet"), "i-tabler:lock-password", () => lock()),
     );
     return items;
   });
   const menu = dropdown({
     trigger: {
-      label: "Wallet menu",
+      label: t("Wallet menu"),
       class: "transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50",
       get disabled() { return !showHeaderActions(); },
       get classList() { return { hidden: !showHeaderActions() }; },
@@ -94,7 +95,7 @@ const WalletHeader = () => {
           ?disabled=${!canOpenAccounts()} @click=${toggleAccountPicker}>
         ${resolveView(avatar)}<span class="truncate pl-3 font-semibold">${account().label}</span>
         ${canOpenAccounts() ? isSwitching()
-          ? html`<wa-spinner label="Switching"></wa-spinner>`
+          ? html`<wa-spinner label=${t("Switching")}></wa-spinner>`
           : html`<span class="i-tabler:chevron-down ml-1.5 size-5 shrink-0 text-zinc-500"></span>` : nothing}
       </button>${resolveView(copy)}${resolveView(tags)}`;
     });
@@ -111,12 +112,12 @@ const WalletHeader = () => {
     header.inert = isSwitching();
     const portfolio = isExpandedWallet ? html`<button type="button" class="desktop-portfolio-link"
       aria-current=${location.pathname === WalletRoute.HOME ? "page" : nothing}
-      @click=${() => navigate(WalletRoute.HOME)}>Portfolio</button>` : nothing;
+      @click=${() => navigate(WalletRoute.HOME)}>${t("Portfolio")}</button>` : nothing;
     if (!visibleAccount()) return html`${portfolio}<div class="flex items-center gap-2">
       ${resolveView(createComponent(BrandMark, { class: "size-7" }))}<div class="font-semibold">Meridia Wallet</div>
     </div>`;
     return html`${portfolio}${resolveView(account)}<div class="flex-1"></div>
-      <button type="button" aria-label="Search wallet" ?hidden=${!showHeaderActions()}
+      <button type="button" aria-label=${t("Search wallet")} ?hidden=${!showHeaderActions()}
         class="transition-100 h-full shrink-0 cursor-pointer px-3 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50"
         @click=${() => location.pathname === WalletRoute.SEARCH ? goBack() : navigate(WalletRoute.SEARCH)}>
         <div class="i-tabler:search size-5"></div>

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { Encoding } from "../../shared/solana-encoding.js";
 import { walletNameError } from "../../shared/wallet-labels.js";
 import { decodeMnemonic, isBip32Path, normalizePrivateKey, verifyMnemonicAccount } from "./wallet-keys.js";
@@ -21,19 +22,19 @@ function invalidAccount(reason) {
 }
 
 function parseAccount(account) {
-  if (!isObject(account)) return invalidAccount("Unreadable wallet data.");
+  if (!isObject(account)) return invalidAccount(t("Unreadable wallet data."));
   const nameError = walletNameError(account.label);
   if (nameError) return invalidAccount(nameError);
-  if (!isBoundedString(account.private_key, MAX_PRIVATE_KEY_LENGTH)) return invalidAccount("Invalid private key.");
+  if (!isBoundedString(account.private_key, MAX_PRIVATE_KEY_LENGTH)) return invalidAccount(t("Invalid private key."));
 
   const fields = { label: account.label.trim(), private_key: account.private_key };
   if (account.type === "private_key") return { type: "private_key", ...fields };
-  if (account.type !== "seed_phrase") return invalidAccount("Unsupported wallet type.");
+  if (account.type !== "seed_phrase") return invalidAccount(t("Unsupported wallet type."));
 
   const path = account.derivation_path;
   if (!isBoundedString(account.seed_phrase, MAX_SEED_PHRASE_LENGTH)
     || !isBoundedString(path, MAX_PATH_LENGTH) || path.split("/").length > MAX_PATH_COMPONENTS || !isBip32Path(path)) {
-    return invalidAccount("Invalid seed phrase or derivation path.");
+    return invalidAccount(t("Invalid seed phrase or derivation path."));
   }
   return { type: "seed_phrase", ...fields, seed_phrase: account.seed_phrase, derivation_path: path };
 }
@@ -77,7 +78,7 @@ export async function reviewSyncAccounts(payload, existingAddresses, createSigne
       accounts.push(account);
       seen.add(address);
     } catch {
-      rejectedAccounts.push({ index, reason: "Invalid private key, seed phrase, or derivation path." });
+      rejectedAccounts.push({ index, reason: t("Invalid private key, seed phrase, or derivation path.") });
     }
   }
   return { accounts, rejectedAccounts };

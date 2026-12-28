@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { getCompiledTransactionMessageDecoder, getTransactionDecoder } from "../../shared/solana-kit.js";
 import { Encoding } from "../runtime/codecs.js";
 import { wellKnownTokens } from "./token-constants.js";
@@ -34,7 +35,7 @@ export async function signHardwareReclaims({ quote, cacheDeadline, sign, execute
     checkCacheDeadline();
     const result = await execute({ requestId: transaction.requestId, ...signed });
     if (result.signature) onSignature(result.signature);
-    if (result.code !== 0) throw new Error(result.error ?? "Transaction failed");
+    if (result.code !== 0) throw new Error(result.error ?? t("Transaction failed"));
     completedAccounts += accounts.length;
     onProgress(completedAccounts);
   }

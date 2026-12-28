@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -33,7 +34,7 @@ export function createOnboardingScreen({
     const blockedImport = createMemo(() => blocked() ? createComponent(BlockedImport, {
       get address() { return searchParams.blocked; },
       get importing() { return importSource(); },
-      action: { label: "Back", onClick: goBack },
+      action: { label: t("Back"), onClick: goBack },
     }) : nothing);
     const progress = createMemo(() => blocked() ? nothing : createComponent(Progress, {}));
     const footer = createComponent(Footer, {});

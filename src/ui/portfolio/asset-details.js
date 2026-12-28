@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -90,10 +91,10 @@ export function createAssetDetails({
       navigate(`${WalletRoute.SWAP}?${query}`);
     }
     const actions = [
-      ["Swap", "i-tabler:arrows-left-right", swap],
-      ["Send", "i-tabler:arrow-up-right", () => navigate(`${WalletRoute.SEND}?mint=${mint()}`)],
-      ["Receive", "i-tabler:arrow-down-left", () => navigate(WalletRoute.RECEIVE)],
-      ["Buy", "i-tabler:credit-card", () => window.open(onRamp("asset_buy"), "_blank")],
+      [t("Swap"), "i-tabler:arrows-left-right", swap],
+      [t("Send"), "i-tabler:arrow-up-right", () => navigate(`${WalletRoute.SEND}?mint=${mint()}`)],
+      [t("Receive"), "i-tabler:arrow-down-left", () => navigate(WalletRoute.RECEIVE)],
+      [t("Buy"), "i-tabler:credit-card", () => window.open(onRamp("asset_buy"), "_blank")],
     ];
 
     function hint(label, tip) {
@@ -101,26 +102,26 @@ export function createAssetDetails({
     }
     function referenceSection(read) {
       const marks = [
-        stat(hint("Stock MCap", () => ["Market cap of the underlying stock", presentSymbol(read().underlyingSymbol)]),
+        stat(hint(t("Stock MCap"), () => [t("Market cap of the underlying stock"), presentSymbol(read().underlyingSymbol)]),
           fragment(() => formatLargeNumbers(read().marketCap, "currency"))),
-        stat(hint("Mark Price", () => [
-          fragment(() => html`<span class="font-medium text-zinc-50">Mark Price:</span> Price of underlying asset${presentSymbol(read().underlyingSymbol)}`),
-          fragment(() => html`<span class="font-medium text-zinc-50">Price:</span> Last traded price of token on Solana`),
+        stat(hint(t("Mark Price"), () => [
+          fragment(() => html`<span class="font-medium text-zinc-50">${t("Mark Price:")}</span> ${t("Price of underlying asset")}${presentSymbol(read().underlyingSymbol)}`),
+          fragment(() => html`<span class="font-medium text-zinc-50">${t("Price:")}</span> ${t("Last traded price of token on Solana")}`),
         ]), number(() => read().markPrice, "$", "long")),
-        stat(hint("Discount", () => [fragment(() => html`<span class="font-medium text-zinc-50">Discount:</span>`), " Percentage discount compared to mark price"]),
+        stat(hint(t("Discount"), () => [fragment(() => html`<span class="font-medium text-zinc-50">${t("Discount:")}</span>`), t(" Percentage discount compared to mark price")]),
           createComponent(Percentage, { get value() { return read().discountPct; }, hideBackground: true })),
       ];
       return fragment(() => html`<div class="border-b border-zinc-800 p-4">
-        <div class="mb-3 flex items-baseline justify-between gap-2"><span class="text-xs tracking-wide text-zinc-500 uppercase">Stock Reference</span>
+        <div class="mb-3 flex items-baseline justify-between gap-2"><span class="text-xs tracking-wide text-zinc-500 uppercase">${t("Stock Reference")}</span>
           ${issuerLabel() ? html`<span class="truncate text-xs text-zinc-400">${issuerLabel()}</span>` : nothing}</div>
         <div class=${statGrid}>${read().marketCap ? marks[0] : nothing}${marks[1]}${marks[2]}</div></div>`);
     }
     const reference = createComponent(Show, { get when() { return stock(); }, children: referenceSection });
     const pnlStats = [
-      stat("Balance", whileLoading(() => portfolio.isLoading, number(() => balance()?.amount ?? 0))),
-      stat("Value", whileLoading(() => portfolio.isLoading, number(() => balance()?.value ?? 0, "$"))),
-      stat("Avg Entry", whileLoading(() => position.isLoading, number(() => position.data?.averageEntry ?? 0, "$"))),
-      ...[["Total PnL", "pnlTotal"], ["Unrealised", "pnlUnrealised"], ["Realised", "pnlRealised"]].map(([label, field]) =>
+      stat(t("Balance"), whileLoading(() => portfolio.isLoading, number(() => balance()?.amount ?? 0))),
+      stat(t("Value"), whileLoading(() => portfolio.isLoading, number(() => balance()?.value ?? 0, "$"))),
+      stat(t("Avg Entry"), whileLoading(() => position.isLoading, number(() => position.data?.averageEntry ?? 0, "$"))),
+      ...[[t("Total PnL"), "pnlTotal"], [t("Unrealised"), "pnlUnrealised"], [t("Realised"), "pnlRealised"]].map(([label, field]) =>
         stat(label, fragment(() => {
           if (position.isLoading) return loadingValue();
           const value = position.data?.[field] ?? 0;
@@ -128,10 +129,10 @@ export function createAssetDetails({
         }))),
     ];
     const marketFields = [
-      ["Market Cap", asset => asset.mcap, "currency"], ["FDV", asset => asset.fdv, "currency"],
-      ["Liquidity", asset => asset.liquidity, "currency"],
-      ["Volume (24H)", asset => (asset.stats24h?.buyVolume ?? 0) + (asset.stats24h?.sellVolume ?? 0), "currency"],
-      ["Traders (24H)", asset => asset.stats24h?.numTraders, "integer"], ["Holders", asset => asset.holderCount, "integer"],
+      [t("Market Cap"), asset => asset.mcap, "currency"], ["FDV", asset => asset.fdv, "currency"],
+      [t("Liquidity"), asset => asset.liquidity, "currency"],
+      [t("Volume (24H)"), asset => (asset.stats24h?.buyVolume ?? 0) + (asset.stats24h?.sellVolume ?? 0), "currency"],
+      [t("Traders (24H)"), asset => asset.stats24h?.numTraders, "integer"], [t("Holders"), asset => asset.holderCount, "integer"],
     ];
     const marketStats = marketFields.map(([label, read, kind]) => stat(label, fragment(() => market.data
       ? formatLargeNumbers(read(market.data) ?? 0, kind) : nothing)));
@@ -159,7 +160,7 @@ export function createAssetDetails({
       ${resolveView(chart)}
       <div class="${statGrid} border-y border-zinc-800 p-4">${pnlStats}</div>
       ${resolveView(trades)}
-      <div class="p-4"><h3 class="decoration-primary-200 mb-4 font-medium underline underline-offset-8">About ${symbol()}</h3>
+      <div class="p-4"><h3 class="decoration-primary-200 mb-4 font-medium underline underline-offset-8">${t("About")} ${symbol()}</h3>
         <p class="leading-tight break-words whitespace-pre-line text-zinc-400">${plainAssetDescription(description.data?.description) || dash}</p></div>`);
   };
 }

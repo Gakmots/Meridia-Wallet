@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { iconElement } from "../components/icon.js";
 import { dropdown, iconMenuItem } from "../components/dropdown.js";
 import { balanceMask } from "../components/amount-display.js";
@@ -41,9 +42,9 @@ function AccountMenu(props) {
 
   function confirmDeletion() {
     modal.confirm({
-      title: "Confirm Delete Wallet",
-      content: "Are you sure you want to delete this wallet? This action cannot be undone. Make sure you have a suitable backup of your seed phrase or private key before proceeding!",
-      confirmText: "Delete",
+      title: t("Confirm Delete Wallet"),
+      content: t("Are you sure you want to delete this wallet? This action cannot be undone. Make sure you have a suitable backup of your seed phrase or private key before proceeding!"),
+      confirmText: t("Delete"),
       confirmStyle: "danger",
       async onConfirm() {
         await updateUserSettings({ type: "deleteAccount", address });
@@ -52,20 +53,20 @@ function AccountMenu(props) {
     });
   }
 
-  const rename = iconMenuItem("Rename Wallet", "i-tabler:edit", () => navigate(WalletRoute.ACCOUNTS_RENAME(address)));
-  const explorer = iconMenuItem("View on Explorer", "i-tabler:external-link", () => openExplorer({ type: "address", value: address }));
+  const rename = iconMenuItem(t("Rename Wallet"), "i-tabler:edit", () => navigate(WalletRoute.ACCOUNTS_RENAME(address)));
+  const explorer = iconMenuItem(t("View on Explorer"), "i-tabler:external-link", () => openExplorer({ type: "address", value: address }));
   const items = createMemo(() => {
     const actions = [rename];
     if (["standalone", "mnemonic"].includes(props.account.type)) {
-      actions.push(iconMenuItem("Export Key/Seed", "i-tabler:key", () => navigate(WalletRoute.ACCOUNTS_KEY(address))));
+      actions.push(iconMenuItem(t("Export Key/Seed"), "i-tabler:key", () => navigate(WalletRoute.ACCOUNTS_KEY(address))));
     }
     actions.push(explorer);
-    if (accounts().length > 1) actions.push(iconMenuItem("Delete Wallet", "i-tabler:trash-x", confirmDeletion, { danger: true }));
+    if (accounts().length > 1) actions.push(iconMenuItem(t("Delete Wallet"), "i-tabler:trash-x", confirmDeletion, { danger: true }));
     return actions;
   });
   return dropdown({
     trigger: {
-      label: "Wallet actions",
+      label: t("Wallet actions"),
       class: "transition-100 h-full cursor-pointer px-4 text-zinc-500 hover:text-zinc-100",
       children: iconElement("i-tabler:dots-vertical"),
     },
@@ -76,7 +77,7 @@ function AccountMenu(props) {
 function accountHandle(dragItem, avatar) {
   const handle = document.createElement("button");
   handle.type = "button";
-  handle.setAttribute("aria-label", "Reorder wallet");
+  handle.setAttribute("aria-label", t("Reorder wallet"));
   handle.className = "group transition-100 relative flex h-full cursor-move items-center px-4 text-zinc-50";
   handle.addEventListener("click", event => event.stopPropagation());
   spread(handle, mergeProps(() => dragItem.dragActivators), false, true);
@@ -135,8 +136,8 @@ function AccountRow(props) {
     <div class="flex-1"></div>
     <div class="text-right ${props.isPicker ? "mr-4" : "mr-2"}">${balance()}</div>${resolveView(menu)}
     ${props.showSortingTip ? html`<wa-callout class="absolute top-16 left-0" @click=${event => event.stopPropagation()}>
-      Drag the wallet icon to reorder the wallet
-      <button type="button" aria-label="Dismiss" class="i-tabler:x size-4" @click=${props.onDismissSortingTip}></button>
+      ${t("Drag the wallet icon to reorder the wallet")}
+      <button type="button" aria-label=${t("Dismiss")} class="i-tabler:x size-4" @click=${props.onDismissSortingTip}></button>
     </wa-callout>` : nothing}`);
 }
 

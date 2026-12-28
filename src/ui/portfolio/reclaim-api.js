@@ -1,9 +1,10 @@
+import { t } from "../i18n/index.js";
 import { http } from "../../shared/http.js";
 
 const apiBase = "https://ultra-api.jup.ag/reclaim";
 const clientHeaders = { "x-client-platform": "jupiter.extension" };
-const invalidResponse = "Invalid reclaim craft response";
-const missingActions = "Unable to confirm account actions. Please try again.";
+const invalidResponse = t("Invalid reclaim craft response");
+const missingActions = t("Unable to confirm account actions. Please try again.");
 
 function isLamportString(value) {
   return typeof value === "string" && /^(0|[1-9]\d*)$/.test(value);
@@ -42,7 +43,7 @@ export async function requestReclaimQuote(request) {
   const response = await http.post(`${apiBase}/craft`, { json: request, throwHttpErrors: false, headers: clientHeaders });
   if (!response.ok) {
     const body = await response.json().catch(() => undefined);
-    throw new Error(body?.error || `Failed to craft reclaim transaction (HTTP ${response.status})`);
+    throw new Error(body?.error || t`Failed to craft reclaim transaction (HTTP ${response.status})`);
   }
   const quote = await response.json();
   validateQuote(quote);

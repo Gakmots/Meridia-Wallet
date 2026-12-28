@@ -9,7 +9,7 @@ import { WalletMetrics } from "../services/transaction-risk-and-telemetry.js";
 import { AddressScreening } from "../services/address-screening.js";
 import { ApprovalWindowManager, EncryptedAccountStore, WalletEncryption } from "./account-and-request-state.js";
 import { AutoEarnSettings } from "./settings-and-request-policy.js";
-import { sendNotification } from "./notifications.js";
+import { notifyDeposit } from "./notifications.js";
 import { signingPolicyMutex } from "./operation-state.js";
 import { assertIsInitialised, getWalletState } from "./wallet-access.js";
 
@@ -75,10 +75,7 @@ export async function depositToken(signer, address, accountLabel, token, outputM
     console.error("Auto earn execute failed", token.id, execution);
     return;
   }
-  sendNotification({
-    title: "Auto Earn Success",
-    description: `Deposited ${token.symbol} into Jupiter Lend for ${accountLabel}.`
-  });
+  notifyDeposit(token.symbol, accountLabel);
   await ApprovalWindowManager.notifyAutoEarnDeposit(address, [token.id, outputMint]);
 }
 

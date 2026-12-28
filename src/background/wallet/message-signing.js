@@ -18,7 +18,7 @@ import { AddressScreening } from "../services/address-screening.js";
 import { ApprovalWindowManager, EncryptedAccountStore, PendingMessages } from "./account-and-request-state.js";
 import { ConnectedSites, MAX_OFFCHAIN_MESSAGE_BYTES } from "./settings-and-request-policy.js";
 import { getAutoApproveContext } from "./automatic-approval.js";
-import { sendNotification } from "./notifications.js";
+import { notifyMessageSigned } from "./notifications.js";
 import { passphrases } from "./operation-state.js";
 import { signWithSoftwareSigner, signingPassphraseApproval } from "./signing-policy.js";
 import {
@@ -112,10 +112,7 @@ export async function signMessages(request, sender, skipConnectionCheck) {
       );
       recordMessages(signatures, viewMode);
       if (autoApprove && session.shouldNotify) {
-        sendNotification({
-          title: "Message Signed",
-          description: `Message signed successfully on ${origin}.`,
-        });
+        notifyMessageSigned(origin);
       }
       return { signatures };
     }
@@ -245,10 +242,7 @@ export async function signOffchainMessage(request, sender) {
         message: request.message, viewMode,
       });
       if (autoApprove && session.shouldNotify) {
-        sendNotification({
-          title: "Message Signed",
-          description: `Message signed successfully on ${request.origin}.`,
-        });
+        notifyMessageSigned(request.origin);
       }
       return { signature, signedOffchainMessage };
     }

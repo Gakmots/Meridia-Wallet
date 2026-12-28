@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { insert } from "../runtime/dom-slots.js";
 import { Show, createComponent, createRenderEffect, createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { LedgerAction } from "../hardware/wallet-devices.js";
@@ -5,12 +6,12 @@ import { OnboardingStep, WalletImportType } from "./setup-state.js";
 
 const addressesPerPath = 20;
 const phases = { CONNECTION: "connecting", ADDRESSES: "retrieving_addresses", FAILED: "failed_to_connect" };
-const buttonLabels = { [phases.CONNECTION]: "Connecting...", [phases.ADDRESSES]: "Retrieving addresses...", [phases.FAILED]: "Reconnect" };
+const buttonLabels = { [phases.CONNECTION]: t("Connecting..."), [phases.ADDRESSES]: t("Retrieving addresses..."), [phases.FAILED]: t("Reconnect") };
 
 function keystoneError(error) {
   if (typeof error === "string") return error;
   if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
-  return "An unknown error has occured, please try again.";
+  return t("An unknown error has occured, please try again.");
 }
 
 function element(tag, className, text) {
@@ -45,10 +46,10 @@ async function discoverAccounts(device, customPath, setProgress) {
 export function createHardwareImportScreens({ Ledger, Keystone, Heading, ProgressBar, useOnboarding, useModal, useMetrics }) {
   const ledger = {
     type: WalletImportType.LEDGER,
-    title: "Connect Ledger",
+    title: t("Connect Ledger"),
     instructions: [
-      "Connect and unlock your Ledger device", "Approve all relevant browser permissions",
-      "Open the Solana app on your Ledger device",
+      t("Connect and unlock your Ledger device"), t("Approve all relevant browser permissions"),
+      t("Open the Solana app on your Ledger device"),
     ],
     derivationPaths: ["legacy", "current", "ledger-live", "backpack-legacy"],
     normalizePath: path => path.replace("m/", ""),
@@ -66,10 +67,10 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
   };
   const keystone = {
     type: WalletImportType.KEYSTONE,
-    title: "Connect Keystone",
+    title: t("Connect Keystone"),
     instructions: [
-      "Unlock your Keystone device and connect to it via a suitable USB cable",
-      "Approve all connection requests on your Keystone device as needed", "Approve all relevant browser permissions",
+      t("Unlock your Keystone device and connect to it via a suitable USB cable"),
+      t("Approve all connection requests on your Keystone device as needed"), t("Approve all relevant browser permissions"),
     ],
     derivationPaths: ["current", "legacy", "ledger-live", "backpack-legacy"],
     normalizePath: path => path,
@@ -111,7 +112,7 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
         } catch (reason) {
           console.error(reason);
           const message = device.errorMessage(reason);
-          modal.alert({ title: "Failed to Connect", content: message });
+          modal.alert({ title: t("Failed to Connect"), content: message });
           recordError(reason, { error: device.errorInfo(reason) });
           setError(message);
           setProgress(0);
@@ -126,7 +127,7 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
       const status = document.createElement("div");
       const progressHeader = element("div", "flex items-center justify-between text-zinc-400");
       const percentage = element("div");
-      progressHeader.append(element("div", undefined, "Progress"), percentage);
+      progressHeader.append(element("div", undefined, t("Progress")), percentage);
       status.append(progressHeader);
       const button = element("wa-button", "mt-4 w-full");
       button.variant = "brand";
@@ -141,14 +142,14 @@ export function createHardwareImportScreens({ Ledger, Keystone, Heading, Progres
         connect();
       });
       insert(button, () => {
-        if (requiredAction() === LedgerAction.UnlockDevice) return "Unlock Ledger";
-        if (requiredAction() === LedgerAction.ConfirmOpenApp) return "Open Solana App on Ledger";
+        if (requiredAction() === LedgerAction.UnlockDevice) return t("Unlock Ledger");
+        if (requiredAction() === LedgerAction.ConfirmOpenApp) return t("Open Solana App on Ledger");
         return buttonLabels[phase()];
       });
       insert(card, createComponent(Show, {
         get when() { return error(); },
         get children() {
-          const warning = element("p", "mt-2 text-sm leading-4 text-red-400", "Error: ");
+          const warning = element("p", "mt-2 text-sm leading-4 text-red-400", t("Error: "));
           insert(warning, error, null);
           return warning;
         },

@@ -10,9 +10,8 @@ body.meridian-shell {
   --colors-zinc-800: #203854;
   --colors-zinc-900: var(--wa-color-surface-raised);
   --colors-zinc-950: var(--wa-color-surface-default);
-  color-scheme: dark;
-  background-color: #0b1a2b;
-  color: #eef4ff;
+  background-color: var(--wa-color-surface-default);
+  color: var(--wa-color-text-normal);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--meridia-header-height) minmax(0, 1fr);
@@ -20,6 +19,71 @@ body.meridian-shell {
   justify-items: stretch;
   margin: 0;
   overflow: hidden;
+}
+
+/* Match UnoCSS utility tokens to the Web Awesome surfaces, including standalone dialogs. */
+:root.wa-dark { color-scheme: dark; }
+:root.wa-light body {
+  --colors-zinc-50: var(--wa-color-text-normal);
+  --colors-zinc-100: #152d47;
+  --colors-zinc-200: #223e57;
+  --colors-zinc-300: #354e66;
+  --colors-zinc-400: var(--wa-color-text-quiet);
+  --colors-zinc-500: #526b83;
+  --colors-zinc-600: #657b90;
+  --colors-zinc-700: var(--wa-color-surface-border);
+  --colors-zinc-800: #e1ebf4;
+  --colors-zinc-900: var(--wa-color-surface-raised);
+  --colors-zinc-950: var(--wa-color-surface-default);
+  --colors-primary-100: #004a42;
+  --colors-primary-200: var(--wa-color-brand-fill-loud);
+  --colors-primary-500: #057969;
+  --colors-green-300: #03664b;
+  --colors-green-400: #007045;
+  --colors-green-500: #007644;
+  --colors-emerald-400: #007051;
+  --colors-red-200: #831a36;
+  --colors-red-300: #9e1734;
+  --colors-red-400: #ae1837;
+  --colors-red-500: #bb1d3b;
+  --colors-rose-200: #981637;
+  --colors-rose-400: #aa1741;
+  --colors-yellow-200: #634200;
+  --colors-yellow-300: #744500;
+  --colors-yellow-400: #774500;
+  --colors-yellow-500: #845200;
+  --colors-amber-300: #834900;
+  --colors-amber-400: #794400;
+}
+.wa-light .bg-red-500\/90, .wa-light .bg-red-500, .wa-light .bg-red-950, .wa-light .bg-green-950 {
+  color: white;
+}
+.wa-dark .wallet-chart-label { text-shadow: 0 0 6px #18181b, 0 0 2px #18181b; }
+.wa-light .wallet-chart-label { text-shadow: 0 0 6px white, 0 0 2px white; }
+.appearance-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 55%);
+  align-items: center;
+  gap: .75rem;
+  min-height: 3.5rem;
+  padding: .5rem 1rem;
+  background: var(--wa-color-surface-raised);
+  border: 1px solid var(--wa-color-surface-border);
+  border-radius: var(--wa-border-radius-l);
+}
+.appearance-row select {
+  appearance: auto;
+  min-width: 0;
+  padding: .45rem;
+  color: var(--wa-color-text-normal);
+  background: var(--wa-color-neutral-fill-normal);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+:lang(es) wa-button.settings-row::part(label) { gap: .5rem; overflow-wrap: anywhere; }
+@media (max-width: 375px) {
+  .portfolio-tabs wa-button::part(button) { padding-inline: .6rem; }
+  .appearance-row { padding-inline: .75rem; gap: .5rem; grid-template-columns: auto minmax(0, 1fr) 54%; }
 }
 
 body.meridian-shell > #root {
@@ -37,8 +101,8 @@ body.meridian-shell > #root {
   align-items: center;
   gap: 10px;
   padding: 0 18px;
-  background: #11243a;
-  border-bottom: 1px solid #27415d;
+  background: light-dark(#fff, #11243a);
+  border-bottom: 1px solid light-dark(#cbd9e6, #27415d);
   font-family: system-ui, sans-serif;
 }
 
@@ -56,7 +120,7 @@ body.meridian-shell > #root {
 
 .meridian-header small {
   margin-left: auto;
-  color: #a8b8ce;
+  color: light-dark(#456079, #a8b8ce);
   font-size: 11px;
   letter-spacing: 0.08em;
   text-align: end;
@@ -172,7 +236,7 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
   display: grid;
   gap: .4rem;
   margin-block: .75rem;
-  color: #e4e4e7;
+  color: light-dark(#102940, #e4e4e7);
 }
 .meridia-passphrase-field input { width: 100%; }
 .meridia-passphrase-field small { color: var(--wa-color-text-quiet); }
@@ -180,7 +244,7 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
   margin: 0;
   padding: 1rem 1.25rem;
   background: var(--wa-color-surface-default);
-  color: #fafafa;
+  color: light-dark(#102940, #fafafa);
   font: 14px system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
@@ -193,14 +257,14 @@ body.meridian-shell > #root:has(.meridia-onboard-complete) { max-width: none; }
   justify-content: end;
   gap: .5rem;
 }
-#passphrase-status { color: #fca5a5; }
+#passphrase-status { color: light-dark(#a41331, #fca5a5); }
 .meridia-signing-sheet .meridia-passphrase-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: .75rem;
 }
 
-.meridia-signing-status { margin-block: .5rem; color: #fca5a5; }
+.meridia-signing-status { margin-block: .5rem; color: light-dark(#a41331, #fca5a5); }
 .meridia-signing-status:empty { display: none; }
 
 .meridia-defi-platform-header {

@@ -1,3 +1,4 @@
+import { dateLocale, t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -21,25 +22,39 @@ export function canCancelOrder(state, recurring) {
 }
 
 export function formatOrderDuration(seconds, width = "short") {
-  const label = (short, long) => width === "short" ? short : ` ${long}`;
-  if (seconds < 60) return `${seconds}${label("s", "seconds")}`;
-  if (seconds < 3_600) return `${Math.round(seconds / 60)}${label("m", "minutes")}`;
-  if (seconds < 86_400) return `${Math.round(seconds / 3_600)}${label("h", "hours")}`;
-  return `${Math.round(seconds / 86_400)}${label("d", "days")}`;
+  const short = width === "short";
+  if (seconds < 60) return short ? t`${seconds}s` : t`${seconds} seconds`;
+  if (seconds < 3_600) {
+    const minutes = Math.round(seconds / 60);
+    return short ? t`${minutes}m` : t`${minutes} minutes`;
+  }
+  if (seconds < 86_400) {
+    const hours = Math.round(seconds / 3_600);
+    return short ? t`${hours}h` : t`${hours} hours`;
+  }
+  const days = Math.round(seconds / 86_400);
+  return short ? t`${days}d` : t`${days} days`;
+}
+
+export function triggerLabel(condition) {
+  return condition === "above" || condition === "below" ? t(condition) : condition;
 }
 
 export function formatOrderTimestamp(value) {
   if (!Number.isFinite(value) || value <= 0) return "—";
-  return new Date(value).toLocaleString(undefined, {
+  return new Date(value).toLocaleString(dateLocale, {
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
   });
 }
 
+const orderStates = new Set(["active", "pending", "executing", "open", "filled", "completed", "cancelled", "expired", "failed", "pending_withdraw"]);
+
 export function orderStatus(state) {
+  const label = state.replaceAll("_", " ");
   const color = ["filled", "completed"].includes(state) ? "bg-green-900/40 text-green-300"
     : ["cancelled", "expired", "failed"].includes(state) ? "bg-zinc-800 text-zinc-400" : "bg-primary-200/15 text-primary-200";
   return html`<span class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full capitalize ${color}">
-    <span class="size-1.5 rounded-full bg-current"></span>${state.replaceAll("_", " ")}</span>`;
+    <span class="size-1.5 rounded-full bg-current"></span>${orderStates.has(state) ? t(label) : label}</span>`;
 }
 
 export function createOrderAmount({ fromChainAmount, props, field }) {
@@ -50,9 +65,9 @@ export function createOrderAmount({ fromChainAmount, props, field }) {
 }
 
 function timeRemaining(expiry) {
-  if (!Number.isFinite(expiry) || expiry <= 0) return "no expiry";
+  if (!Number.isFinite(expiry) || expiry <= 0) return t("no expiry");
   const remaining = Math.max(0, Math.floor((expiry - Date.now()) / 1_000));
-  return remaining ? `expires in ${formatOrderDuration(remaining)}` : "expired";
+  return remaining ? t`expires in ${formatOrderDuration(remaining)}` : t("expired");
 }
 
 export function createOrderCards({ Image, Amount, useAmounts, nativeMint, quoteMints }) {
@@ -74,12 +89,12 @@ export function createOrderCards({ Image, Amount, useAmounts, nativeMint, quoteM
 
     function subtitle() {
       const order = props.order;
-      if (recurring) return html`${order.roundsFilled} / ${order.numberOfRounds} filled`;
-      if (isTrailingOrder(order)) return html`Trailing SL · Trail ${order.trailingBps / 100}%
-        ${trailingWatermark(order) != null ? html` · ${order.triggerCondition === "below" ? "Peak" : "Trough"} ${resolveView(watermark)}` : nothing}`;
-      if (order.orderType === "oco") return html`TP ${resolveView(takeProfit)} · SL ${resolveView(stopLoss)}`;
-      if (order.orderType === "otoco") return html`Entry ${order.triggerCondition} ${resolveView(entryPrice)}`;
-      return html`${props.symbolFor(order.triggerMint)} ${order.triggerCondition} ${resolveView(triggerPrice)}`;
+      if (recurring) return html`${order.roundsFilled} / ${order.numberOfRounds} ${t("filled")}`;
+      if (isTrailingOrder(order)) return html`${t("Trailing SL · Trail")} ${order.trailingBps / 100}%
+        ${trailingWatermark(order) != null ? html` · ${order.triggerCondition === "below" ? t("Peak") : t("Trough")} ${resolveView(watermark)}` : nothing}`;
+      if (order.orderType === "oco") return html`TP ${resolveView(takeProfit)} ${t("· SL")} ${resolveView(stopLoss)}`;
+      if (order.orderType === "otoco") return html`${t("Entry")} ${triggerLabel(order.triggerCondition)} ${resolveView(entryPrice)}`;
+      return html`${props.symbolFor(order.triggerMint)} ${triggerLabel(order.triggerCondition)} ${resolveView(triggerPrice)}`;
     }
 
     const root = document.createElement("div");
@@ -98,21 +113,21 @@ export function createOrderCards({ Image, Amount, useAmounts, nativeMint, quoteM
           <span class="w-8 text-right text-xs text-zinc-400 tabular-nums">${Math.round(fill)}%</span></div></div>
         <div class="flex items-center gap-3"><div class="flex flex-none items-center">${resolveView(from)}${resolveView(to)}</div>
           <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">
-            <span class=${sell ? "text-red-400" : "text-emerald-400"}>${sell ? "Sell" : "Buy"} ${sell ? input : output}</span>
+            <span class=${sell ? "text-red-400" : "text-emerald-400"}>${sell ? t("Sell") : t("Buy")} ${sell ? input : output}</span>
             <span class="text-zinc-400">${sell ? "for" : "with"} ${sell ? output : input}</span></div>
             <div class="truncate text-xs text-zinc-500">${subtitle()}</div></div>
           <div class="flex-none text-right">${amount() !== null ? html`<div class="flex justify-end gap-1 text-sm font-medium text-zinc-100">${resolveView(value)}<span class="max-w-24 truncate">${input}</span></div>
-            ${recurring ? html`<div class="text-xs text-zinc-500">remaining</div>` : nothing}` : nothing}</div></div>
+            ${recurring ? html`<div class="text-xs text-zinc-500">${t("remaining")}</div>` : nothing}` : nothing}</div></div>
         </button>
         <div class="flex items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-950/40 px-3 py-2">
           <div class="flex items-center gap-1.5 text-xs text-zinc-500"><div class="i-tabler:clock size-3.5"></div>
-            ${recurring ? `every ${formatOrderDuration(props.order.intervalSeconds)}` : timeRemaining(props.order.expiresAt)}</div>
+            ${recurring ? t`every ${formatOrderDuration(props.order.intervalSeconds)}` : timeRemaining(props.order.expiresAt)}</div>
           <div class="flex items-center gap-3">
             ${canCancel || withdraw ? html`<button type="button" class="transition-100 cursor-pointer text-xs font-medium text-zinc-400 ${withdraw ? "hover:text-amber-300" : "hover:text-red-400"} disabled:cursor-not-allowed disabled:opacity-50"
               ?disabled=${props.isSubmitting} @click=${event => { event.stopPropagation(); props.onAction(action); }}>
               ${props.isSubmitting ? orderActions[action].pending : orderActions[action].button}</button>` : nothing}
             ${!recurring && canCancel && props.onEdit ? html`<button type="button" class="hover:text-primary-200 transition-100 flex cursor-pointer items-center gap-1 text-xs font-medium text-zinc-400"
-              @click=${event => { event.stopPropagation(); props.onEdit(); }}><div class="i-tabler:pencil size-3.5"></div>Edit</button>` : nothing}
+              @click=${event => { event.stopPropagation(); props.onEdit(); }}><div class="i-tabler:pencil size-3.5"></div>${t("Edit")}</button>` : nothing}
           </div></div>`;
     });
   }

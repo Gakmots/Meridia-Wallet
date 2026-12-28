@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.js";
 import { iconElement } from "./components/icon.js";
 import { For, Show, createComponent, createRenderEffect } from "./runtime/solid-reactivity.js";
 import { renderView, resolveView } from "./runtime/render-view.js";
@@ -29,9 +30,9 @@ export function DesktopAccountIdentity(props) {
       const heading = desktopElement("h1", "", () => account().label);
       const address = desktopElement("span", "desktop-address", () => shortAddress(account().address));
       createRenderEffect(() => { address.title = account().address; });
-      const copy = button(() => props.copied ? "Copied" : "Copy", "desktop-address-action", () => props.copy(account().address));
-      copy.setAttribute("aria-label", "Copy wallet address");
-      const receive = button("QR code", "desktop-address-action", props.receive);
+      const copy = button(() => props.copied ? t("Copied") : t("Copy"), "desktop-address-action", () => props.copy(account().address));
+      copy.setAttribute("aria-label", t("Copy wallet address"));
+      const receive = button(t("QR code"), "desktop-address-action", props.receive);
       const detail = desktopElement("div", "desktop-identity-detail", [address, copy, receive]);
       return desktopElement("div", "desktop-identity", [heading, detail]);
     },
@@ -39,7 +40,7 @@ export function DesktopAccountIdentity(props) {
 }
 
 export function DesktopAccountRail(props) {
-  const title = desktopElement("h2", "", "Wallets");
+  const title = desktopElement("h2", "", t("Wallets"));
   title.id = "desktop-wallet-list-title";
   const list = desktopElement("div", "desktop-wallet-list", createComponent(For, {
     get each() { return props.accounts; },
@@ -58,12 +59,12 @@ export function DesktopAccountRail(props) {
       });
       const copy = button(iconElement("i-tabler:copy", "size-4"), "desktop-wallet-copy",
         () => props.copy(account.address));
-      copy.setAttribute("aria-label", `Copy ${account.label} address`);
-      copy.title = "Copy address";
+      copy.setAttribute("aria-label", t`Copy ${account.label} address`);
+      copy.title = t("Copy address");
       return desktopElement("div", "desktop-wallet-card", [select, copy]);
     },
   }));
-  const add = button("+  Add address", "desktop-add-wallet", props.add);
+  const add = button(t("+  Add address"), "desktop-add-wallet", props.add);
   const aside = desktopElement("aside", "desktop-account-rail", [title, list, add]);
   aside.setAttribute("aria-labelledby", title.id);
   return aside;
@@ -78,20 +79,20 @@ export function matchPortfolioTokens(tokens, value) {
 export function DesktopTokenSearch(props) {
   const input = desktopElement("input", "desktop-token-search");
   input.type = "search";
-  input.placeholder = "Search tokens";
-  input.setAttribute("aria-label", "Search tokens");
+  input.placeholder = t("Search tokens");
+  input.setAttribute("aria-label", t("Search tokens"));
   input.addEventListener("input", () => props.onSearch(input.value));
   return input;
 }
 
 export function DesktopTokenTable(props) {
-  const headings = ["Token", "Price", "Amount", "USD value", "Actions"].map(text => {
+  const headings = [t("Token"), t("Price"), t("Amount"), t("USD value"), t("Actions")].map(text => {
     const heading = desktopElement("th", "", text);
     heading.scope = "col";
     return heading;
   });
   const header = desktopElement("thead", "", desktopElement("tr", "", headings));
-  const empty = desktopElement("td", "desktop-table-empty", "No tokens match the current filters.");
+  const empty = desktopElement("td", "desktop-table-empty", t("No tokens match the current filters."));
   empty.colSpan = headings.length;
   const body = desktopElement("tbody", "", createComponent(For, {
     get each() { return props.tokens; },
@@ -104,8 +105,8 @@ export function DesktopTokenTable(props) {
         get when() { return props.canTrade; },
         get children() {
           return [
-            button("Swap", "desktop-token-action", () => props.swap(token.id)),
-            button("Send", "desktop-token-action", () => props.send(token.id)),
+            button(t("Swap"), "desktop-token-action", () => props.swap(token.id)),
+            button(t("Send"), "desktop-token-action", () => props.send(token.id)),
           ];
         },
       });
@@ -119,7 +120,7 @@ export function DesktopTokenTable(props) {
     },
   }));
   const table = desktopElement("table", "desktop-token-table", [header, body]);
-  table.setAttribute("aria-label", "Token holdings");
+  table.setAttribute("aria-label", t("Token holdings"));
   return desktopElement("div", "desktop-token-scroll", table);
 }
 
@@ -127,8 +128,9 @@ export function DesktopSmallBalanceToggle(props) {
   return createComponent(Show, {
     get when() { return props.count > 0; },
     get children() {
-      const label = desktopElement("span", "", () => `${props.count} small-balance ${props.count === 1 ? "token" : "tokens"}`);
-      const toggle = button(() => props.expanded ? "Hide small balances" : "Show small balances",
+      const label = desktopElement("span", "", () => props.count === 1
+        ? t`${props.count} small-balance token` : t`${props.count} small-balance tokens`);
+      const toggle = button(() => props.expanded ? t("Hide small balances") : t("Show small balances"),
         "desktop-text-button", props.toggle);
       createRenderEffect(() => { toggle.setAttribute("aria-expanded", String(props.expanded)); });
       return desktopElement("div", "desktop-small-balances", [label, toggle]);

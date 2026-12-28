@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createSignal } from "../runtime/solid-reactivity.js";
@@ -20,7 +21,7 @@ function optionIcon(name) {
 }
 
 export function formatSlippage(value) {
-  return value == null ? "Auto" : `${value / 100}%`;
+  return value == null ? t("Auto") : `${value / 100}%`;
 }
 
 export function formatPercentInput(value) {
@@ -74,7 +75,7 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
       openContent() {
         const value = limitOrderDetails[order.orderType()];
         return html`${optionIcon(value.icon)}<div class="min-w-0 flex-1 text-left">
-          <div class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">Order type</div>
+          <div class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">${t("Order type")}</div>
           <div class="truncate font-semibold text-zinc-100">${value.name}</div></div>
           <div class="i-tabler:chevron-down size-5 flex-none text-zinc-400"></div>`;
       },
@@ -92,8 +93,8 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
       style: `${controlClass} disabled:cursor-not-allowed disabled:opacity-50`,
       disabled: order.isSubmitting, choices: Object.values(limitExpiry), onSelect: order.setExpiry,
       openContent: () => html`${optionIcon("i-tabler:clock")}<div class="min-w-0 flex-1 text-left">
-        <div class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">Expiry</div>
-        <div class="truncate font-semibold text-zinc-100">${order.expiry() === limitExpiry.TEN_MINUTES ? "10 Min" : limitExpiryLabels[order.expiry()]}</div></div>
+        <div class="text-[9px] font-medium tracking-wide text-zinc-500 uppercase">${t("Expiry")}</div>
+        <div class="truncate font-semibold text-zinc-100">${order.expiry() === limitExpiry.TEN_MINUTES ? t("10 Min") : limitExpiryLabels[order.expiry()]}</div></div>
         <div class="i-tabler:chevron-down size-5 flex-none text-zinc-400"></div>`,
       choiceContent: value => html`<span class="font-semibold ${value === order.expiry() ? "text-primary-200" : "text-zinc-100"}">${limitExpiryLabels[value]}</span>`,
     });
@@ -109,7 +110,7 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
     });
     const root = document.createElement("div");
     root.className = "flex w-[7.75rem] flex-none items-center justify-end gap-1 text-xs text-zinc-500";
-    return renderView(root, () => html`<span>Slippage:</span>${resolveView(dropdown)}`);
+    return renderView(root, () => html`<span>${t("Slippage:")}</span>${resolveView(dropdown)}`);
   }
 
   function BracketPrice(props) {
@@ -137,10 +138,10 @@ export function createLimitOrderControls({ NumberInput, Amount, useMetrics, orde
           <div class="size-4 flex-none ${props.direction === "up" ? "i-tabler:arrow-up text-primary-200" : "i-tabler:arrow-down text-red-400"}"></div>
           <span class="flex-none whitespace-nowrap">${props.title}</span><span class="truncate text-zinc-500">${props.assetSymbol}</span>
           ${props.onFlip ? html`<button class="transition-100 flex flex-none cursor-pointer items-center text-zinc-400 hover:text-zinc-100"
-            title="Trigger on the other token" ?disabled=${props.disabled} @click=${props.onFlip}><div class="i-tabler:arrows-left-right size-4"></div></button>` : nothing}
+            title=${t("Trigger on the other token")} ?disabled=${props.disabled} @click=${props.onFlip}><div class="i-tabler:arrows-left-right size-4"></div></button>` : nothing}
         </div>
         ${props.slippageControl ? resolveView(props.slippageControl) : html`<div class="flex w-[7.75rem] flex-none items-center justify-end gap-1 text-xs text-zinc-500">
-          <span>Slippage:</span><span class="font-medium text-zinc-300">${props.slippageLabel}</span></div>`}
+          <span>${t("Slippage:")}</span><span class="font-medium text-zinc-300">${props.slippageLabel}</span></div>`}
       </div>
       ${resolveView(field)}
       <div class="flex items-center justify-between gap-2 text-xs text-zinc-500">

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, onMount } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -19,19 +20,19 @@ export function createRenameAccountScreen({ PageHeader, ShortAddress, useBack, u
 
     const page = document.createElement("div");
     page.className = "space-y-4 p-4";
-    const header = PageHeader({ title: "Rename Wallet" });
+    const header = PageHeader({ title: t("Rename Wallet") });
     const address = createComponent(ShortAddress, {
       get address() { return account()?.address ?? ""; },
     });
     const nameInput = LabelField({
       class: "transition-100 w-full rounded-xl bg-zinc-900 px-4 py-3 text-zinc-50 ring-1 ring-zinc-700 outline-none",
-      placeholder: "eg. Trading, Savings, Investments",
+      placeholder: t("eg. Trading, Savings, Investments"),
       id: nameField, name: nameField, maxGraphemes: maxWalletNameGraphemes,
       setInput: setLabel,
       get input() { return label(); },
       get error() { return error(); },
     });
-    const buttons = ApprovalButtons({ onCancelClick: back, onApproveClick: () => {}, approveTitle: "Rename" });
+    const buttons = ApprovalButtons({ onCancelClick: back, onApproveClick: () => {}, approveTitle: t("Rename") });
 
     async function rename(event) {
       event.preventDefault();
@@ -48,11 +49,11 @@ export function createRenameAccountScreen({ PageHeader, ShortAddress, useBack, u
     return renderView(page, () => html`
       <div class="flex items-center gap-2">${header}<div class="flex h-6 items-center rounded-md bg-zinc-900 px-1.5 text-sm text-zinc-400">${resolveView(address)}</div></div>
       <div class="space-y-3 rounded">
-        <div class="text-zinc-400"><label>Current Name</label>
+        <div class="text-zinc-400"><label>${t("Current Name")}</label>
           <div class="cursor-not-allowed rounded-xl bg-zinc-900/80 px-4 py-3 break-words">${account()?.label}</div>
         </div>
         <form @submit=${rename}>
-          <div class="flex flex-col text-zinc-400"><label for=${nameField}>New Name</label>${nameInput}</div>
+          <div class="flex flex-col text-zinc-400"><label for=${nameField}>${t("New Name")}</label>${nameInput}</div>
           ${buttons}
         </form>
       </div>`);

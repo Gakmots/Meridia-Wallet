@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { EXPANDED_WALLET_PAGE } from "../desktop-portfolio.js";
 import { createWalletClient } from "../wallet-client.js";
 import { SigningPassphraseSheet } from "../signing-passphrase-sheet.js";
@@ -48,7 +49,7 @@ export function createWalletViewClient({ browserApi, isSolanaAddress }) {
     name = "AddressFlaggedError";
 
     constructor(address) {
-      super("This address has been flagged as high-risk.");
+      super(t("This address has been flagged as high-risk."));
       this.address = address;
     }
 

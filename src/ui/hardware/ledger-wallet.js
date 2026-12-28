@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { Encoding } from "../../shared/solana-encoding.js";
 import { LEDGER_OFFCHAIN_UNSUPPORTED, decodeLedgerSignature, ledgerMessageMatches } from "../../shared/ledger-message.js";
 import { UnsupportedTransactionVersionError } from "../../shared/hardware-transaction-version.js";
@@ -8,7 +9,7 @@ const ADDRESS_MISMATCH_STATUS = "6a81";
 export class LedgerDeviceNotConnectedError extends Error {
   name = "LedgerDeviceNotConnectedError";
   constructor() {
-    super("Ledger device not connected");
+    super(t("Ledger device not connected"));
   }
 }
 
@@ -22,14 +23,14 @@ export class LedgerCanonicalOffchainMessageUnsupportedError extends Error {
 export class LedgerBlindSigningRequiredError extends Error {
   name = "LedgerBlindSigningRequiredError";
   constructor() {
-    super("This message requires blind signing. Enable blind signing in the Solana app on your Ledger, then try again.");
+    super(t("This message requires blind signing. Enable blind signing in the Solana app on your Ledger, then try again."));
   }
 }
 
 class LedgerSignerMismatchError extends Error {
   name = "LedgerSignerMismatchError";
   constructor(cause) {
-    super("This Ledger doesn't hold the selected account. Connect the Ledger you imported it from, unlocked with the same PIN or passphrase, then try again.", { cause });
+    super(t("This Ledger doesn't hold the selected account. Connect the Ledger you imported it from, unlocked with the same PIN or passphrase, then try again."), { cause });
   }
 }
 
@@ -229,7 +230,7 @@ export function createLedgerWallet({ manager, createSigner, action, messageVersi
     static extractErrorMessage(error) {
       if (typeof error === "string") return error;
       if (error && typeof error === "object" && typeof error.message === "string") return error.message;
-      return this.describeError(error).detail ?? "An unknown error has occured, please try again.";
+      return this.describeError(error).detail ?? t("An unknown error has occured, please try again.");
     }
 
     static describeError(error) {

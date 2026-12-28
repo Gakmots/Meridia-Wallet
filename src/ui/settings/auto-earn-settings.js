@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing, repeat } from "../vendor/lit-html.js";
 import { createComponent, createMemo, createSignal, For } from "../runtime/solid-reactivity.js";
 import { renderSettingsPage } from "./settings-layout.js";
@@ -83,8 +84,8 @@ export function createAutoEarnSettings({
       const amount = Number(threshold(token));
       const lowerBound = minimum(token);
       return {
-        threshold: Number.isNaN(amount) || amount <= 0 ? "Enter a valid amount" : amount < lowerBound ? `Minimum ${lowerBound} ${token.symbol}` : null,
-        reserve: native(token) && !(Number(reserve(token)) >= minimumReserve) ? `Minimum ${minimumReserve} ${token.symbol}` : null,
+        threshold: Number.isNaN(amount) || amount <= 0 ? t("Enter a valid amount") : amount < lowerBound ? t`Minimum ${lowerBound} ${token.symbol}` : null,
+        reserve: native(token) && !(Number(reserve(token)) >= minimumReserve) ? t`Minimum ${minimumReserve} ${token.symbol}` : null,
       };
     }
 
@@ -116,7 +117,7 @@ export function createAutoEarnSettings({
         await config.refetch();
         back();
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : "Failed to save");
+        setSaveError(error instanceof Error ? error.message : t("Failed to save"));
       } finally {
         setSaving(false);
       }
@@ -147,7 +148,7 @@ export function createAutoEarnSettings({
       }),
     });
     const buttons = ApprovalButtons({
-      onCancelClick: back, onApproveClick: () => {}, approveTitle: "Save",
+      onCancelClick: back, onApproveClick: () => {}, approveTitle: t("Save"),
       get isApproveLoading() { return saving(); },
       get isApproveDisabled() { return saveDisabled(); },
     });
@@ -158,27 +159,27 @@ export function createAutoEarnSettings({
       </div>`;
     }
     function marketChoices() {
-      if (paused()) return stateMessage("i-tabler:lock", "Auto Earn is paused while Verify Every Signature is enabled.");
+      if (paused()) return stateMessage("i-tabler:lock", t("Auto Earn is paused while Verify Every Signature is enabled."));
       if (loading()) return html`<div class="space-y-2">${[1, 2, 3].map(() => html`<wa-skeleton effect="sheen" class="h-16 rounded-xl bg-zinc-900"></wa-skeleton>`)}</div>`;
-      if (!eligible()) return stateMessage("i-tabler:lock", "Auto Earn requires a software wallet without a BIP-39 passphrase.");
-      if (!tokens().length) return stateMessage("i-tabler:arrows-down", "No tokens are currently supported for Auto Earn.");
+      if (!eligible()) return stateMessage("i-tabler:lock", t("Auto Earn requires a software wallet without a BIP-39 passphrase."));
+      if (!tokens().length) return stateMessage("i-tabler:arrows-down", t("No tokens are currently supported for Auto Earn."));
       return html`${!riskAccepted() ? html`
         <wa-checkbox class="rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800" @change=${acceptRisk}>
-          <span class="leading-tight">I understand the risks of automatically depositing into Jupiter Lend.
+          <span class="leading-tight">${t("I understand the risks of automatically depositing into Jupiter Lend.")}
             <a target="_blank" class="transition-100 font-medium underline underline-offset-2 hover:text-yellow-300"
-              href=${faqUrl} @click=${event => event.stopPropagation()}>Learn more</a>
+              href=${faqUrl} @click=${event => event.stopPropagation()}>${t("Learn more")}</a>
           </span>
         </wa-checkbox>` : nothing}
         <div class="space-y-2">${repeat(cards(), card => card, card => card)}</div>`;
     }
 
-    return renderSettingsPage(PageHeader, "Auto Earn", header => html`${header}
+    return renderSettingsPage(PageHeader, t("Auto Earn"), header => html`${header}
       <form class="space-y-4" @submit=${save}>
-        <div class="leading-tight text-zinc-300">Automatically deposit your token balances into Jupiter Lend's Earning Vaults once each balance exceeds its threshold. This is checked hourly.</div>
+        <div class="leading-tight text-zinc-300">${t("Automatically deposit your token balances into Jupiter Lend's Earning Vaults once each balance exceeds its threshold. This is checked hourly.")}</div>
         ${marketChoices()}
         ${saveError() ? html`<div class="rounded-xl bg-red-400/10 p-3 text-sm text-red-400">${saveError()}</div>` : nothing}
         <button type="button" class="transition-100 flex h-10.5 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 font-medium text-zinc-300 hover:bg-zinc-800/75 hover:text-zinc-100"
-          @click=${() => window.open(manageDepositsUrl(), "_blank")}><div class="i-tabler:external-link size-4"></div>Manage Deposits on Jupiter</button>
+          @click=${() => window.open(manageDepositsUrl(), "_blank")}><div class="i-tabler:external-link size-4"></div>${t("Manage Deposits on Jupiter")}</button>
         ${buttons}
       </form>`);
   }

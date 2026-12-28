@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
 import { resolveView } from "../runtime/render-view.js";
@@ -5,10 +6,10 @@ import { resolveView } from "../runtime/render-view.js";
 const warningStyle = "rounded-xl bg-yellow-900/15 px-4 py-3 text-sm text-yellow-400 ring-1 ring-yellow-800";
 
 function mismatchWarning({ domain, uri }) {
-  const field = domain && uri ? "domain and URI" : domain ? "domain" : uri ? "URI" : "";
+  const field = domain && uri ? t("domain and URI") : domain ? t("domain") : uri ? "URI" : "";
   return html`
     <div class=${warningStyle}>
-      The ${field} in this request does not match the requesting site. Proceed only if you trust this site.
+      ${t("The")} ${field} ${t("in this request does not match the requesting site. Proceed only if you trust this site.")}
     </div>
   `;
 }
@@ -34,7 +35,7 @@ export function createMessageReview({ AddressLabel, ApprovalButtons, WalletClien
     const buttons = ApprovalButtons({
       onApproveClick: () => answer(true),
       onCancelClick: () => answer(false),
-      approveTitle: "Sign",
+      approveTitle: t("Sign"),
       get isApproveDisabled() { return props.pendingMsg.type === "readonly"; },
     });
 
@@ -44,11 +45,11 @@ export function createMessageReview({ AddressLabel, ApprovalButtons, WalletClien
       return html`
         <p class="leading-5 text-zinc-400">
           ${offchainRequest()
-            ? "Review the message before signing:"
-            : "Signing the following message will prove you control the signing account:"}
+            ? t("Review the message before signing:")
+            : t("Signing the following message will prove you control the signing account:")}
         </p>
         <div class="flex h-13 items-center justify-between rounded-xl bg-zinc-900 px-4">
-          <div class="text-zinc-400">Signer</div>
+          <div class="text-zinc-400">${t("Signer")}</div>
           <div class="font-medium">${resolveView(signer)}</div>
         </div>
         ${messages?.map(message => html`
@@ -57,14 +58,14 @@ export function createMessageReview({ AddressLabel, ApprovalButtons, WalletClien
           </div>`)}
         ${otherSigners.length ? html`
           <div class="space-y-2">
-            <p class="text-sm leading-5 text-zinc-400">This off-chain message also commits to these required signers:</p>
+            <p class="text-sm leading-5 text-zinc-400">${t("This off-chain message also commits to these required signers:")}</p>
             ${otherSigners.map(address => html`
               <div class="rounded-xl bg-zinc-900 px-3 py-2 text-sm leading-5 break-all">${address}</div>`)}
           </div>` : nothing}
         ${siwsMismatch ? mismatchWarning(siwsMismatch) : nothing}
         ${type === "readonly" ? html`
           <div class="flex flex-1 items-end">
-            <div class="flex-1 ${warningStyle}">This wallet is read-only and cannot perform any actions.</div>
+            <div class="flex-1 ${warningStyle}">${t("This wallet is read-only and cannot perform any actions.")}</div>
           </div>` : nothing}
         ${buttons}
       `;

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { createUuidV7 } from "../../shared/uuid-v7.js";
 import { createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
 import { OnboardingStep } from "./setup-state.js";
@@ -77,8 +78,8 @@ export function useSyncImportState({
       console.warn("[JupiterSync] failed to persist reviewed accounts or selection");
       if (closed || error instanceof AddressFlaggedError) return;
       alert({
-        title: "Jupiter Sync Failed",
-        content: "Some wallets could not be saved. Retry to finish importing the remaining wallets.",
+        title: t("Jupiter Sync Failed"),
+        content: t("Some wallets could not be saved. Retry to finish importing the remaining wallets."),
       });
       setImporting(false);
     }
@@ -92,15 +93,15 @@ export function useSyncImportState({
       onOpen: value => { setQrPayload(value); },
       onUnverifiedPairing() {
         alert({
-          title: "Could Not Verify Pairing",
-          content: "Go back to start a new sync and scan the new QR code. If pairing still fails, update Jupiter Mobile and try again.",
+          title: t("Could Not Verify Pairing"),
+          content: t("Go back to start a new sync and scan the new QR code. If pairing still fails, update Jupiter Mobile and try again."),
         });
       },
       onDisconnected() { if (!closed) setDisconnected(true); },
       onInvalidPayload() {
         if (!closed) alert({
-          title: "Unreadable Wallet Data",
-          content: "Your phone sent an invalid wallet list. No wallets were imported. Go back and start a new sync with an updated Jupiter Mobile app.",
+          title: t("Unreadable Wallet Data"),
+          content: t("Your phone sent an invalid wallet list. No wallets were imported. Go back and start a new sync with an updated Jupiter Mobile app."),
         });
       },
       async onDecryptedMessage(payload) {
@@ -119,8 +120,8 @@ export function useSyncImportState({
         if (closed) return;
         setImporting(false);
         if (!acknowledged) alert({
-          title: "Wallets Saved on Desktop",
-          content: "The reviewed wallets are saved, but we could not confirm this to your phone. Your phone may report a sync failure. You can continue using these wallets on desktop.",
+          title: t("Wallets Saved on Desktop"),
+          content: t("The reviewed wallets are saved, but we could not confirm this to your phone. Your phone may report a sync failure. You can continue using these wallets on desktop."),
         });
         if (!firstWallet) setStep(OnboardingStep.FINAL_STEP);
         else if (accounts().length === 0) setStep(OnboardingStep.IMPORT_TYPE);
@@ -141,11 +142,11 @@ export function useSyncImportState({
     const confirmed = fields.get(confirmPasswordField)?.toString();
     if (!entered) return;
     if (entered !== confirmed) {
-      alert({ title: "Passwords Do Not Match", content: "Please ensure that your passwords match." });
+      alert({ title: t("Passwords Do Not Match"), content: t("Please ensure that your passwords match.") });
       return;
     }
     if (entered.length < syncPasswordMinimum) {
-      alert({ title: "Password Too Short", content: `Your password must be at least ${syncPasswordMinimum} characters long.` });
+      alert({ title: t("Password Too Short"), content: t`Your password must be at least ${syncPasswordMinimum} characters long.` });
       return;
     }
     password = entered;

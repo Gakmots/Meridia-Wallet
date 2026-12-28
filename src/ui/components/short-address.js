@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { useClipboardFeedback } from "../runtime/clipboard-feedback.js";
 import { classList, spread } from "../runtime/dom-properties.js";
 import { insert } from "../runtime/dom-slots.js";
@@ -32,7 +33,7 @@ export function ShortAddress(props) {
   return createComponent(Tooltip, {
     gutter: 2,
     get triggerClass() { return options.withCopyIcon ? "flex items-center gap-1" : undefined; },
-    get triggerLabel() { return options.iconOnly ? "Copy address" : undefined; },
+    get triggerLabel() { return options.iconOnly ? t("Copy address") : undefined; },
     get placement() { return options.tooltipPlacement; },
     get onTriggerClick() { return options.copyOnTriggerClick ? copy : undefined; },
     get content() {

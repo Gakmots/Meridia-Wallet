@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { http } from "../../shared/http.js";
 import { createFeatureContext } from "../runtime/feature-context.js";
 import { batch, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
@@ -123,9 +124,9 @@ export function createLimitOrderState({
     const triggerAsset = createMemo(() => triggerFlipped() && canFlipTrigger() ? alternateTrigger() : normalTrigger());
     const triggerSide = createMemo(() => triggerAsset() ? triggerAsset().id === buyAsset()?.id ? tradeSide.BUY : tradeSide.SELL : null);
     const stableTriggerIssue = () => enabled() && triggerAsset() && isStable(triggerAsset().id)
-      ? "Limit orders do not support stablecoin trigger mints" : null;
+      ? t("Limit orders do not support stablecoin trigger mints") : null;
     const trailingTriggerIssue = () => enabled() && orderType() === TSL && sellAsset() && isStable(sellAsset().id)
-      ? "Trailing stop loss orders do not support stablecoin trigger mints" : null;
+      ? t("Trailing stop loss orders do not support stablecoin trigger mints") : null;
     const support = useQuery(() => {
       const input = sellAsset()?.id;
       const output = buyAsset()?.id;
@@ -142,7 +143,7 @@ export function createLimitOrderState({
       if (!enabled()) return null;
       if (orderType() === TSL) return trailingTriggerIssue();
       const result = support.data?.price;
-      return stableTriggerIssue() ?? (result && !result.supported ? result.reason ?? result.error ?? "Limit orders do not support this trigger mint" : null);
+      return stableTriggerIssue() ?? (result && !result.supported ? result.reason ?? result.error ?? t("Limit orders do not support this trigger mint") : null);
     });
 
     const marketPrice = () => triggerAsset()?.price ?? 0;
@@ -175,7 +176,7 @@ export function createLimitOrderState({
       const type = orderType();
       const side = effectiveTradeSide();
       if (![OCO, OTOCO].includes(type) || !side) return null;
-      if (side === tradeSide.BUY && sellAsset() && !quoteMints.includes(sellAsset().id)) return "TP/SL buys require USDC, USDT, or SOL as the input asset";
+      if (side === tradeSide.BUY && sellAsset() && !quoteMints.includes(sellAsset().id)) return t("TP/SL buys require USDC, USDT, or SOL as the input asset");
       const tp = tpPriceUsdValue();
       const sl = slPriceUsdValue();
       if (tp === null || sl === null) return null;
@@ -275,7 +276,7 @@ export function createLimitOrderState({
       const input = amount().trim();
       const routeSource = source();
       if (!account || account.type === "readonly" || !sell || !buy || !effectiveTradeSide() || !trigger || !input) {
-        reportFailure("Missing required fields");
+        reportFailure(t("Missing required fields"));
         return;
       }
       const result = decision();
@@ -329,7 +330,7 @@ export function createLimitOrderState({
         setTrailingPctInput(defaultTrailing);
       } catch (error) {
         console.error("Trigger order submission failed", error);
-        reportFailure(`Order submission failed: ${await tradeErrorMessage(error)}`);
+        reportFailure(t`Order submission failed: ${await tradeErrorMessage(error)}`);
       } finally {
         setSubmitting(false);
       }

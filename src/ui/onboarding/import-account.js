@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { setupCard } from "./setup-card.js";
 import { html } from "../vendor/lit-html.js";
 import { batch, createComponent, createMemo, createSignal } from "../runtime/solid-reactivity.js";
@@ -24,7 +25,7 @@ export function createAccountImportScreens({
       const value = new FormData(form).get(keyInput)?.toString().trim() ?? "";
       const privateKey = validatePrivateKey(value);
       if (!privateKey) {
-        alert({ title: "Invalid Private Key", content: "Please enter a valid private key to continue." });
+        alert({ title: t("Invalid Private Key"), content: t("Please enter a valid private key to continue.") });
         return;
       }
       form.reset();
@@ -34,12 +35,12 @@ export function createAccountImportScreens({
       });
     }
 
-    return importPage(Heading, "Import Private Key", steps.IMPORT_TYPE, heading => html`${heading}
-      <p class="leading-tight text-zinc-400">Enter your private key below (accepts hex, base58, or base64 encoding):</p>
+    return importPage(Heading, t("Import Private Key"), steps.IMPORT_TYPE, heading => html`${heading}
+      <p class="leading-tight text-zinc-400">${t("Enter your private key below (accepts hex, base58, or base64 encoding):")}</p>
       <form @submit=${submit}>
-        <textarea class=${textareaClass} placeholder="Enter your private key here" name=${keyInput}
+        <textarea class=${textareaClass} placeholder=${t("Enter your private key here")} name=${keyInput}
           spellcheck="false" autocomplete="off"></textarea>
-        <button class="wa-brand mt-3 w-full">Next</button>
+        <button class="wa-brand mt-3 w-full">${t("Next")}</button>
       </form>`);
   }
 
@@ -58,8 +59,8 @@ export function createAccountImportScreens({
       const address = query.data ?? input().trim();
       if (!isSolanaAddress(address)) {
         alert({
-          title: "Invalid Address",
-          content: "Please enter a valid Solana address or domain (.sns, .skr) to continue.",
+          title: t("Invalid Address"),
+          content: t("Please enter a valid Solana address or domain (.sns, .skr) to continue."),
         });
         return;
       }
@@ -69,15 +70,15 @@ export function createAccountImportScreens({
       });
     }
 
-    return importPage(Heading, "Watch Address", steps.IMPORT_TYPE, heading => {
+    return importPage(Heading, t("Watch Address"), steps.IMPORT_TYPE, heading => {
       const disabled = query.isLoading || query.isError;
-      const status = query.isLoading ? html`<wa-spinner label="Loading" class="size-5"></wa-spinner>`
-        : query.isError ? html`<span>Invalid Domain</span>`
-          : result() ? html`<div class="flex gap-1">Watch ${resolveView(result())}</div>` : "Next";
+      const status = query.isLoading ? html`<wa-spinner label=${t("Loading")} class="size-5"></wa-spinner>`
+        : query.isError ? html`<span>${t("Invalid Domain")}</span>`
+          : result() ? html`<div class="flex gap-1">${t("Watch")} ${resolveView(result())}</div>` : t("Next");
       return html`${heading}
-        <p class="leading-tight text-zinc-400">Enter a valid Solana address or domain (.sns, .skr) to watch:</p>
+        <p class="leading-tight text-zinc-400">${t("Enter a valid Solana address or domain (.sns, .skr) to watch:")}</p>
         <form @submit=${submit}>
-          <textarea class=${textareaClass} placeholder="Enter an address or domain (.sns, .skr)"
+          <textarea class=${textareaClass} placeholder=${t("Enter an address or domain (.sns, .skr)")}
             .value=${input()} @input=${event => setInput(event.currentTarget.value)}></textarea>
           <button type="submit" class="wa-brand mt-3 w-full"
             ?disabled=${disabled}>${status}</button>

@@ -1,23 +1,24 @@
+import { t } from "../i18n/index.js";
 import { UNSUPPORTED_TRANSACTION_VERSION } from "../../shared/hardware-transaction-version.js";
 import { openDeviceReconnect } from "../hardware/reconnect-device.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal, onCleanup, onMount, untrack } from "../runtime/solid-reactivity.js";
 
 const LEDGER_PROMPT = {
-  UNLOCK: "Unlock your Ledger device",
-  OPEN_APP: "Open the Solana app on your Ledger device",
-  APPROVE: "Approve on your Ledger device",
+  UNLOCK: t("Unlock your Ledger device"),
+  OPEN_APP: t("Open the Solana app on your Ledger device"),
+  APPROVE: t("Approve on your Ledger device"),
 };
-const TREZOR_PROMPT = "Approve in Trezor Suite and on your device";
+const TREZOR_PROMPT = t("Approve in Trezor Suite and on your device");
 
 function approvalError(error) {
-  return html`<div class="space-y-2 rounded-xl bg-red-900/15 px-4 py-3 text-red-400 ring-1 ring-red-800">Error: ${error}</div>`;
+  return html`<div class="space-y-2 rounded-xl bg-red-900/15 px-4 py-3 text-red-400 ring-1 ring-red-800">${t("Error:")} ${error}</div>`;
 }
 
 function devicePrompt({ instruction, total, progress }) {
   return html`
     <div class="flex flex-col items-center justify-center gap-6 rounded-xl bg-zinc-900 py-10">
-      <wa-spinner label="Loading" class="size-12  text-zinc-500"></wa-spinner>
+      <wa-spinner label=${t("Loading")} class="size-12  text-zinc-500"></wa-spinner>
       <div class="text-zinc-400">
         ${instruction}${total > 1 ? html`<span> (${progress}/${total})</span>` : nothing}
       </div>
@@ -30,18 +31,18 @@ function offchainMessageUnsupported(device) {
     <div class="space-y-2 rounded-xl bg-yellow-900/15 px-4 py-3 text-yellow-400 ring-1 ring-yellow-800">
       <div class="flex items-center gap-2">
         <div class="i-tabler:info-triangle size-5"></div>
-        <div class="font-semibold">Not Supported</div>
+        <div class="font-semibold">${t("Not Supported")}</div>
       </div>
-      <div class="leading-5">${device} requires off-chain message signing, which the app must support. Try a different wallet or contact the app's team.</div>
+      <div class="leading-5">${device} ${t("requires off-chain message signing, which the app must support. Try a different wallet or contact the app's team.")}</div>
     </div>
   `;
 }
 
 const keystoneTroubleshooting = html`
-  <p class="leading-5 text-yellow-400">Facing issues? Ensure that your Keystone device is unlocked and in the main page, then re-connect and re-approve the connection.</p>
+  <p class="leading-5 text-yellow-400">${t("Facing issues? Ensure that your Keystone device is unlocked and in the main page, then re-connect and re-approve the connection.")}</p>
 `;
 const ledgerTroubleshooting = html`
-  <p class="leading-5 text-yellow-400">Facing issues? Ensure that your Ledger device is unlocked and in the Solana app, then re-connect and re-approve the connection.</p>
+  <p class="leading-5 text-yellow-400">${t("Facing issues? Ensure that your Ledger device is unlocked and in the Solana app, then re-connect and re-approve the connection.")}</p>
 `;
 
 function waitForTrezor() {
@@ -84,15 +85,15 @@ export function createHardwareApprovals({
     return ApprovalButtons({
       onApproveClick: sign,
       onCancelClick: back,
-      cancelTitle: "Back",
-      get approveTitle() { return error() === null ? "Sign" : disconnected() ? "Connect Ledger" : "Retry"; },
+      cancelTitle: t("Back"),
+      get approveTitle() { return error() === null ? t("Sign") : disconnected() ? t("Connect Ledger") : t("Retry"); },
       get isApproveDisabled() { return error() === null || unsupported(); },
     });
   }
 
   function reconnectLink(device, showError) {
     return device ? html`<button class="cursor-pointer text-primary-200" type="button"
-      @click=${() => openDeviceReconnect(device).catch(() => showError("Could not open the device reconnect page."))}>Reconnect ${device === "ledger" ? "Ledger" : "Keystone"}</button>` : nothing;
+      @click=${() => openDeviceReconnect(device).catch(() => showError(t("Could not open the device reconnect page.")))}>${t("Reconnect")} ${device === "ledger" ? "Ledger" : "Keystone"}</button>` : nothing;
   }
 
   function hardwareFeedback({ error, instruction, progress, total, sign, back, troubleshooting = nothing, device, showError }) {
@@ -135,7 +136,7 @@ export function createHardwareApprovals({
         if (active) await WalletClient.approve({ id: request.id, ...result });
       } catch (failure) {
         recordError(failure, { error: { type: "trezor:sign-msg" } });
-        setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
+        setError(failure instanceof Error ? failure.message : t("Unknown error occurred."));
       }
     }
 
@@ -168,14 +169,14 @@ export function createHardwareApprovals({
         WalletClient.approve({ id: props.pendingMsg.id, isApproved: true, signatures });
       } catch (failure) {
         recordError(failure, { error: { type: "keystone:sign-msg" } });
-        setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
+        setError(failure instanceof Error ? failure.message : t("Unknown error occurred."));
       }
     }
 
     onMount(() => sign());
     return hardwareFeedback({
       error,
-      instruction: () => "Approve with your Keystone device",
+      instruction: () => t("Approve with your Keystone device"),
       progress: () => signedCount() + 1,
       total: () => props.pendingMsg.messages.length,
       sign,
@@ -239,7 +240,7 @@ export function createHardwareApprovals({
         return;
       }
       setNeedsConnection(false);
-      setError("Grant device access in the reconnect tab, then retry.");
+      setError(t("Grant device access in the reconnect tab, then retry."));
     }
 
     const back = () => props.setView("message");
@@ -253,7 +254,7 @@ export function createHardwareApprovals({
       ${error() ? [
         approvalError(error()),
         !unsupported() && !needsBlindSigning() ? html`
-          <p class="leading-5 text-yellow-400">Connect and unlock your Ledger, then open the Solana app and try again.</p>
+          <p class="leading-5 text-yellow-400">${t("Connect and unlock your Ledger, then open the Solana app and try again.")}</p>
         ` : nothing,
       ] : devicePrompt({ instruction: instruction() })}
       ${buttons}
@@ -292,14 +293,14 @@ export function createHardwareApprovals({
         if (disposed) return;
         if (await reportUnsupportedVersion(props.pendingTx.id, failure)) return;
         recordError(failure, { error: { type: "keystone:sign-tx" } });
-        setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
+        setError(failure instanceof Error ? failure.message : t("Unknown error occurred."));
       }
     }
 
     onMount(() => sign());
     return hardwareFeedback({
       error,
-      instruction: () => "Approve with your Keystone device",
+      instruction: () => t("Approve with your Keystone device"),
       progress,
       total: () => props.pendingTx.transactions.length,
       sign,
@@ -405,7 +406,7 @@ export function createHardwareApprovals({
       } catch (failure) {
         if (disposed || await reportUnsupportedVersion(request.id, failure)) return;
         recordError(failure, { error: { type: "trezor:sign-tx" } });
-        setError(failure instanceof Error ? failure.message : "Unknown error occurred.");
+        setError(failure instanceof Error ? failure.message : t("Unknown error occurred."));
       }
     }
 

@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.js";
 import "./vendor/web-awesome.js";
 import { encodeBase64 } from "../shared/passkey-prf.js";
 import { extensionMessenger } from "./runtime/extension-transport.js";
@@ -11,7 +12,7 @@ const icon = document.createElement("div");
 icon.className = "i-tabler:fingerprint text-primary-200 mx-auto size-12";
 const status = document.createElement("div");
 status.className = "text-zinc-300";
-status.textContent = "Waiting for biometrics...";
+status.textContent = t("Waiting for biometrics...");
 panel.append(icon, status);
 root.append(panel);
 
@@ -32,7 +33,7 @@ async function runPasskeyPrompt() {
     if (query.get("mode") === "verify") {
       const { passkeyCredentialId, passkeyKdfSalt } = await extensionMessenger.sendMessage("getUserSettings", {});
       if (!passkeyCredentialId || !passkeyKdfSalt) throw new Error("Set up Biometric Unlock first.");
-      status.textContent = "Confirm with biometrics...";
+      status.textContent = t("Confirm with biometrics...");
       const secret = await WebAuthnPrf.evaluate(passkeyCredentialId, passkeyKdfSalt);
       try {
         await sendResult({ success: true, prfOutput: encodeBase64(secret) });
@@ -42,7 +43,7 @@ async function runPasskeyPrompt() {
       return;
     }
     const credential = await WebAuthnPrf.register(step => {
-      status.textContent = step === "registering" ? "Registering..." : "Verifying...";
+      status.textContent = step === "registering" ? t("Registering...") : t("Verifying...");
     });
     try {
       await sendResult({
@@ -56,7 +57,7 @@ async function runPasskeyPrompt() {
     }
   } catch (error) {
     console.error("Biometric prompt failed", error);
-    const message = error instanceof Error ? error.message : "Biometric prompt failed";
+    const message = error instanceof Error ? error.message : t("Biometric prompt failed");
     status.className = "text-sm text-red-400";
     status.textContent = message;
     await sendResult({ success: false, error: message, cancelled: WebAuthnPrf.isCancellation(error) });

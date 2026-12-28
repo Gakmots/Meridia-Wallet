@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { validBalanceChanges } from "../../shared/simulation-data.js";
 import { scanFeedback } from "./scan-feedback.js";
 import { ledgerSigningControl } from "../hardware/clear-signing.js";
@@ -49,7 +50,7 @@ export function createTransactionReview({
             ${resolveView(address)}
           </div>` : html`<div class="min-w-0 truncate font-semibold">${change.symbol}</div>`}
         ${risk() ? html`<span class="shrink-0 rounded bg-yellow-900/15 px-1 py-0.5 text-xs leading-none ${risk() === "MALICIOUS"
-          ? "text-red-400" : "text-yellow-400"}" title=${risk() === "MALICIOUS" ? "Flagged as malicious" : "Token risk warning"}>Flagged</span>` : nothing}
+          ? "text-red-400" : "text-yellow-400"}" title=${risk() === "MALICIOUS" ? t("Flagged as malicious") : t("Token risk warning")}>${t("Flagged")}</span>` : nothing}
         <div class="flex-1"></div>
         <div class="flex flex-col items-end gap-0.5">
           <div class="leading-none font-medium ${amountColor}">${resolveView(amount)}</div>
@@ -74,7 +75,7 @@ export function createTransactionReview({
       summary() {
         const title = document.createElement("div");
         title.className = "text-zinc-400";
-        title.textContent = "Changes per transaction";
+        title.textContent = t("Changes per transaction");
         const spacer = document.createElement("div");
         spacer.className = "flex-1";
         const icon = document.createElement("div");
@@ -94,7 +95,7 @@ export function createTransactionReview({
             return () => html`
               <div>
                 <div class="flex items-center justify-between px-0.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
-                  <span>Transaction ${transaction.index + 1}</span>
+                  <span>${t("Transaction")} ${transaction.index + 1}</span>
                   ${resolveView(net)}
                 </div>
                 ${resolveView(changes)}
@@ -168,11 +169,11 @@ export function createTransactionReview({
     const buttons = ApprovalButtons({
       onCancelClick: () => answer(false),
       onApproveClick: () => answer(true),
-      approveTitle: "Confirm",
+      approveTitle: t("Confirm"),
       get isApproveDisabled() { return props.pendingTx.type === "readonly"; },
     });
     const threat = createMemo(() => malicious() ? RiskWarning({
-      subject: "transaction", action: "approve this transaction",
+      subject: t("transaction"), action: t("approve this transaction"),
       get warnings() { return warningLines(); },
       get reason() { return scan.data?.reason; },
     }) : nothing);
@@ -206,19 +207,19 @@ export function createTransactionReview({
       if (simulation.isPending) return [BALANCE_PLACEHOLDER, BALANCE_PLACEHOLDER];
       const isReverted = simulation.data?.status === "revert";
       if (isReverted && !rfqBalanceChanges()) {
-        return html`<div class=${FAILURE_CLASS}>Simulation failed. This transaction will likely fail even if submitted on-chain.</div>`;
+        return html`<div class=${FAILURE_CLASS}>${t("Simulation failed. This transaction will likely fail even if submitted on-chain.")}</div>`;
       }
       if (balanceChanges()) return resolveView(totalRows);
       if (hasTransactionChanges()) {
-        return html`<div class=${WARNING_CLASS}>These transactions cancel each other out in total. Check each one below.</div>`;
+        return html`<div class=${WARNING_CLASS}>${t("These transactions cancel each other out in total. Check each one below.")}</div>`;
       }
-      return html`<div class=${WARNING_CLASS}>Unable to estimate balance changes.</div>`;
+      return html`<div class=${WARNING_CLASS}>${t("Unable to estimate balance changes.")}</div>`;
     }
 
     function feeSummary() {
       if (summary()?.isGasless) return html`
         <div class="flex items-center gap-1 text-zinc-400">
-          <div class="i-tabler:gas-station-off size-5"></div><div class="font-medium">Gasless</div>
+          <div class="i-tabler:gas-station-off size-5"></div><div class="font-medium">${t("Gasless")}</div>
         </div>`;
       const amounts = networkFee();
       return amounts
@@ -232,38 +233,38 @@ export function createTransactionReview({
         ${threat()}
         ${advisory()}
         ${resolveView(feedback())}
-        <div class="leading-5 text-zinc-400">Balance changes are estimated. Amounts shown are not guaranteed on execution.</div>
+        <div class="leading-5 text-zinc-400">${t("Balance changes are estimated. Amounts shown are not guaranteed on execution.")}</div>
         <div class="space-y-3 rounded-xl bg-zinc-900 px-4 py-3">
-          <div class="text-zinc-400">Balance Changes</div>
+          <div class="text-zinc-400">${t("Balance Changes")}</div>
           ${rfqBalanceChanges() ? html`
-            <div class=${FAILURE_CLASS}>Simulation failed. The RFQ amounts below come from the transaction and are not verified on-chain.</div>`
+            <div class=${FAILURE_CLASS}>${t("Simulation failed. The RFQ amounts below come from the transaction and are not verified on-chain.")}</div>`
             : nothing}
           ${simulationPreview()}
         </div>
         ${transactionCount > 1 && !trustedOrigin() ? html`
           <div class=${WARNING_CLASS}>
-            Signs ${transactionCount} transactions. Ensure you trust the dapp at <span class="font-semibold">${host()}</span> as it may not submit all transactions.
+            ${t("Signs")} ${transactionCount} ${t("transactions. Ensure you trust the dapp at")} <span class="font-semibold">${host()}</span> ${t("as it may not submit all transactions.")}
           </div>` : nothing}
         ${resolveView(individualChanges())}
         ${ledgerControl}
         <div class="divide-y divide-zinc-800 rounded-xl bg-zinc-900">
           <div class="flex h-13 items-center justify-between px-4">
-            <div class="text-zinc-400">Signer</div>
+            <div class="text-zinc-400">${t("Signer")}</div>
             <div class="font-medium">${resolveView(signer)}</div>
           </div>
           <div class="flex h-13 items-center justify-between px-4">
-            <div class="text-zinc-400">Network Fee</div>
+            <div class="text-zinc-400">${t("Network Fee")}</div>
             ${feeSummary()}
           </div>
         </div>
         <div class="flex flex-1 flex-col justify-end gap-3">
           ${props.pendingTx.autoApproveSessionMinutes ? html`
-            <div class=${WARNING_CLASS}>Confirming starts a ${props.pendingTx.autoApproveSessionMinutes}-minute Auto Approve session for ${host()} and this wallet. Your spending limits apply.</div>` : nothing}
+            <div class=${WARNING_CLASS}>${t`Confirming starts a ${props.pendingTx.autoApproveSessionMinutes}-minute Auto Approve session for ${host()} and this wallet. Your spending limits apply.`}</div>` : nothing}
           ${usesDurableNonce() ? html`
-            <div class=${WARNING_CLASS}>This transaction uses a durable nonce. Ensure you trust the dApp and understand the transaction details, as it may be a potential vector for threats.</div>`
+            <div class=${WARNING_CLASS}>${t("This transaction uses a durable nonce. Ensure you trust the dApp and understand the transaction details, as it may be a potential vector for threats.")}</div>`
             : nothing}
           ${props.pendingTx.type === "readonly" ? html`
-            <div class=${WARNING_CLASS}>This wallet is read-only and cannot perform any actions.</div>` : nothing}
+            <div class=${WARNING_CLASS}>${t("This wallet is read-only and cannot perform any actions.")}</div>` : nothing}
         </div>
         ${buttons}
       `;

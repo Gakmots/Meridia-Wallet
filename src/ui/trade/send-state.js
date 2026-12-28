@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { decimalFromQuery } from "../components/decimal-input.js";
 import { transactionAction } from "./transaction-action.js";
 import { walletEvents } from "../../shared/wallet-metrics.js";
@@ -12,10 +13,10 @@ import { executeSignedTransaction, UncertainTransactionError } from "./execute-s
 import { isTransactionSigningCancelled } from "./trade-errors.js";
 
 const transferErrors = {
-  [-7000]: "This transaction expired before it was sent. Please try again.",
-  [-7005]: "This transaction expired before it was sent. Please try again.",
+  [-7000]: t("This transaction expired before it was sent. Please try again."),
+  [-7005]: t("This transaction expired before it was sent. Please try again."),
 };
-const generalSendError = "Send failed. Please try again.";
+const generalSendError = t("Send failed. Please try again.");
 const nativeToken = wellKnownTokens.SOL;
 
 function useRecipient(search, writeSearch, accounts, contacts, useDomainResolution) {
@@ -60,7 +61,7 @@ export function createSendProviders({
     function reportFailure(message, signature) {
       setExecuteError(message);
       const action = transactionAction(signature, openExplorer);
-      if (action) toast.show({ tone: "error", message: "Could not confirm transfer.", action });
+      if (action) toast.show({ tone: "error", message: t("Could not confirm transfer."), action });
     }
     return { executeError, setExecuteError, reportFailure };
   }
@@ -95,9 +96,9 @@ export function createSendProviders({
       try {
         const preview = await WalletApi.getTransferTx({ sender, recipient: recipientAddress(), mint: mint(), amount: "1" });
         if ("error" in preview || !preview.transaction) {
-          const detail = "error" in preview ? preview.error : "Failed to simulate transfer.";
+          const detail = "error" in preview ? preview.error : t("Failed to simulate transfer.");
           setExecuteError(detail.includes("debit an account but found no record of a prior credit")
-            ? "Not enough SOL to complete this transfer." : detail);
+            ? t("Not enough SOL to complete this transfer.") : detail);
           return;
         }
         const { transaction, requestId } = preview;
@@ -207,7 +208,7 @@ export function createSendProviders({
       try {
         const preview = await WalletApi.getTransferTx({ sender, recipient: recipientAddress(), mint: mintId, amount: rawAmount() });
         if ("error" in preview || !preview.transaction) {
-          setExecuteError("error" in preview ? preview.error : "Failed to simulate transfer.");
+          setExecuteError("error" in preview ? preview.error : t("Failed to simulate transfer."));
           return;
         }
         const { transaction, requestId } = preview;

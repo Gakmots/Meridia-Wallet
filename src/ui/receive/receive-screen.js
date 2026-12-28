@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -19,24 +20,24 @@ function resolveNetwork(key, chains, walletAddress) {
     return { isNative: false, chain: retiredSui, label: retiredSui.label, retired: true };
   }
   return {
-    isNative: false, chain, label: chain?.label ?? "Network",
+    isNative: false, chain, label: chain?.label ?? t("Network"),
     address: walletAddress ? chain?.depositAddress : undefined,
-    unavailableChainName: chain ? chain.unavailableChainName : "This network",
+    unavailableChainName: chain ? chain.unavailableChainName : t("This network"),
   };
 }
 
 function networkConfirmation(label, approve) {
   return html`<div class="z-1 col-start-1 row-start-1 w-full max-w-78 min-w-0 self-center justify-self-center rounded-xl bg-zinc-900 p-4 ring-1 ring-zinc-700">
-    <div class="mb-4 text-center font-semibold">Confirm deposit network</div>
+    <div class="mb-4 text-center font-semibold">${t("Confirm deposit network")}</div>
     <div class="mb-4 grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)] items-center gap-2.5 text-center">
-      <div class="min-w-0"><div class="mb-1 text-xs text-zinc-400">Send from</div><div class="text-sm font-medium break-words">${label}</div></div>
+      <div class="min-w-0"><div class="mb-1 text-xs text-zinc-400">${t("Send from")}</div><div class="text-sm font-medium break-words">${label}</div></div>
       <div class="i-tabler:arrow-right size-4 text-zinc-400"></div>
-      <div><div class="mb-1 text-xs text-zinc-400">Receive on</div><div class="text-sm font-medium">Solana</div></div>
+      <div><div class="mb-1 text-xs text-zinc-400">${t("Receive on")}</div><div class="text-sm font-medium">Solana</div></div>
     </div>
-    <div class="mb-4 text-center text-xs text-zinc-400">Only send to this address on <b>${label}</b>.</div>
+    <div class="mb-4 text-center text-xs text-zinc-400">${t("Only send to this address on")} <b>${label}</b>.</div>
     <wa-button type="button" variant="brand" class="w-full"
-      @click=${approve}>Confirm ${label}</wa-button>
-    <div class="mt-3 text-center text-xs leading-snug text-yellow-400">Only send a listed token on ${label}. Other tokens or networks can result in permanent loss of funds.</div>
+      @click=${approve}>${t("Confirm")} ${label}</wa-button>
+    <div class="mt-3 text-center text-xs leading-snug text-yellow-400">${t`Only send a listed token on ${label}. Other tokens or networks can result in permanent loss of funds.`}</div>
   </div>`;
 }
 
@@ -92,7 +93,7 @@ export function createReceiveScreen({
       copyToClipboard(address);
     }
 
-    const header = PageHeader({ title: "Receive Assets" });
+    const header = PageHeader({ title: t("Receive Assets") });
     const availableNetworks = createMemo(() => [
       solana, ...(chains.data?.depositChains ?? []).filter(chain => !retiredChain(chain) && chain.key !== solana.key), retiredSui,
     ]);
@@ -121,23 +122,23 @@ export function createReceiveScreen({
     const buttons = ApprovalButtons({
       onApproveClick: copyAddress,
       onCancelClick: back,
-      get approveTitle() { return showCheckmark() ? "Copied" : "Copy Address"; },
-      cancelTitle: "Close",
+      get approveTitle() { return showCheckmark() ? t("Copied") : t("Copy Address"); },
+      cancelTitle: t("Close"),
       get isApproveDisabled() { return !activeNetwork().address || !revealed(); },
     });
 
     function addressContents() {
       const { address, isNative, unavailableChainName } = activeNetwork();
       if (activeNetwork().retired) {
-        return html`<wa-callout variant="warning">You can no longer use Sui with Universal Deposit. Please choose another network.</wa-callout>`;
+        return html`<wa-callout variant="warning">${t("You can no longer use Sui with Universal Deposit. Please choose another network.")}</wa-callout>`;
       }
       if (!isNative && chains.isLoading) return loadingAddress();
       if (!isNative && !address && chains.isError) {
-        return html`<div class="rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">Failed to fetch deposit address. Please try again.</div>`;
+        return html`<div class="rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">${t("Failed to fetch deposit address. Please try again.")}</div>`;
       }
       if (unavailableChainName) {
         return html`<div class="flex flex-1 flex-col items-center justify-center text-center">
-          <div class="w-full rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">${unavailableChainName} is temporarily unavailable. Please try again later.</div>
+          <div class="w-full rounded-xl bg-red-900/15 px-4 py-3 text-sm text-red-400 ring-1 ring-red-800">${unavailableChainName} ${t("is temporarily unavailable. Please try again later.")}</div>
         </div>`;
       }
       return resolveView(details());

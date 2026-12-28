@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -47,7 +48,7 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
     };
     if (type !== "wallet") record.icon = item.icon;
     const options = {
-      icon: item.icon, fallbackIcon: icon, title, category: badge ?? label,
+      icon: item.icon, fallbackIcon: icon, title, category: t(badge ?? label),
       subtitle: type === "link" ? item.description : undefined,
       onClick: () => select(record, item.url),
     };
@@ -58,13 +59,13 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
     }
     if (type === "lend") {
       const apy = item.maxApy ?? item.minApy;
-      if (apy) options.rightContent = viewNode(html`<span class="text-xs ${key === "borrow" ? "text-red-400" : "text-green-400"}">${key === "borrow" ? "" : "Earn "}${apy.toFixed(2)}% APY</span>`);
+      if (apy) options.rightContent = viewNode(html`<span class="text-xs ${key === "borrow" ? "text-red-400" : "text-green-400"}">${key === "borrow" ? "" : t("Earn ")}${apy.toFixed(2)}${t("% APY")}</span>`);
     }
     if (type === "wallet") {
       options.avatarContent = viewNode(html`<div class="bg-primary-500 flex size-8 items-center justify-center rounded-full">
         <span class="text-primary-200 text-xs font-bold">${(item.domain ?? item.address).slice(0, 2).toUpperCase()}</span></div>`);
       if (item.netWorth) options.rightContent = viewNode(html`<div class="flex items-center gap-1 text-xs">
-        <span class="text-zinc-400">Net Worth</span><span class="font-medium">$${item.netWorth.toLocaleString("en-US", {
+        <span class="text-zinc-400">${t("Net Worth")}</span><span class="font-medium">$${item.netWorth.toLocaleString("en-US", {
           minimumFractionDigits: 2, maximumFractionDigits: 2,
         })}</span></div>`);
     }
@@ -82,7 +83,7 @@ export function createSearchResultSections({ LinkResult, formatCurrency }) {
     const node = document.createElement("div");
     node.className = "space-y-4 divide-y divide-dashed divide-zinc-800";
     return renderView(node, () => html`${rows.map(({ section, list }) => groups()[section.key].length > 0
-      ? html`<div><div class="mb-2 flex h-5 items-center px-4 text-xs font-semibold text-zinc-400">${section.label}</div>${resolveView(list)}</div>`
+      ? html`<div><div class="mb-2 flex h-5 items-center px-4 text-xs font-semibold text-zinc-400">${t(section.label)}</div>${resolveView(list)}</div>`
       : null)}`);
   };
 }

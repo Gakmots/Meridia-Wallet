@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { Encoding } from "../runtime/codecs.js";
 import { createComponent, createMemo, createSignal, onCleanup } from "../runtime/solid-reactivity.js";
 import { html } from "../vendor/lit-html.js";
@@ -39,9 +40,9 @@ export function JupiterSyncBiometrics() {
   const { alert } = useModal();
   const [status, setStatus] = createSignal(null);
   const description = createMemo(() => {
-    if (status() === "registering") return "Registering...";
-    if (status() === "verifying") return "Verifying...";
-    return "Turning this on continues to the next step";
+    if (status() === "registering") return t("Registering...");
+    if (status() === "verifying") return t("Verifying...");
+    return t("Turning this on continues to the next step");
   });
   onCleanup(() => setSyncPassword(undefined));
 
@@ -57,7 +58,7 @@ export function JupiterSyncBiometrics() {
     } catch (error) {
       if (!WebAuthnPrf.isCancellation(error)) {
         console.error("Biometric setup after Jupiter Sync failed", error);
-        alert({ title: "Setup Failed", content: "Biometric registration failed. Try again or continue with your password." });
+        alert({ title: t("Setup Failed"), content: t("Biometric registration failed. Try again or continue with your password.") });
       }
       setStatus(null);
       return;
@@ -66,19 +67,19 @@ export function JupiterSyncBiometrics() {
     continueSetup();
   }
 
-  const header = createComponent(OnboardingHeading, { title: "Wallets Saved" });
+  const header = createComponent(OnboardingHeading, { title: t("Wallets Saved") });
   const toggle = createComponent(SettingsToggle, {
     get checked() { return status() !== null; },
     get disabled() { return status() !== null; },
     onChange(enabled) { if (enabled) setupBiometrics(); },
     cardClass: "bg-zinc-800",
-    title: "Biometric Unlock",
+    title: t("Biometric Unlock"),
     get description() { return description(); },
   });
   return setupCard(() => html`${resolveView(header)}
-    <p class="leading-5 text-zinc-400">Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.</p>
+    <p class="leading-5 text-zinc-400">${t("Turn on biometric unlock to open your wallet without typing your password. You can change this later in your settings.")}</p>
     ${resolveView(toggle)}
-    <wa-button variant="brand" class="w-full" @click=${continueSetup} ?disabled=${status() !== null}>Continue</wa-button>`);
+    <wa-button variant="brand" class="w-full" @click=${continueSetup} ?disabled=${status() !== null}>${t("Continue")}</wa-button>`);
 }
 
 export function useWalletLabelBiometrics() {

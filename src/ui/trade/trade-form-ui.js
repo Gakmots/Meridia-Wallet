@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
@@ -27,10 +28,10 @@ export function createSwapFormParts({
     return renderView(node, () => html`
       <button class="transition-100 flex flex-none cursor-pointer items-center justify-center text-zinc-500 hover:text-zinc-200" @click=${back}>
         <div class="i-tabler:arrow-left size-5"></div></button>
-      ${choiceGroup("Trade mode", Object.entries(swapModeLabels), mode(), setMode)}
+      ${choiceGroup(t("Trade mode"), Object.entries(swapModeLabels), mode(), setMode)}
       <div class="flex-1"></div>
       <button class="transition-100 flex size-9 flex-none cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-        title="Your orders" @click=${() => navigate(mode() === swapModes.DCA ? `${WalletRoute.ORDERS}?tab=recurring` : WalletRoute.ORDERS)}>
+        title=${t("Your orders")} @click=${() => navigate(mode() === swapModes.DCA ? `${WalletRoute.ORDERS}?tab=recurring` : WalletRoute.ORDERS)}>
         <div class="i-tabler:history size-5"></div></button>`);
   }
 
@@ -73,8 +74,8 @@ export function createSwapFormParts({
     return renderView(root, () => html`
       <div class="flex items-center justify-between"><div class="text-zinc-400">${props.label}</div>
         ${props.isBalanceFetched ? html`<div class="flex items-center">${resolveView(indicator)}
-          ${props.onBalanceClick ? ["Half", "Max"].map(label => html`<wa-button class="ml-1" size="xs" appearance="filled"
-            ?disabled=${!props.balance || props.disabled} @click=${() => props.onBalanceClick(label.toLowerCase())}>${label}</wa-button>`) : nothing}</div>`
+          ${props.onBalanceClick ? [["half", t("Half")], ["max", t("Max")]].map(([fraction, label]) => html`<wa-button class="ml-1" size="xs" appearance="filled"
+            ?disabled=${!props.balance || props.disabled} @click=${() => props.onBalanceClick(fraction)}>${label}</wa-button>`) : nothing}</div>`
           : html`<wa-skeleton effect="sheen" class="h-5 ${input ? "w-32" : "w-20"}"></wa-skeleton>`}</div>
       <div class="flex items-center gap-1"><div class="flex h-14 flex-col items-start justify-center">
         <button class=${pickStyle} ?disabled=${props.disabled} @click=${props.onAssetClick}>

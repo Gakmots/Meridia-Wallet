@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { createComponent } from "../runtime/solid-reactivity.js";
@@ -14,7 +15,7 @@ export function ResolvedAddress(props) {
   return renderView(notice, () => {
     notice.className = mergeClasses("text-sm", props.class);
     return html`<div class="flex flex-wrap items-baseline gap-x-1">
-      <span class="i-tabler:check size-4 shrink-0"></span>This domain resolves to ${resolveView(address)}
+      <span class="i-tabler:check size-4 shrink-0"></span>${t("This domain resolves to")} ${resolveView(address)}
     </div>`;
   });
 }

@@ -1,3 +1,4 @@
+import { tickerTheme } from "./locale.js";
 import { html, render } from "../../ui/vendor/lit-html-source.js";
 import { tickerLabel } from "./popover-view.js";
 import { createTickerPopover } from "./popover.js";
@@ -110,7 +111,7 @@ export function mountTickerBadge({ host, badge, bridge, ...options }) {
     }
   }
 
-  render(html`<style>${badgeStyles}</style><div class="badge" @click=${toggle} @mouseenter=${enter} @mouseleave=${leave}>
+  render(html`<style>${badgeStyles}</style><div class="badge ${tickerTheme}" @click=${toggle} @mouseenter=${enter} @mouseleave=${leave}>
     <span class="badge-label">${tickerLabel(badge.label)}</span><span class="arrow">↗</span></div>`, shadow);
 
   return () => {

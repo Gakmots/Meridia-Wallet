@@ -851,7 +851,7 @@ test("password approval stays in place on an incorrect password and retries the 
   assert.deepEqual(JSON.parse(JSON.stringify(approval.data)), { id, isApproved: true });
 });
 
-async function loadApproval(t, page, replies, httpReplies) {
+async function loadApproval(t, page, replies, httpReplies, locale = "en-US") {
   const origin = "https://fixture.example";
   const id = "approval-fixture";
   const url = extensionBase + "popup.html#/approve/" + page + "?" + new URLSearchParams({ id, origin });
@@ -859,6 +859,7 @@ async function loadApproval(t, page, replies, httpReplies) {
     url, runScripts: "outside-only", pretendToBeVisual: true,
   });
   t.after(() => dom.window.close());
+  Object.defineProperty(dom.window.navigator, "language", { value: locale });
   const requests = [];
   const httpRequests = [];
   const context = assignGlobals(dom, transport({
@@ -1626,8 +1627,11 @@ test("What's New shows the new logo and retains earlier release notes", async t 
   const heading = await waitFor(() => main.querySelector("h2"));
   assert.equal(heading.textContent, `v${manifest.version}`);
   const latestChanges = heading.parentElement.nextElementSibling.textContent;
-  assert.match(latestChanges, /Ledger Clear Signing/);
-  assert.match(latestChanges, /decimal comma/);
+  assert.match(latestChanges, /Standard and dark themes/);
+  assert.match(latestChanges, /Simplified Chinese and Spanish/);
+  const previousLedger = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.27.0");
+  assert.match(previousLedger.parentElement.nextElementSibling.textContent, /Ledger Clear Signing/);
+  assert.match(previousLedger.parentElement.nextElementSibling.textContent, /decimal comma/);
   const webAwesome = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.26.2");
   assert.match(webAwesome.parentElement.nextElementSibling.textContent, /Web Awesome/);
   const logo = [...main.querySelectorAll("h2")].find(entry => entry.textContent === "v1.25.1");
@@ -2007,4 +2011,20 @@ test("portfolio actions accept web links only", async () => {
   }
   assert.ok(isWebLink("https://example.com/finance"));
   assert.ok(isWebLink("http://example.com"));
+});
+
+test("translated approvals preserve the site's warning text and reject the original request", async t => {
+  const warning = "Send {0} <b>USDC</b>";
+  const screen = await loadApproval(t, "connect", {}, {
+    "/v2/scan": { result: "MALICIOUS", warnings: [warning] },
+  }, "es-MX");
+  const cancel = await waitFor(() => screen.button("Cancelar"));
+  const root = screen.document.getElementById("root");
+  await waitFor(() => root.textContent.includes(warning));
+  assert.match(root.textContent, /fixture\.example/);
+  assert.ok(screen.button("Conectar"));
+  assert.equal(screen.requests.some(item => item.type === "approve"), false);
+  cancel.click();
+  const decision = await waitFor(() => screen.requests.find(item => item.type === "approve"));
+  assert.deepEqual(JSON.parse(JSON.stringify(decision.data)), { id: screen.id, isApproved: false });
 });

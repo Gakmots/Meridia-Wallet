@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { searchField } from "../components/search-field.js";
 import { assetRow } from "./asset-row.js";
 import { BalanceAmount, Percentage } from "../components/amount-display.js";
@@ -28,7 +29,7 @@ export function SendAssetPicker() {
   }
 
   onMount(() => document.getElementById("asset-input")?.focus());
-  const header = createComponent(PageHeader, { title: "Select Asset", onBack: back });
+  const header = createComponent(PageHeader, { title: t("Select Asset"), onBack: back });
   const rows = createComponent(For, {
     get each() { return filtered(); },
     children: token => {
@@ -54,6 +55,6 @@ export function SendAssetPicker() {
     <div class="px-4 pt-4">${resolveView(header)}</div>
     <div class="p-4">${searchField(query(), setQuery)}</div>
     <div>${resolveView(rows)}
-      ${portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">No more tokens</div>` : nothing}
+      ${portfolio.data ? html`<div class="border-t border-zinc-800 p-3 text-center text-zinc-600">${t("No more tokens")}</div>` : nothing}
     </div>`);
 }

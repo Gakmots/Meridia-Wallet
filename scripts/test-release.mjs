@@ -19,7 +19,7 @@ try {
     await writeFile(path, bytes);
   }
   context = await chromium.launchPersistentContext(join(folder, "profile"), {
-    ...browserOptions(), offline: true,
+    ...browserOptions(), offline: true, locale: "en-US",
     args: [`--disable-extensions-except=${root}`, `--load-extension=${root}`, "--disable-background-networking"],
   });
   const isWallet = worker => worker.url().endsWith("/src/background/service-worker.js");
@@ -51,6 +51,24 @@ try {
     assert.deepEqual(state, { state: "CLEAN" });
     await tab.close();
     console.log(`${entry}.html loaded from the release ZIP`);
+  }
+
+  // Also use real extension storage in a clean, offline profile. Stop before generating a seed.
+  for (const [language, theme, create, next] of [
+    ["zh-CN", "dark", "创建新钱包", "新助记词"],
+    ["es", "light", "Crear una billetera", "Nueva frase de recuperación"],
+  ]) {
+    await worker.evaluate(([meridiaLanguage, meridiaTheme]) => chrome.storage.local.set({ meridiaLanguage, meridiaTheme }),
+      [language, theme]);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto(base + "wallet.html");
+    await page.getByText(create, { exact: true }).first().click();
+    await page.getByText(next, { exact: true }).first().waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), language);
+    assert.ok(await page.locator("html").evaluate((root, name) => root.classList.contains(name), `wa-${theme}`));
+    await page.close();
+    console.log(`Verified ${language} / ${theme} onboarding in the release ZIP`);
   }
 } finally {
   await context?.close();

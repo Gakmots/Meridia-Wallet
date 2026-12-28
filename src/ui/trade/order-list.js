@@ -1,11 +1,12 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, For, on, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 
 export const orderActions = {
-  cancel: { button: "Cancel", pending: "Cancelling...", success: "Order cancelled", failure: "Cancel failed" },
-  withdraw: { button: "Withdraw", pending: "Withdrawing...", success: "Order withdrawn", failure: "Withdraw failed" },
+  cancel: { button: t("Cancel"), pending: t("Cancelling..."), success: t("Order cancelled"), failure: t("Cancel failed") },
+  withdraw: { button: t("Withdraw"), pending: t("Withdrawing..."), success: t("Order withdrawn"), failure: t("Withdraw failed") },
 };
 
 export function useOrderTokens({ useTokenPortfolio, useTokenMetadata, fallbackSymbol, orders }) {
@@ -64,7 +65,7 @@ export function createOrdersList({
       } catch (error) {
         toast.show({
           tone: "error", icon: noticeIcon("i-tabler:alert-circle size-5 flex-none text-red-400"),
-          message: ["Sign-in failed: ", await errorMessage(error)],
+          message: [t("Sign-in failed: "), await errorMessage(error)],
         });
       }
     }
@@ -141,16 +142,16 @@ export function createOrdersList({
               <div class="size-7 text-zinc-400 ${limit() ? "i-tabler:target-arrow" : "i-tabler:repeat"}"></div>
             </div>
           </div>
-          <div class="mb-2 font-medium">Your ${limit() ? "limit" : "DCA"} orders will appear here</div>
-          <div class="text-sm leading-4 text-zinc-400">Place an order from Swap to get started</div>
+          <div class="mb-2 font-medium">${limit() ? t("Your limit orders will appear here") : t("Your DCA orders will appear here")}</div>
+          <div class="text-sm leading-4 text-zinc-400">${t("Place an order from Swap to get started")}</div>
         </div>`;
       }
       const needsPairing = auth.requiresPairing();
       return html`<div class="flex items-center justify-between gap-3 py-1">
-        <div class="min-w-0 text-sm text-zinc-500">${needsPairing ? "Connect your Ledger device to continue." : "Sign in to view your existing orders."}</div>
+        <div class="min-w-0 text-sm text-zinc-500">${needsPairing ? t("Connect your Ledger device to continue.") : t("Sign in to view your existing orders.")}</div>
         <wa-button variant="brand" size="s"
           ?disabled=${auth.isAuthenticating()} @click=${() => authenticate(auth.requiresPairing() ? auth.pairAndAuthenticate : auth.authenticate)}>
-          ${auth.isAuthenticating() ? "Signing in…" : needsPairing ? "Connect" : "Sign in"}
+          ${auth.isAuthenticating() ? t("Signing in…") : needsPairing ? t("Connect") : t("Sign in")}
         </wa-button>
       </div>`;
     }
@@ -158,10 +159,10 @@ export function createOrdersList({
     function pagination() {
       const current = query();
       if (current.isFetchingNextPage) return html`<div class="flex items-center justify-center gap-2 p-3 text-zinc-500">
-        <wa-spinner label="Loading" class="size-5"></wa-spinner>Loading more...</div>`;
+        <wa-spinner label=${t("Loading")} class="size-5"></wa-spinner>${t("Loading more...")}</div>`;
       if (current.hasNextPage) return html`<button class="transition-100 flex w-full cursor-pointer justify-center rounded-xl bg-zinc-800 p-3 font-medium active:bg-zinc-800/75"
-        @click=${() => void query().fetchNextPage()}>Load more</button>`;
-      return html`<div class="-mx-4 flex items-center justify-center border-t border-zinc-800 p-3 text-sm text-zinc-500">No more orders</div>`;
+        @click=${() => void query().fetchNextPage()}>${t("Load more")}</button>`;
+      return html`<div class="-mx-4 flex items-center justify-center border-t border-zinc-800 p-3 text-sm text-zinc-500">${t("No more orders")}</div>`;
     }
 
     const view = document.createElement("div");

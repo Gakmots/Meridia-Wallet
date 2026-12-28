@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { validScanReportId } from "../../shared/wallet-api.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createMemo, createSignal } from "../runtime/solid-reactivity.js";
@@ -19,10 +20,10 @@ export function scanFeedback(readId, report) {
       }
     }
     return () => html`<div class="flex items-center justify-between gap-2 text-sm text-zinc-400" role="status">
-      ${status() === "sent" ? "Report sent. This warning still applies." : html`
-        <span>${status() === "failed" ? "Could not send report." : "Wrong warning?"}</span>
+      ${status() === "sent" ? t("Report sent. This warning still applies.") : html`
+        <span>${status() === "failed" ? t("Could not send report.") : t("Wrong warning?")}</span>
         <wa-button type="button" size="s" appearance="outlined" ?disabled=${status() === "sending"} @click=${submit}>
-          ${status() === "failed" ? "Retry" : status() === "sending" ? "Sending…" : "Report it"}
+          ${status() === "failed" ? t("Retry") : status() === "sending" ? t("Sending…") : t("Report it")}
         </wa-button>`}
     </div>`;
   });

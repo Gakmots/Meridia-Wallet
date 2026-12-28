@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { searchField } from "../components/search-field.js";
 import { setupCard } from "./setup-card.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -86,7 +87,7 @@ export function createConfirmAddresses({
         existingCandidates = form.accounts.flatMap(({ address }) => savedAddresses.has(address) ? [address] : []);
         const candidates = form.accounts.filter(({ address }) => !savedAddresses.has(address));
         if (candidates.length === 0) {
-          alert({ title: "No New Addresses", content: "Please choose at least one address to import." });
+          alert({ title: t("No New Addresses"), content: t("Please choose at least one address to import.") });
           return;
         }
         const data = await loadBalances(candidates.map(({ address }) => address));
@@ -105,7 +106,7 @@ export function createConfirmAddresses({
       try {
         const { accounts } = await getAccounts();
         if (rows().some(row => selected().has(row) && accounts.some(account => account.address === row.address))) {
-          alert({ title: "Address Already Exists", content: "Please choose another address to continue." });
+          alert({ title: t("Address Already Exists"), content: t("Please choose another address to continue.") });
           return;
         }
         const flagged = await screenAddresses(screeningAddresses());
@@ -135,7 +136,7 @@ export function createConfirmAddresses({
     }
 
     const heading = createComponent(Heading, {
-      title: "Confirm Addresses",
+      title: t("Confirm Addresses"),
       get previousStep() { return backSteps.get(importForm().type) ?? steps.IMPORT_TYPE; },
     });
     const list = createAddressList();
@@ -169,21 +170,21 @@ export function createConfirmAddresses({
 
     return setupCard(() => html`
       ${resolveView(heading)}
-      <p class="leading-tight text-zinc-400">The following addresses will be added:</p>
-      ${balanceUnavailable() ? html`<p class="leading-tight text-yellow-400">Could not check balances. Review the addresses before importing.</p>` : nothing}
+      <p class="leading-tight text-zinc-400">${t("The following addresses will be added:")}</p>
+      ${balanceUnavailable() ? html`<p class="leading-tight text-yellow-400">${t("Could not check balances. Review the addresses before importing.")}</p>` : nothing}
       ${rows().length > 1 ? searchField(search(), value => {
         setSearch(value);
         if (value) setShowInactive(true);
-      }, { id: searchId, placeholder: "Search address" }) : nothing}
+      }, { id: searchId, placeholder: t("Search address") }) : nothing}
       <div class="rounded bg-zinc-900">
         ${rows().length ? resolveView(list) : html`<div class="flex h-16 items-center justify-center rounded-xl bg-zinc-800">
-          <wa-spinner label="Loading" class="size-6  text-zinc-400"></wa-spinner></div>`}
+          <wa-spinner label=${t("Loading")} class="size-6  text-zinc-400"></wa-spinner></div>`}
         ${needle() && !rows().some(({ address }) => matches(address)) ? html`<div class="p-3 text-center break-all text-zinc-500">No addresses match "${search().trim()}"</div>` : nothing}
         ${inactiveCount() && !showInactive() ? html`<button
           class="transition-100 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 text-center font-medium text-zinc-400 hover:text-zinc-100"
-          @click=${() => setShowInactive(true)}><div>View ${inactiveCount()} More</div><div class="i-tabler:chevron-down size-5.5"></div></button>` : nothing}
+          @click=${() => setShowInactive(true)}><div>${t("View")} ${inactiveCount()} ${t("More")}</div><div class="i-tabler:chevron-down size-5.5"></div></button>` : nothing}
         <wa-button class="mt-4 w-full" variant="brand" ?disabled=${!selected().size || submitting()}
-          @click=${confirm}>${submitting() ? "Loading..." : "Confirm"}</wa-button>
+          @click=${confirm}>${submitting() ? t("Loading...") : t("Confirm")}</wa-button>
       </div>`);
   };
 }

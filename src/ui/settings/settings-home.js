@@ -1,3 +1,5 @@
+import { appearanceSettings } from "./appearance.js";
+import { t } from "../i18n/index.js";
 import { ledgerSigningControl } from "../hardware/clear-signing.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
@@ -5,7 +7,7 @@ import { resolveView } from "../runtime/render-view.js";
 import { WalletRoute } from "../wallet-routes.js";
 import { analyticsTitle, lockOptions, renderSettingsPage } from "./settings-layout.js";
 
-function preferenceStatus(enabled, label = enabled ? "Enabled" : "Disabled") {
+function preferenceStatus(enabled, label = enabled ? t("Enabled") : t("Disabled")) {
   const icon = enabled ? "i-tabler:check text-green-400" : "i-tabler:x text-red-400";
   return html`<div class="flex items-center gap-0.5"><div class="ml--0.5 size-4 ${icon}"></div><div>${label}</div></div>`;
 }
@@ -30,6 +32,7 @@ export function createSettingsHome({
 }) {
   return function SettingsScreen() {
     const navigate = useNavigate();
+    const appearance = appearanceSettings();
     const { selectedExplorer } = useBlockExplorer();
     const { settings, updateUserSettings, isPasskeySupported, isBiometricEnabled } = useSettings();
     const { selectedAccount, accounts } = useWallet();
@@ -46,7 +49,7 @@ export function createSettingsHome({
     const explorerIcon = createMemo(() => createComponent(selectedExplorer().Icon, { class: "size-3" }));
     const go = route => () => navigate(route);
 
-    return renderSettingsPage(PageHeader, "Manage Settings", header => {
+    return renderSettingsPage(PageHeader, t("Manage Settings"), header => {
       const autoEarnTokens = Object.keys(autoEarn.data?.config?.tokenConfigs ?? {}).length;
       const autoApproveProviders = [
         autoApprove.data?.jupiterAutoApprove && "Jup",
@@ -57,26 +60,27 @@ export function createSettingsHome({
       const biometricSupported = isPasskeySupported();
       const connectedCount = connectedApps.data?.domains.length;
       return html`${header}<div class="space-y-3">
-        ${settingsSection("Preferences", [
+        ${appearance()}
+        ${settingsSection(t("Preferences"), [
           {
-            title: "Auto Earn", icon: "i-tabler:pig-money", activate: go(WalletRoute.SETTINGS_AUTO_EARN),
+            title: t("Auto Earn"), icon: "i-tabler:pig-money", activate: go(WalletRoute.SETTINGS_AUTO_EARN),
             status: preferenceStatus(autoEarnTokens > 0,
-              autoEarnTokens === 0 ? "Disabled" : `${autoEarnTokens} ${autoEarnTokens === 1 ? "token" : "tokens"}`),
+              autoEarnTokens === 0 ? t("Disabled") : `${autoEarnTokens} ${autoEarnTokens === 1 ? t("token") : t("tokens")}`),
           },
           {
-            title: "Auto Approve", icon: "i-tabler:checkup-list", activate: go(WalletRoute.SETTINGS_AUTO_APPROVE),
-            status: preferenceStatus(autoApproveProviders.length > 0, autoApproveProviders.join("/") || "Disabled"),
+            title: t("Auto Approve"), icon: "i-tabler:checkup-list", activate: go(WalletRoute.SETTINGS_AUTO_APPROVE),
+            status: preferenceStatus(autoApproveProviders.length > 0, autoApproveProviders.join("/") || t("Disabled")),
           },
           {
-            title: "Block Explorer", icon: "i-tabler:blocks", activate: go(WalletRoute.SETTINGS_BLOCK_EXPLORER),
+            title: t("Block Explorer"), icon: "i-tabler:blocks", activate: go(WalletRoute.SETTINGS_BLOCK_EXPLORER),
             status: html`<div class="flex items-center gap-1">${resolveView(explorerIcon())}<div>${selectedExplorer().name}</div></div>`,
           },
           {
-            title: "Connect as Phantom", icon: "i-tabler:ghost-3", activate: go(WalletRoute.SETTINGS_PHANTOM_COMPAT),
+            title: t("Connect as Phantom"), icon: "i-tabler:ghost-3", activate: go(WalletRoute.SETTINGS_PHANTOM_COMPAT),
             status: preferenceStatus(settings.phantomCompat),
           },
           {
-            title: "Ticker Widget", icon: "i-tabler:currency-dollar", activate: go(WalletRoute.SETTINGS_TICKER_WIDGET),
+            title: t("Ticker Widget"), icon: "i-tabler:currency-dollar", activate: go(WalletRoute.SETTINGS_TICKER_WIDGET),
             status: settings.tickerWidget === "disable" ? preferenceStatus(false) : undefined,
           },
           {
@@ -84,35 +88,35 @@ export function createSettingsHome({
             status: preferenceStatus(settings.jupiterTelemetry),
           },
         ])}
-        ${settingsSection("Security", [
+        ${settingsSection(t("Security"), [
           {
-            title: "Biometric Unlock", icon: "i-tabler:fingerprint", activate: go(WalletRoute.SETTINGS_PASSKEY),
-            status: preferenceStatus(biometricEnabled, biometricEnabled ? "Enabled" : biometricSupported ? "Disabled" : "Unsupported"),
+            title: t("Biometric Unlock"), icon: "i-tabler:fingerprint", activate: go(WalletRoute.SETTINGS_PASSKEY),
+            status: preferenceStatus(biometricEnabled, biometricEnabled ? t("Enabled") : biometricSupported ? t("Disabled") : t("Unsupported")),
             disabled: !biometricSupported && !biometricEnabled,
           },
           {
-            title: "Verify Every Signature", icon: "i-tabler:fingerprint", activate: go(WalletRoute.SETTINGS_BIOMETRIC_SIGNING),
+            title: t("Verify Every Signature"), icon: "i-tabler:fingerprint", activate: go(WalletRoute.SETTINGS_BIOMETRIC_SIGNING),
             status: preferenceStatus(settings.biometricSigning === true),
           },
-          { title: "Change Password", icon: "i-tabler:password-user", activate: go(WalletRoute.SETTINGS_CHANGE_PASSWORD) },
+          { title: t("Change Password"), icon: "i-tabler:password-user", activate: go(WalletRoute.SETTINGS_CHANGE_PASSWORD) },
           {
-            title: "Auto Lock Time", icon: "i-tabler:lock-cog", activate: go(WalletRoute.SETTINGS_AUTO_LOCK),
+            title: t("Auto Lock Time"), icon: "i-tabler:lock-cog", activate: go(WalletRoute.SETTINGS_AUTO_LOCK),
             status: lockOptions.find(({ value }) => value === settings.lockDelayMinutes)?.label,
           },
           {
-            title: "Connected Apps", icon: "i-tabler:layers-linked", activate: go(WalletRoute.SETTINGS_CONNECTED_APPS),
+            title: t("Connected Apps"), icon: "i-tabler:layers-linked", activate: go(WalletRoute.SETTINGS_CONNECTED_APPS),
             status: connectedCount,
           },
-          { title: "Reset Wallet", icon: "i-tabler:trash", activate: go(WalletRoute.SETTINGS_RESET_WALLET) },
-          { title: "Address Book", icon: "i-tabler:address-book", activate: go(WalletRoute.ADDRESS_BOOK) },
+          { title: t("Reset Wallet"), icon: "i-tabler:trash", activate: go(WalletRoute.SETTINGS_RESET_WALLET) },
+          { title: t("Address Book"), icon: "i-tabler:address-book", activate: go(WalletRoute.ADDRESS_BOOK) },
         ])}
         ${ledgerSettings()}
-        ${settingsSection("Support", [
+        ${settingsSection(t("Support"), [
           {
-            title: "Feedback", icon: "i-tabler:pencil-heart",
+            title: t("Feedback"), icon: "i-tabler:pencil-heart",
             activate: () => window.open(feedbackUrl(), "_blank", "noopener,noreferrer"),
           },
-          { title: "What's New", icon: "i-tabler:sparkles", activate: go(WalletRoute.SETTINGS_CHANGELOG), status: `v${manifestVersion()}` },
+          { title: t("What's New"), icon: "i-tabler:sparkles", activate: go(WalletRoute.SETTINGS_CHANGELOG), status: `v${manifestVersion()}` },
         ])}
       </div>`;
     });

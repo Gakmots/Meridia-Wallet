@@ -1,12 +1,13 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { contactEditorRoute, createContactRow } from "./contact-row.js";
 
 const tabs = [
-  { label: "Saved", value: "saved", icon: "i-tabler:bookmark", empty: "Addresses you save will appear here" },
-  { label: "Recent", value: "recent", icon: "i-tabler:clock-hour-4", empty: "Addresses you recently sent to will appear here" },
-  { label: "My Wallets", value: "my-wallets" },
+  { label: t("Saved"), value: "saved", icon: "i-tabler:bookmark", empty: t("Addresses you save will appear here") },
+  { label: t("Recent"), value: "recent", icon: "i-tabler:clock-hour-4", empty: t("Addresses you recently sent to will appear here") },
+  { label: t("My Wallets"), value: "my-wallets" },
 ];
 
 function emptyState(tab, addContact) {
@@ -16,11 +17,11 @@ function emptyState(tab, addContact) {
         <div class="size-7 text-zinc-400 ${tab.icon}"></div>
       </div>
     </div>
-    <div class="mb-2 font-medium">No addresses yet</div>
+    <div class="mb-2 font-medium">${t("No addresses yet")}</div>
     <div class="text-center text-sm leading-4 text-zinc-400">${tab.empty}</div>
     <div class="mt-8 w-full space-y-2">${tab.value === "saved" ? html`
       <wa-button variant="brand" class="group relative w-full"
-        @click=${addContact}><div>Save New Address</div><div class="i-tabler:plus transition-200 absolute top-1/2 right-3 size-5 -translate-y-1/2 group-hover:rotate-90"></div></wa-button>` : nothing}</div>
+        @click=${addContact}><div>${t("Save New Address")}</div><div class="i-tabler:plus transition-200 absolute top-1/2 right-3 size-5 -translate-y-1/2 group-hover:rotate-90"></div></wa-button>` : nothing}</div>
   </div>`;
 }
 
@@ -28,7 +29,7 @@ function addContactBar(addContact) {
   return html`<div class="fixed bottom-0 left-0 z-1 flex w-full justify-center">
     <div class="flex grid w-full max-w-md grid-cols-1 items-center gap-4 border-t border-zinc-700 bg-zinc-950 p-4 font-semibold">
       <button class="transition-100 group relative cursor-pointer rounded-xl bg-zinc-800 p-2.25 text-zinc-300 active:bg-zinc-800/75"
-        @click=${addContact}><div>Save New Address</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></button>
+        @click=${addContact}><div>${t("Save New Address")}</div><div class="absolute top-0 right-3 flex h-full items-center justify-center"><div class="i-tabler:plus transition-200 size-5.5 group-hover:rotate-90"></div></div></button>
     </div>
   </div>`;
 }
@@ -69,7 +70,7 @@ export function createAddressBook(dependencies) {
       setSearch({ tab }, { replace: true });
       window.scrollTo(0, 0);
     }
-    const header = PageHeader({ title: "Address Book" });
+    const header = PageHeader({ title: t("Address Book") });
     const page = document.createElement("div");
     page.className = "bg-zinc-950";
     return renderView(page, () => {
@@ -88,7 +89,7 @@ export function createAddressBook(dependencies) {
             ${tab.value !== "my-wallets" && entries()?.length === 0 ? emptyState(tab, addContact) : sortedList}
             ${tab.value === "saved" && sortedList ? addContactBar(addContact) : nothing}
             ${sortedList || tab.value === "my-wallets" ? html`
-              <div class="border-t border-zinc-800 p-3 text-center text-zinc-500${tab.value === "saved" ? " mb-19" : ""}">No more addresses</div>` : nothing}
+              <div class="border-t border-zinc-800 p-3 text-center text-zinc-500${tab.value === "saved" ? " mb-19" : ""}">${t("No more addresses")}</div>` : nothing}
           </div>` : nothing}`;
     });
   };

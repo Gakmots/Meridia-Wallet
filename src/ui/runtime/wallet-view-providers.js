@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createFeatureContext } from "./feature-context.js";
 import { renderView } from "./render-view.js";
@@ -50,10 +51,10 @@ export function createWalletMetrics({ createReporter, walletClient, viewMode, us
         ? error.message : `"Unknown error: ${error}`;
       return html`
         <div class="text-5xl">🤕</div>
-        <div class="text-lg">Something went wrong!</div>
+        <div class="text-lg">${t("Something went wrong!")}</div>
         <div class="w-full rounded bg-zinc-900 p-3 text-left font-mono text-red-300">${message}</div>
         <button class="transition-100 cursor-pointer rounded-full bg-zinc-800 px-6 py-2 font-semibold active:bg-zinc-800/75"
-          @click=${() => props.reset()}>Refresh</button>`;
+          @click=${() => props.reset()}>${t("Refresh")}</button>`;
     });
   }
 

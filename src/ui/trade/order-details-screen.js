@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, Show } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -61,13 +62,13 @@ export function createOrderDetailsScreen({
     }
 
     const header = createComponent(PageHeader, {
-      get title() { return params.kind === "dca" ? "DCA Order" : "Limit Order"; },
+      get title() { return params.kind === "dca" ? t("DCA Order") : t("Limit Order"); },
     });
     const detail = createComponent(Show, {
       get when() { return order(); },
       get fallback() {
         return html`<div class="flex flex-1 items-center justify-center text-sm text-zinc-500">
-          ${query()?.isPending ? "Loading order…" : "Order not found."}</div>`;
+          ${query()?.isPending ? t("Loading order…") : t("Order not found.")}</div>`;
       },
       children: readOrder => {
         const fields = {

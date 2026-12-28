@@ -1,12 +1,13 @@
+import { dateLocale, t } from "../i18n/index.js";
 import { html, nothing, render } from "../vendor/lit-html.js";
 import { Show, createComponent, createEffect, createMemo, createSignal, onCleanup } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
 import { calendarDays, monthsBetween, offsetMonth, realisedPnlSeries, utcMonth } from "./calendar-days.js";
 import { PnlCalendarChart } from "./pnl-calendar-chart.js";
 
-const monthAndYear = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
-const shortMonth = new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" });
-const fullDay = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const monthAndYear = new Intl.DateTimeFormat(dateLocale, { month: "short", year: "numeric", timeZone: "UTC" });
+const shortMonth = new Intl.DateTimeFormat(dateLocale, { month: "short", timeZone: "UTC" });
+const fullDay = new Intl.DateTimeFormat(dateLocale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const navButton = "transition-100 flex size-6 cursor-pointer items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50";
 
 function dayColor(day) {
@@ -30,7 +31,7 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
     const { formatLargeNumbers } = useAmounts();
     const locale = new Intl.Locale(monthAndYear.resolvedOptions().locale);
     const firstDay = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1;
-    const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "narrow", timeZone: "UTC" });
+    const weekdayFormat = new Intl.DateTimeFormat(dateLocale, { weekday: "narrow", timeZone: "UTC" });
     const weekdays = Array.from({ length: 7 }, (_, i) => weekdayFormat.format(Date.UTC(2024, 0, (firstDay - 1 + i) % 7 + 1)));
 
     const now = createMemo(() => {
@@ -64,9 +65,9 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
       get when() { return !calendar.isError || calendar.data; },
       get fallback() {
         return html`<div class="flex size-full flex-col items-center justify-center gap-1 text-sm text-zinc-400">
-          Unable to load PnL calendar. Please try again.
+          ${t("Unable to load PnL calendar. Please try again.")}
           <button class="transition-100 text-primary-200 hover:text-primary-100 cursor-pointer font-medium"
-            @click=${() => calendar.refetch()}>Try again</button></div>`;
+            @click=${() => calendar.refetch()}>${t("Try again")}</button></div>`;
       },
       get children() {
         const chart = PnlCalendarChart({
@@ -98,10 +99,10 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
         style=${`top:${anchor.top - 6}px`}>
         <div class="font-medium text-zinc-50">${fullDay.format(Date.parse(current.day))}</div>
         ${entry ? html`<div class="mt-1 grid grid-cols-[auto_auto] gap-x-4">
-          <span class="text-zinc-400">Daily PnL</span><span class="text-right font-medium ${pnlColor(entry.pnlRealised)}">${formatPnl(entry.pnlRealised)}</span>
-          <span class="text-zinc-400">Volume</span><span class="text-right font-medium">${formatLargeNumbers(entry.volume, "currency")}</span>
-          <span class="text-zinc-400">Trades</span><span class="text-right font-medium">${entry.trades}</span>
-        </div>` : html`<div class="text-zinc-400">No realised PnL</div>`}
+          <span class="text-zinc-400">${t("Daily PnL")}</span><span class="text-right font-medium ${pnlColor(entry.pnlRealised)}">${formatPnl(entry.pnlRealised)}</span>
+          <span class="text-zinc-400">${t("Volume")}</span><span class="text-right font-medium">${formatLargeNumbers(entry.volume, "currency")}</span>
+          <span class="text-zinc-400">${t("Trades")}</span><span class="text-right font-medium">${entry.trades}</span>
+        </div>` : html`<div class="text-zinc-400">${t("No realised PnL")}</div>`}
       </div>`, tooltipContainer);
       if (!tooltipContainer.isConnected) document.body.append(tooltipContainer);
       const tooltip = tooltipContainer.firstElementChild;
@@ -111,13 +112,13 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
     onCleanup(() => tooltipContainer.remove());
 
     const realised = createComponent(StatLabel, {
-      get label() { return `${shortMonth.format(monthDate())} realised`; },
-      get tip() { return `Realised PnL in ${monthLabel()}`; },
+      get label() { return t`${shortMonth.format(monthDate())} realised`; },
+      get tip() { return t`Realised PnL in ${monthLabel()}`; },
     });
     const streak = createComponent(StatLabel, {
-      label: "Win streak", tip: "Current run of trading days with positive realised PnL (resets on any trading day at or below $0)",
+      label: t("Win streak"), tip: t("Current run of trading days with positive realised PnL (resets on any trading day at or below $0)"),
     });
-    const best = createComponent(StatLabel, { label: "Best", tip: "Longest run of trading days with positive realised PnL" });
+    const best = createComponent(StatLabel, { label: t("Best"), tip: t("Longest run of trading days with positive realised PnL") });
     const streakValue = value => calendar.isPending ? html`<wa-skeleton effect="sheen" class="h-2.5 w-5 rounded bg-zinc-800"></wa-skeleton>`
       : html`<span class="font-medium text-zinc-50">${value === undefined ? dash : `${value}d`}</span>`;
 
@@ -130,7 +131,7 @@ export function createPnlCalendar({ StatLabel, monthChangedMetric, useMetrics, u
         <button class="${navButton} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-zinc-400"
           ?disabled=${props.month === currentMonth()} @click=${() => changeMonth(offsetMonth(props.month, 1))}><div class="i-tabler:chevron-right size-4"></div></button>
         ${props.month !== currentMonth() ? html`<button class="transition-100 ml-1 cursor-pointer rounded bg-zinc-800 p-1.5 text-xs leading-none font-semibold text-zinc-400 hover:text-zinc-100"
-          @click=${() => changeMonth(currentMonth())}>Today</button>` : nothing}
+          @click=${() => changeMonth(currentMonth())}>${t("Today")}</button>` : nothing}
       </div>
       <div class="mt-1 transition-[height] duration-150" style=${`height:${12 + 17 * weekCount()}px`}>${resolveView(body())}</div>
       <div class="mt-1 flex items-center justify-between text-xs text-zinc-400">

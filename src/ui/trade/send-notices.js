@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import { CompactNumber } from "../components/compact-number.js";
@@ -22,8 +23,8 @@ export function AdditionalNotices() {
       notice.variant = "warning";
       return renderView(notice, () => html`<div class="flex items-center gap-2">
         <span class="i-tabler:info-circle size-4 flex-none"></span>
-        <span class="flex-1">Transactions now execute immediately. No more review page.</span>
-        <button type="button" aria-label="Dismiss" class="i-tabler:x size-4 flex-none cursor-pointer" @click=${dismiss}></button>
+        <span class="flex-1">${t("Transactions now execute immediately. No more review page.")}</span>
+        <button type="button" aria-label=${t("Dismiss")} class="i-tabler:x size-4 flex-none cursor-pointer" @click=${dismiss}></button>
       </div>`);
     },
   });
@@ -41,9 +42,9 @@ export function AssetRiskWarning(props) {
       const notice = document.createElement("wa-callout");
       notice.variant = "warning";
       return renderView(notice, () => props.type === "send"
-        ? "You will not be able to withdraw your Jupiter Lend position if you transfer this token away."
-        : html`Use <a class="font-medium underline" href=${jupiterLinks.LEND("juplend_prompt")}
-            target="_blank" rel="noopener noreferrer">Jupiter Lend</a> to open or close your positions for more optimal prices.`);
+        ? t("You will not be able to withdraw your Jupiter Lend position if you transfer this token away.")
+        : html`${t("Use")} <a class="font-medium underline" href=${jupiterLinks.LEND("juplend_prompt")}
+            target="_blank" rel="noopener noreferrer">Jupiter Lend</a> ${t("to open or close your positions for more optimal prices.")}`);
     },
   });
 }

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { transactionAction } from "./transaction-action.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, on } from "../runtime/solid-reactivity.js";
@@ -36,13 +37,13 @@ export function createSendCollectibleScreen({
       const icon = document.createElement("div");
       icon.className = "i-tabler:check size-5 flex-none text-green-400";
       toast.show({
-        icon, message: `Sent ${result.name || "NFT"} to ${recipient}`,
+        icon, message: t`Sent ${result.name || "NFT"} to ${recipient}`,
         action: transactionAction(result.signature, openExplorer),
       });
     }, { defer: true }));
 
     const back = () => navigate(`${WalletRoute.HOME}?tab=NFTs`);
-    const header = PageHeader({ title: "Send NFT", onBack: back });
+    const header = PageHeader({ title: t("Send NFT"), onBack: back });
     const preview = createComponent(Image, {
       get src() { return image(); }, class: "size-20 rounded-xl object-cover", hd: true,
       get fallback() {
@@ -68,16 +69,16 @@ export function createSendCollectibleScreen({
     const notices = createComponent(AdditionalNotices, {});
     const buttons = ApprovalButtons({
       onCancelClick: back, onApproveClick: () => { if (canSend()) void submit(); },
-      cancelTitle: "Back", get approveTitle() { return sendResult() ? "Sent" : "Send"; },
+      cancelTitle: t("Back"), get approveTitle() { return sendResult() ? t("Sent") : t("Send"); },
       get isApproveDisabled() { return !canSend(); },
       get isApproveLoading() { return domainQuery.isLoading || isExecuting() || asset.isLoading; },
     });
 
     function warning() {
-      if (isNonTransferable()) return html`<div class=${errorStyle}>This is a non-transferable (soulbound) NFT and cannot be sent.</div>`;
+      if (isNonTransferable()) return html`<div class=${errorStyle}>${t("This is a non-transferable (soulbound) NFT and cannot be sent.")}</div>`;
       if (asset.isError) return html`<div class="flex items-center justify-between gap-3 ${errorStyle}">
-        <span>Couldn't verify whether this NFT can be sent.</span><button class="transition-100 flex-none cursor-pointer font-medium text-red-300 hover:text-red-200"
-          @click=${() => asset.refetch()}>Retry</button></div>`;
+        <span>${t("Couldn't verify whether this NFT can be sent.")}</span><button class="transition-100 flex-none cursor-pointer font-medium text-red-300 hover:text-red-200"
+          @click=${() => asset.refetch()}>${t("Retry")}</button></div>`;
       if (!recipient() || domainQuery.isLoading) return nothing;
       if (selectedAccount()?.type === "readonly") return html`<div class=${warningStyle}>${readOnlyWarning}</div>`;
       if (hardwareMode()) return resolveView(hardwareWarning());

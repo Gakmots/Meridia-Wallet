@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { dropdown, menuItem } from "../components/dropdown.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createMemo, For, Show } from "../runtime/solid-reactivity.js";
@@ -64,7 +65,7 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
         display.className = "flex items-center gap-1.5 font-medium text-zinc-50";
         const label = tokenLabel(props);
         return renderView(display, () => html`${resolveView(label)}${props.tokensLoading
-          ? html`<wa-spinner label="Loading" class="size-4 shrink-0  text-zinc-400"></wa-spinner>` : nothing}`);
+          ? html`<wa-spinner label=${t("Loading")} class="size-4 shrink-0  text-zinc-400"></wa-spinner>` : nothing}`);
       },
       get children() {
         return dropdown({
@@ -118,25 +119,25 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
     const chooser = tokenChooser(props);
     // This tooltip's icon represents information. Its content uses the warning color.
     const tokenInfo = Tooltip({
-      get trigger() { return icon(infoIcon, "Accepted token information"); },
+      get trigger() { return icon(infoIcon, t("Accepted token information")); },
       get content() {
         const popup = document.createElement("div");
         popup.className = `${popupStyle} text-yellow-400`;
-        return renderView(popup, () => `Only send a listed token on ${props.label}. Other tokens or networks can result in permanent loss of funds.`);
+        return renderView(popup, () => t`Only send a listed token on ${props.label}. Other tokens or networks can result in permanent loss of funds.`);
       },
     });
     const incompleteInfo = createMemo(() => props.revealed && props.tokensIncomplete ? tooltip(
-      () => "Some tokens could not be loaded. Only the tokens shown are currently verified.", { warning: true },
+      () => t("Some tokens could not be loaded. Only the tokens shown are currently verified."), { warning: true },
     ) : undefined);
-    const minimumInfo = tooltip(() => `${props.token?.symbol ?? props.chain?.tokenSymbol ?? "Token"} deposits below the minimum accumulate until the minimum is reached.`);
-    const slippageInfo = tooltip(() => "Applies to the swap only. Fees are separate.");
+    const minimumInfo = tooltip(() => t`${props.token?.symbol ?? props.chain?.tokenSymbol ?? t("Token")} deposits below the minimum accumulate until the minimum is reached.`);
+    const slippageInfo = tooltip(() => t("Applies to the swap only. Fees are separate."));
     function baseFee() {
       return FormattedNumber({
         prefix: "$", get value() { return Number(fee()?.baseUsd); }, showZero: true, override: moneyPrecision,
       });
     }
     const feeInfo = tooltip(() =>
-      html`${fee()?.stableBps / 100}% for stablecoins, ${fee()?.otherBps / 100}% for other tokens, min ${resolveView(minimumFee)}. Gas and swap cost extra.`,
+      html`${fee()?.stableBps / 100}${t("% for stablecoins,")} ${fee()?.otherBps / 100}${t("% for other tokens, min")} ${resolveView(minimumFee)}. Gas and swap cost extra.`,
     );
     const minimumFee = baseFee();
     const displayFee = baseFee();
@@ -150,36 +151,36 @@ export function createDepositDetails({ ChainIcon, TokenIcon, Tooltip, ShortAddre
         ${proof ? html`<div class="relative">${proof[0]}
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center"><div class="rounded-full bg-zinc-950 p-1.5">${proof[1]}</div></div>
         </div>` : html`<div class="size-40 rounded-2xl bg-zinc-800"></div>`}
-        ${degraded() ? html`<div class="mt-4 w-full rounded-xl bg-yellow-900/15 px-3 py-2 text-xs text-yellow-400 ring-1 ring-yellow-800">Deposits may be delayed</div>` : nothing}
+        ${degraded() ? html`<div class="mt-4 w-full rounded-xl bg-yellow-900/15 px-3 py-2 text-xs text-yellow-400 ring-1 ring-yellow-800">${t("Deposits may be delayed")}</div>` : nothing}
         ${props.isNative ? html`
           <div class="mt-4 flex flex-col items-center justify-center">
-            <div class="text-base text-zinc-400">${props.label} deposit address:</div>
+            <div class="text-base text-zinc-400">${props.label} ${t("deposit address:")}</div>
             <button class="mt-1 max-w-3xs cursor-pointer text-center leading-5 font-medium break-all select-all"
               @click=${props.onCopy}>${props.address}<div class="ml-1.5 inline-block size-4 align-text-bottom text-zinc-400 ${copyIcon}"></div></button>
           </div>` : html`
           <div class="w-full divide-y divide-zinc-800 rounded-xl bg-zinc-900 text-sm ring-1 ring-zinc-700 ${degraded() ? "mt-2" : "mt-4"}">
             <div class="transition-100 flex h-11 cursor-pointer items-center justify-between rounded-t-xl px-4 hover:bg-zinc-800" @click=${props.onCopy}>
-              <span class="text-zinc-400">Deposit Address</span>
+              <span class="text-zinc-400">${t("Deposit Address")}</span>
               <div class="flex items-center gap-1.5">${resolveView(shortAddress)}<div class="size-4 flex-none text-zinc-400 ${copyIcon}"></div></div>
             </div>
             <div class="flex h-11 items-center justify-between px-4">
-              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Accepted Tokens</span>${resolveView(tokenInfo)}</div>
+              <div class="flex items-center gap-1.5"><span class="text-zinc-400">${t("Accepted Tokens")}</span>${resolveView(tokenInfo)}</div>
               <div class="flex items-center gap-1.5">${resolveView(incompleteInfo())}${resolveView(chooser)}</div>
             </div>
             <div class="flex h-11 items-center justify-between px-4">
-              <div class="flex items-center gap-1.5"><span class="text-zinc-400">Minimum Deposit</span>${resolveView(minimumInfo)}</div>
+              <div class="flex items-center gap-1.5"><span class="text-zinc-400">${t("Minimum Deposit")}</span>${resolveView(minimumInfo)}</div>
               ${props.chain?.minDeposit ? html`<span class="font-medium">$${props.chain.minDeposit}</span>`
-                : html`<span class="text-zinc-400">Unavailable</span>`}
+                : html`<span class="text-zinc-400">${t("Unavailable")}</span>`}
             </div>
             ${Number.isFinite(props.token?.slippageBps) ? html`
               <div class="flex h-11 items-center justify-between px-4">
-                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Max Slippage</span>${resolveView(slippageInfo)}</div>
+                <div class="flex items-center gap-1.5"><span class="text-zinc-400">${t("Max Slippage")}</span>${resolveView(slippageInfo)}</div>
                 <span class="font-medium">${props.token.slippageBps / 100}%</span>
               </div>` : nothing}
             ${fee()?.model === "maxBaseBps" ? html`
               <div class="flex h-11 items-center justify-between px-4">
-                <div class="flex items-center gap-1.5"><span class="text-zinc-400">Fees</span>${resolveView(feeInfo)}</div>
-                <span class="font-medium">From ${resolveView(displayFee)}</span>
+                <div class="flex items-center gap-1.5"><span class="text-zinc-400">${t("Fees")}</span>${resolveView(feeInfo)}</div>
+                <span class="font-medium">${t("From")} ${resolveView(displayFee)}</span>
               </div>` : nothing}
           </div>`}`;
     });

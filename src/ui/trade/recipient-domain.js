@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { isAddress } from "../../shared/solana-kit.js";
 import { createEffect, createSignal, getOwner, on, onCleanup } from "../runtime/solid-reactivity.js";
 import { useQuery } from "../vendor/query.js";
@@ -41,12 +42,12 @@ export function createDomainResolution(searchApi) {
 
 export function recipientError({ recipient, address, isDomainLoading, isDomainError, isTouched, isToken }) {
   if (!recipient || isDomainLoading) return;
-  if (isDomainError) return isTouched ? "Recipient domain is not a valid domain." : undefined;
+  if (isDomainError) return isTouched ? t("Recipient domain is not a valid domain.") : undefined;
   if (!isAddress(address)) {
-    if (isTouched && !isSupportedRecipientDomain(recipient.toLowerCase())) return "Recipient address is not a valid Solana address.";
+    if (isTouched && !isSupportedRecipientDomain(recipient.toLowerCase())) return t("Recipient address is not a valid Solana address.");
     return;
   }
-  if (isToken) return "Recipient address is a token, sending is blocked as it will incur permanent loss of funds!";
+  if (isToken) return t("Recipient address is a token, sending is blocked as it will incur permanent loss of funds!");
 }
 
 export function isValidRecipient({ address, isDomainError, isToken }) {

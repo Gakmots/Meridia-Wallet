@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { createSignal } from "../runtime/solid-reactivity.js";
 import { Mutex } from "../../background/vendor/concurrency.js";
 import { HTTPError } from "../../shared/http.js";
@@ -61,7 +62,7 @@ export function createTriggerSession({ useWallet, useToast, api, client, support
         return await supportsLedgerMessages(action => {
           dismiss();
           dismiss = toast.show({
-            message: action === ledgerUnlockAction() ? "Unlock your Ledger device" : "Open the Solana app on your Ledger device",
+            message: action === ledgerUnlockAction() ? t("Unlock your Ledger device") : t("Open the Solana app on your Ledger device"),
             duration: 300_000,
           });
         });

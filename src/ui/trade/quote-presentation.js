@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createSignal, Show, createMemo } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -83,7 +84,7 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
       if (props.quote?.transaction === "") return dash;
       if (feeInUsd() === 0) {
         return html`<div class="text-primary-200 animate-duration-100 flex items-center gap-1.5 font-medium">
-          <div class="i-tabler:gas-station-off scale-110"></div><div>Gasless</div></div>`;
+          <div class="i-tabler:gas-station-off scale-110"></div><div>${t("Gasless")}</div></div>`;
       }
       return resolveView(amounts);
     });
@@ -118,7 +119,7 @@ export function createQuotePresentation({ Image, Amount, NumberDisplay, PrivateB
           },
           get content() {
             return renderView(document.createElement("div"), () => html`<div class="mt-1.5 max-w-72 rounded-md bg-zinc-900 px-2.5 py-1.5 text-sm ring-1 ring-zinc-700">
-              Estimated difference between the input USD value and the output USD value.</div>`);
+              ${t("Estimated difference between the input USD value and the output USD value.")}</div>`);
           },
         });
       },

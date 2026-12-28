@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.js";
 import { PASSPHRASE_MISMATCH, PASSPHRASE_REQUIRED } from "../shared/signing-passphrase.js";
 import { createPassphraseField } from "./passphrase-field.js";
 
@@ -36,10 +37,10 @@ export class SigningPassphraseSheet {
   #show(operation, signal) {
     const dialog = document.createElement("wa-dialog");
     dialog.className = "meridia-signing-sheet";
-    dialog.label = "Enter Passphrase to Sign";
+    dialog.label = t("Enter Passphrase to Sign");
 
     const form = document.createElement("form");
-    const { field, input } = createPassphraseField({ label: "BIP-39 passphrase", required: true });
+    const { field, input } = createPassphraseField({ label: t("BIP-39 passphrase"), required: true });
     input.autofocus = true;
     const status = document.createElement("p");
     status.setAttribute("role", "alert");
@@ -49,11 +50,11 @@ export class SigningPassphraseSheet {
     const cancel = document.createElement("button");
     cancel.className = "wa-neutral wa-filled";
     cancel.type = "button";
-    cancel.textContent = "Cancel";
+    cancel.textContent = t("Cancel");
     const confirm = document.createElement("button");
     confirm.className = "wa-brand";
     confirm.type = "submit";
-    confirm.textContent = "Confirm";
+    confirm.textContent = t("Confirm");
     actions.append(cancel, confirm);
     form.append(field, status, actions);
     dialog.append(form);

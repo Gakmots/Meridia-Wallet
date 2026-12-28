@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { renderView } from "../runtime/render-view.js";
 import { createComponent, createMemo, Show } from "../runtime/solid-reactivity.js";
@@ -22,9 +23,9 @@ export function HardwareWarning() {
       const notice = document.createElement("wa-callout");
       notice.variant = "warning";
       return renderView(notice, () => html`
-        <button type="button" class="font-medium underline" @click=${() => useStandaloneMode()}>Expand View</button>
-        or use the <button type="button" class="font-medium underline" @click=${() => useSidepanelMode()}>Side Panel Mode</button>
-        to sign transactions with your hardware wallet.`);
+        <button type="button" class="font-medium underline" @click=${() => useStandaloneMode()}>${t("Expand View")}</button>
+        ${t("or use the")} <button type="button" class="font-medium underline" @click=${() => useSidepanelMode()}>${t("Side Panel Mode")}</button>
+        ${t("to sign transactions with your hardware wallet.")}`);
     },
   });
 }

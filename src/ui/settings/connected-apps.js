@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing, repeat } from "../vendor/lit-html.js";
 import { createComponent, For } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -23,7 +24,7 @@ export function createConnectedAppsSettings({ PageHeader, SiteIcon, WalletClient
         return renderView(row, () => html`
           ${resolveView(siteIcon)}<div class="truncate font-medium">${domain}</div><div class="flex-1"></div>
           <button class="transition-100 m--2 cursor-pointer rounded-full p-2 text-zinc-500 hover:bg-red-300/10 hover:text-red-500"
-            aria-label=${`Revoke access for ${domain}`} @click=${() => revoke(domain)}><div class="i-tabler:x size-5"></div></button>
+            aria-label=${t`Revoke access for ${domain}`} @click=${() => revoke(domain)}><div class="i-tabler:x size-5"></div></button>
         `);
       },
     });
@@ -33,7 +34,7 @@ export function createConnectedAppsSettings({ PageHeader, SiteIcon, WalletClient
       await query.refetch();
     }
 
-    return renderSettingsPage(PageHeader, "Connected Apps", header => {
+    return renderSettingsPage(PageHeader, t("Connected Apps"), header => {
       const domains = query.data?.domains;
       return html`${header}
         ${domains?.length === 0 ? html`
@@ -43,8 +44,8 @@ export function createConnectedAppsSettings({ PageHeader, SiteIcon, WalletClient
                 <div class="i-tabler:layers-linked size-7 text-zinc-500"></div>
               </div>
             </div>
-            <div class="mb-2 font-medium">No connected apps yet</div>
-            <div class="text-sm text-zinc-400">Revoke access to connected apps here</div>
+            <div class="mb-2 font-medium">${t("No connected apps yet")}</div>
+            <div class="text-sm text-zinc-400">${t("Revoke access to connected apps here")}</div>
           </div>` : nothing}
         <div class="space-y-2">${repeat(rows(), row => row, row => row)}</div>`;
     });

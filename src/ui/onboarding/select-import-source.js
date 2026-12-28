@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html } from "../vendor/lit-html.js";
 import { createComponent, createMemo } from "../runtime/solid-reactivity.js";
 import { renderView, resolveView } from "../runtime/render-view.js";
@@ -34,12 +35,12 @@ export function createImportSourceScreens({
       });
     }
 
-    const header = Heading({ title: "Choose Seed Phrase", previousStep: steps.CREATE_TYPE });
+    const header = Heading({ title: t("Choose Seed Phrase"), previousStep: steps.CREATE_TYPE });
     const list = renderView(document.createElement("div"), () => groups().map(([fingerprint, accounts], index) => html`
       <wa-button class="settings-row" appearance="filled"
         @click=${() => select(fingerprint)}>
         <div class="flex w-full flex-col gap-0.5 overflow-x-auto text-left">
-          <h3 class="font-medium">Seed Phrase #${index + 1}</h3>
+          <h3 class="font-medium">${t("Seed Phrase #")}${index + 1}</h3>
           <div class="relative flex gap-1">
             ${accounts.map(({ label, avatar }) => html`<div class="flex items-center gap-1 rounded-full bg-zinc-900 px-1 pr-2">
               ${resolveView(avatar)}<div class="whitespace-nowrap text-zinc-400">${label}</div></div>`)}
@@ -63,7 +64,7 @@ export function createImportSourceScreens({
       });
     }
 
-    const header = Heading({ title: "Import Hardware Wallet", previousStep: steps.IMPORT_TYPE });
+    const header = Heading({ title: t("Import Hardware Wallet"), previousStep: steps.IMPORT_TYPE });
     const options = devices.map(({ label, Icon, step, className }) => ({
       label, step, icon: createComponent(Icon, { class: className }),
     }));

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { Mutex } from "../../background/vendor/concurrency.js";
 import { createComponent, createMemo, createResource, createSignal, onCleanup, onMount } from "../runtime/solid-reactivity.js";
@@ -79,7 +80,7 @@ export function createPortfolioCallouts({ Image, Amount, useWallet, useModal, us
         @click=${() => openHttps(airdrop.link, url => decorate(url, { surface: "airdrop_slot" }))}>
         ${resolveView(logo)}<div class="flex-1 text-left"><div class="leading-tight font-medium">${airdrop.platform.label}</div>
           ${amount ? html`<div class="text-sm text-zinc-300">${resolveView(amount)}</div>` : nothing}</div>
-        <div class="flex items-center gap-1 ${airdrop.link ? "text-primary-200" : "text-zinc-500"}"><span class="text-sm font-medium">Claim</span>
+        <div class="flex items-center gap-1 ${airdrop.link ? "text-primary-200" : "text-zinc-500"}"><span class="text-sm font-medium">${t("Claim")}</span>
           <div class="i-tabler:arrow-up-right size-4 ${airdrop.link ? "group-hover:translate-x-1 group-hover:translate-y--1 transition-100" : ""}"></div></div></button>`));
   }
 
@@ -130,10 +131,10 @@ export function createPortfolioCallouts({ Image, Amount, useWallet, useModal, us
       const count = eligible.length;
       return {
         id: `airdrops:${eligible.map(item => item.platform.label).sort().join(",")}`,
-        title: count === 1 ? "You're eligible for an airdrop!" : `You're eligible for ${count} airdrops!`,
-        description: total > 0 ? `~$${total.toFixed(2)} · View All` : "View All",
+        title: count === 1 ? t("You're eligible for an airdrop!") : t`You're eligible for ${count} airdrops!`,
+        description: total > 0 ? t`~$${total.toFixed(2)} · View All` : t("View All"),
         imageUrl: eligible[0].platform.image, imageBadge: count > 1 ? `+${count - 1}` : undefined,
-        onClick: () => modal.open({ title: "Claimable Airdrops", content: airdropList(eligible) }),
+        onClick: () => modal.open({ title: t("Claimable Airdrops"), content: airdropList(eligible) }),
         onDismiss: () => persist(state => ({ ...state, dismissedAirdropPlatforms: all.map(item => item.platform.label) }), "dismissed airdrop platforms"),
       };
     });
@@ -240,7 +241,7 @@ export function PortfolioCalloutCarousel(props) {
         ${props.slots.map(slot => html`<div class="min-w-0 flex-[0_0_100%]">${bannerCard(slot)}</div>`)}
       </div>
     </div>
-    ${props.slots[current()]?.onDismiss ? html`<button type="button" aria-label="Dismiss" class="transition-100 absolute -top-1 -right-1 cursor-pointer rounded bg-zinc-600 p-0.5 text-zinc-300 hover:bg-zinc-500 hover:text-zinc-50"
+    ${props.slots[current()]?.onDismiss ? html`<button type="button" aria-label=${t("Dismiss")} class="transition-100 absolute -top-1 -right-1 cursor-pointer rounded bg-zinc-600 p-0.5 text-zinc-300 hover:bg-zinc-500 hover:text-zinc-50"
       @click=${event => { event.stopPropagation(); props.slots[current()]?.onDismiss?.(); }}><div class="i-tabler:x size-3.5"></div></button>` : nothing}
     ${props.slots.length > 1 ? html`<div class="absolute -bottom-3.5 left-1/2 flex -translate-x-1/2 items-center justify-center gap-1">
       ${props.slots.map((slot, position) => html`<button type="button" aria-label=${slot.title} class="group flex h-3 w-5 cursor-pointer items-center justify-center" @click=${() => goTo(position)}>

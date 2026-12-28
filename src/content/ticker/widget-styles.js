@@ -3,22 +3,24 @@
 import tickerStyles from "../../../assets/ticker.css";
 
 export const badgeStyles = `
+  .wa-dark { color-scheme: dark; }
+  .wa-light { color-scheme: light; }
   .badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 4px 10px;
-    background: #203854;
+    background: light-dark(#e1f1ed, #203854);
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
-    color: #7ae7d2;
+    color: light-dark(#006b60, #7ae7d2);
     cursor: pointer;
     font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition: background 0.15s ease;
   }
   .badge:hover {
-    background: #3f3f46;
+    background: light-dark(#d2e9e3, #3f3f46);
   }
   .badge-label {
     max-width: 160px;
@@ -36,9 +38,11 @@ export const badgeStyles = `
 `;
 
 export const popoverStyles = tickerStyles + `
+  .popover.wa-dark { color-scheme: dark; }
+  .popover.wa-light { color-scheme: light; }
   .popover {
-    background: #0b1a2b;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: light-dark(#ffffff, #0b1a2b);
+    border: 1px solid light-dark(rgba(16, 41, 64, 0.1), rgba(255, 255, 255, 0.1));
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border-radius: 12px;
@@ -52,7 +56,7 @@ export const popoverStyles = tickerStyles + `
     gap: 8px;
   }
   .loading, .error, .not-found {
-    color: rgba(255, 255, 255, 0.5);
+    color: light-dark(rgba(16, 41, 64, 0.5), rgba(255, 255, 255, 0.5));
     font-size: 12px;
     text-align: center;
     padding: 8px;
@@ -66,7 +70,7 @@ export const popoverStyles = tickerStyles + `
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: light-dark(rgba(16, 41, 64, 0.1), rgba(255, 255, 255, 0.1));
     flex-shrink: 0;
   }
   .token-info {
@@ -81,7 +85,7 @@ export const popoverStyles = tickerStyles + `
   .token-symbol {
     font-size: 18px;
     font-weight: 600;
-    color: #fff;
+    color: light-dark(#102940, #fff);
     line-height: 20px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -90,7 +94,7 @@ export const popoverStyles = tickerStyles + `
   .verified-icon {
     width: 20px;
     height: 20px;
-    color: #7ae7d2;
+    color: light-dark(#006b60, #7ae7d2);
     flex-shrink: 0;
   }
   .address-row {
@@ -101,23 +105,23 @@ export const popoverStyles = tickerStyles + `
   }
   .token-address {
     font-size: 14px;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     line-height: 16px;
     cursor: pointer;
     transition: color 0.15s ease;
   }
   .token-address:hover {
-    color: #f4f4f5;
+    color: light-dark(#102940, #f4f4f5);
   }
   .copy-icon {
     width: 16px;
     height: 16px;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     cursor: pointer;
     transition: color 0.15s ease;
   }
   .copy-icon:hover {
-    color: #f4f4f5;
+    color: light-dark(#102940, #f4f4f5);
   }
   .price-section {
     display: flex;
@@ -128,7 +132,7 @@ export const popoverStyles = tickerStyles + `
   .price {
     font-size: 18px;
     font-weight: 500;
-    color: #fff;
+    color: light-dark(#102940, #fff);
     line-height: 20px;
   }
   .price-change-row {
@@ -139,24 +143,24 @@ export const popoverStyles = tickerStyles + `
   }
   .price-label {
     font-size: 14px;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     line-height: 16px;
   }
   .price-change {
     font-size: 14px;
     font-weight: 400;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     line-height: 16px;
   }
   .price-change.positive {
-    color: #10b981;
+    color: light-dark(#00693e, #10b981);
   }
   .price-change.negative {
-    color: #f43f5e;
+    color: light-dark(#ad1a37, #f43f5e);
   }
   .chart-tooltip {
     font-size: 12px;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     line-height: 1.4;
     min-height: 34px;
   }
@@ -165,7 +169,7 @@ export const popoverStyles = tickerStyles + `
     align-items: center;
     gap: 6px;
     font-size: 11px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
   }
   .tooltip-pair {
     display: flex;
@@ -180,7 +184,7 @@ export const popoverStyles = tickerStyles + `
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #52525b;
+    background: light-dark(#becddb, #52525b);
     flex-shrink: 0;
   }
   .chart-container {
@@ -198,12 +202,12 @@ export const popoverStyles = tickerStyles + `
   }
   .stat-label {
     font-size: 14px;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     line-height: 1;
     margin-bottom: 4px;
   }
   .stat-label-tip {
-    text-decoration: underline dotted rgba(255, 255, 255, 0.3);
+    text-decoration: underline dotted light-dark(rgba(16, 41, 64, 0.3), rgba(255, 255, 255, 0.3));
     text-underline-offset: 3px;
   }
   .stat:hover .stat-label-tip {
@@ -212,14 +216,14 @@ export const popoverStyles = tickerStyles + `
   .stat-value {
     font-size: 14px;
     font-weight: 500;
-    color: #fff;
+    color: light-dark(#102940, #fff);
     line-height: 1;
   }
   .stat-value.positive {
-    color: #10b981;
+    color: light-dark(#00693e, #10b981);
   }
   .stat-value.negative {
-    color: #f43f5e;
+    color: light-dark(#ad1a37, #f43f5e);
   }
   .stat-tip {
     display: none;
@@ -231,12 +235,12 @@ export const popoverStyles = tickerStyles + `
     max-width: 280px;
     margin-bottom: 8px;
     padding: 8px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid light-dark(rgba(16, 41, 64, 0.1), rgba(255, 255, 255, 0.1));
     border-radius: 8px;
-    background: #18181b;
+    background: light-dark(#e6eef6, #18181b);
     font-size: 11px;
     line-height: 1.4;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     pointer-events: none;
     z-index: 1;
   }
@@ -247,7 +251,7 @@ export const popoverStyles = tickerStyles + `
   }
   .stat-tip b {
     font-weight: 500;
-    color: #fff;
+    color: light-dark(#102940, #fff);
   }
   .stat:hover .stat-tip {
     display: block;
@@ -262,7 +266,7 @@ export const popoverStyles = tickerStyles + `
     padding: 4px 0;
     background: none;
     border: none;
-    color: #a1a1aa;
+    color: light-dark(#425c72, #a1a1aa);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -270,7 +274,7 @@ export const popoverStyles = tickerStyles + `
     transition: color 0.15s ease;
   }
   .similar-toggle:hover {
-    color: #f4f4f5;
+    color: light-dark(#102940, #f4f4f5);
   }
   .similar-chevron {
     width: 16px;
@@ -287,11 +291,11 @@ export const popoverStyles = tickerStyles + `
     display: flex;
     gap: 8px;
     padding: 6px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid light-dark(rgba(16, 41, 64, 0.06), rgba(255, 255, 255, 0.06));
   }
   .similar-header .similar-cell {
     font-size: 11px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     font-weight: 500;
   }
   .similar-row {
@@ -299,7 +303,7 @@ export const popoverStyles = tickerStyles + `
     align-items: center;
     gap: 8px;
     padding: 8px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid light-dark(rgba(16, 41, 64, 0.03), rgba(255, 255, 255, 0.03));
     cursor: pointer;
     transition: background 0.1s ease;
   }
@@ -307,12 +311,12 @@ export const popoverStyles = tickerStyles + `
     border-bottom: none;
   }
   .similar-row:hover {
-    background: rgba(255, 255, 255, 0.03);
+    background: light-dark(rgba(16, 41, 64, 0.03), rgba(255, 255, 255, 0.03));
   }
   .similar-cell {
     flex: 1;
     font-size: 12px;
-    color: #fff;
+    color: light-dark(#102940, #fff);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -336,7 +340,7 @@ export const popoverStyles = tickerStyles + `
   }
   .similar-redemption {
     font-size: 10px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -344,14 +348,14 @@ export const popoverStyles = tickerStyles + `
   }
   .token-issuer {
     font-size: 11px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     margin-top: 2px;
   }
   .similar-icon {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: light-dark(rgba(16, 41, 64, 0.1), rgba(255, 255, 255, 0.1));
     flex-shrink: 0;
   }
   .similar-token-info {
@@ -365,7 +369,7 @@ export const popoverStyles = tickerStyles + `
   .similar-symbol {
     font-size: 12px;
     font-weight: 600;
-    color: #fff;
+    color: light-dark(#102940, #fff);
     line-height: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -377,14 +381,14 @@ export const popoverStyles = tickerStyles + `
   }
   .similar-address {
     font-size: 10px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     line-height: 12px;
   }
   .similar-cell.positive {
-    color: #10b981;
+    color: light-dark(#00693e, #10b981);
   }
   .similar-cell.negative {
-    color: #f43f5e;
+    color: light-dark(#ad1a37, #f43f5e);
   }
   .buttons-container {
     display: flex;
@@ -426,7 +430,7 @@ export const popoverStyles = tickerStyles + `
     padding: 4px 0;
     background: none;
     border: none;
-    color: #fbbf24;
+    color: light-dark(#834900, #fbbf24);
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
@@ -434,7 +438,7 @@ export const popoverStyles = tickerStyles + `
     transition: color 0.15s ease;
   }
   .shield-section.high-risk .shield-toggle {
-    color: #fb7185;
+    color: light-dark(#b31840, #fb7185);
   }
   .shield-toggle:hover {
     opacity: 0.8;
@@ -457,16 +461,16 @@ export const popoverStyles = tickerStyles + `
     line-height: 1.3;
   }
   .shield-warning-item.critical {
-    color: #fecdd3;
+    color: light-dark(#9a1237, #fecdd3);
   }
   .shield-warning-item.critical .shield-warning-type {
-    color: #fb7185;
+    color: light-dark(#b31840, #fb7185);
   }
   .shield-warning-item:not(.critical) {
-    color: #737373;
+    color: light-dark(#52667c, #737373);
   }
   .shield-warning-item:not(.critical) .shield-warning-type {
-    color: #d4d4d4;
+    color: light-dark(#2f4556, #d4d4d4);
   }
   .shield-warning-message {
     margin-top: 1px;
@@ -474,14 +478,14 @@ export const popoverStyles = tickerStyles + `
   .similar-symbol-row .shield-icon {
     width: 10px;
     height: 10px;
-    color: #fbbf24;
+    color: light-dark(#834900, #fbbf24);
   }
   .similar-symbol-row .high-risk .shield-icon {
-    color: #fb7185;
+    color: light-dark(#b31840, #fb7185);
   }
   .disclaimer {
     font-size: 11px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     text-align: center;
     line-height: 14px;
   }
@@ -517,13 +521,13 @@ export const popoverStyles = tickerStyles + `
     background: none;
     border: none;
     border-radius: 6px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     cursor: pointer;
     transition: color 0.15s ease, background 0.15s ease;
   }
   .settings-gear:hover, .settings-gear.open {
-    color: #f4f4f5;
-    background: rgba(255, 255, 255, 0.06);
+    color: light-dark(#102940, #f4f4f5);
+    background: light-dark(rgba(16, 41, 64, 0.06), rgba(255, 255, 255, 0.06));
   }
   .settings-icon {
     width: 16px;
@@ -539,8 +543,8 @@ export const popoverStyles = tickerStyles + `
     flex-direction: column;
     gap: 12px;
     padding: 12px;
-    background: #18181b;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: light-dark(#e6eef6, #18181b);
+    border: 1px solid light-dark(rgba(16, 41, 64, 0.1), rgba(255, 255, 255, 0.1));
     border-radius: 10px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     z-index: 2;
@@ -561,17 +565,17 @@ export const popoverStyles = tickerStyles + `
   .settings-title {
     font-size: 13px;
     font-weight: 500;
-    color: #f4f4f5;
+    color: light-dark(#102940, #f4f4f5);
     line-height: 16px;
   }
   .settings-subtitle {
     margin-top: 2px;
     font-size: 11px;
-    color: #71717a;
+    color: light-dark(#52667c, #71717a);
     line-height: 14px;
   }
   .settings-subtitle.warning {
-    color: #fbbf24;
+    color: light-dark(#834900, #fbbf24);
   }
   .switch { flex-shrink: 0; }
 `;

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { choiceGroup } from "../components/choice-group.js";
 import { html, nothing } from "../vendor/lit-html.js";
 import { createComponent, createEffect, createMemo, createSignal, on } from "../runtime/solid-reactivity.js";
@@ -6,10 +7,10 @@ import { DesktopAccountIdentity, desktopAccountBalance, renderDesktopDashboard }
 import { WalletRoute } from "../wallet-routes.js";
 
 const tabs = new Map([["Tokens", "tokens"], ["DeFi", "defi"], ["NFTs", "nfts"], ["Activity", "activity"]]);
-const tabOptions = [...tabs.keys()].map(label => [label, label]);
+const tabOptions = [...tabs.keys()].map(label => [label, t(label)]);
 const pnlPeriods = {
-  "24h": { period: "1d", label: "1D PnL" }, "7d": { period: "7d", label: "1W PnL" },
-  "30d": { period: "30d", label: "1M PnL" }, "90d": { period: "total", label: "All-time PnL" },
+  "24h": { period: "1d", label: t("1D PnL") }, "7d": { period: "7d", label: t("1W PnL") },
+  "30d": { period: "30d", label: t("1M PnL") }, "90d": { period: "total", label: t("All-time PnL") },
 };
 const actions = [
   { label: "Swap", icon: "i-tabler:arrows-left-right", route: WalletRoute.SWAP },
@@ -98,10 +99,10 @@ export function createWalletHome({
       return renderView(button, () => html`<div class="size-4 ${className()}"></div>`);
     }
     const visibilityButton = chartControl(
-      () => settings.showBalances ? "Hide balances" : "Show balances",
+      () => settings.showBalances ? t("Hide balances") : t("Show balances"),
       () => settings.showBalances ? "i-tabler:eye" : "i-tabler:eye-off", toggleBalances, () => false,
     );
-    const refreshButton = chartControl(() => "Refresh portfolio",
+    const refreshButton = chartControl(() => t("Refresh portfolio"),
       () => `i-tabler:refresh${refreshing() ? " animate-spin animate-direction-reverse" : ""}`, refresh, refreshing,
     );
     const chart = createComponent(HistoryChart, {
@@ -163,7 +164,7 @@ export function createWalletHome({
         <div class="relative pb-4${desktopClass("desktop-hero-summary")}">
           ${resolveView(identity)}${resolveView(chart)}
           <div class="transition-100 pointer-events-none relative text-3xl font-semibold${desktopClass("desktop-hero-value")}${masked}">${balanceValue()}</div>
-          <div class="pointer-events-none relative flex h-7 items-center justify-between font-medium [text-shadow:0_0_6px_#18181b,0_0_2px_#18181b]${desktopClass("desktop-hero-change")}">
+          <div class="pointer-events-none relative flex h-7 items-center justify-between font-medium wallet-chart-label${desktopClass("desktop-hero-change")}">
             <button class="transition-100 group pointer-events-auto flex cursor-pointer items-center border-b border-dashed border-transparent text-zinc-300 hover:border-zinc-300 hover:text-zinc-50${masked}${point ? " opacity-0" : ""}"
               @click=${() => navigate(WalletRoute.PNL)}>
               ${currentPeriod() ? html`<div class="mr-1.25">${currentPeriod().label}:</div>` : nothing}
@@ -171,7 +172,7 @@ export function createWalletHome({
             </button>
             ${point ? html`<div class="absolute inset-0 flex min-w-0 items-center gap-1.25 whitespace-nowrap text-zinc-400">
               ${settings.showBalances ? [resolveView(hoverAmount), point.percentage ? resolveView(hoverPercent) : nothing] : balanceMask}
-              <div class="truncate">since ${point.isInterpolated ? "~" : ""}${point.since}</div>
+              <div class="truncate">${t("since")} ${point.isInterpolated ? "~" : ""}${point.since}</div>
             </div>` : nothing}
           </div>
         </div>
@@ -180,13 +181,13 @@ export function createWalletHome({
             <div class="group-hover:ring-primary-200 transition-100 flex size-12 items-center justify-center rounded-full bg-zinc-800 ring-1 ring-zinc-800 group-active:bg-zinc-800/75">
               <div class="size-5.5 text-primary-200 ${action.icon}"></div>
             </div>
-            <div class="transition-100 text-sm font-medium text-zinc-400 group-hover:text-zinc-100">${action.label}</div>
+            <div class="transition-100 text-sm font-medium text-zinc-400 group-hover:text-zinc-100">${t(action.label)}</div>
           </button>`)}
         </div>
         ${resolveView(banners())}
       </div>
       <div class="mx-0.1 sticky top-0 z-10 flex h-12 items-center border-b border-zinc-800 bg-zinc-900${desktopClass("desktop-portfolio-tabs")}">
-        <div class="px-3">${choiceGroup("Portfolio", tabOptions, tab(), selectTab)}</div>
+        <div class="portfolio-tabs px-3">${choiceGroup(t("Portfolio"), tabOptions, tab(), selectTab)}</div>
       </div>
       ${resolveView(panels)}`;
     });
@@ -208,7 +209,7 @@ export function createWalletHome({
         try {
           await selectPortfolioAccount(address);
         } catch {
-          alert({ title: "Could not switch wallet", content: "Try selecting the wallet again." });
+          alert({ title: t("Could not switch wallet"), content: t("Try selecting the wallet again.") });
         }
       },
     });

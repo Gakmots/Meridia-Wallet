@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 function slippage({ slSlippageBps }) {
   return slSlippageBps === undefined ? {} : { slSlippageBps };
 }
@@ -18,38 +19,38 @@ export function evaluateLimitOrder(draft) {
   if (draft.triggerMintViolation) {
     return blocked(draft.triggerMintViolation, `trigger-mint:${draft.triggerMint ?? ""}:${draft.triggerMintViolation}`);
   }
-  if (draft.isOrderTooLow) return blocked(`Order too low — minimum $${draft.minimumOrderUsd}.`);
+  if (draft.isOrderTooLow) return blocked(t`Order too low — minimum $${draft.minimumOrderUsd}.`);
 
   const hasTrigger = draft.triggerPriceUsd !== null && draft.triggerCondition;
   const hasBracket = draft.tpPriceUsd !== null && draft.slPriceUsd !== null;
   let intent;
   switch (draft.orderType) {
     case "limit":
-      if (!hasTrigger) return blocked("Enter a limit price");
+      if (!hasTrigger) return blocked(t("Enter a limit price"));
       intent = { mode: "limit", orderSubType: "single", ...trigger(draft) };
       break;
     case "tsl":
       if (draft.trailingBps === null) {
-        return blocked(`Trailing % must be between ${draft.minTrailingPct}% and ${draft.maxTrailingPct}%`);
+        return blocked(t`Trailing % must be between ${draft.minTrailingPct}% and ${draft.maxTrailingPct}%`);
       }
       intent = { mode: "tsl", orderSubType: "single", triggerCondition: "below", trailingBps: draft.trailingBps, ...slippage(draft) };
       break;
     case "oco":
-      if (!hasBracket) return blocked("Enter both take-profit and stop-loss prices");
+      if (!hasBracket) return blocked(t("Enter both take-profit and stop-loss prices"));
       intent = { mode: "oco", orderSubType: "oco", ...bracket(draft), ...slippage(draft) };
       break;
     default:
-      if (!hasTrigger) return blocked("Enter an entry price");
-      if (!hasBracket) return blocked("Enter both take-profit and stop-loss prices");
+      if (!hasTrigger) return blocked(t("Enter an entry price"));
+      if (!hasBracket) return blocked(t("Enter both take-profit and stop-loss prices"));
       intent = { mode: "otoco", orderSubType: "otoco", ...trigger(draft), ...bracket(draft), ...slippage(draft) };
   }
 
-  if (draft.orderType !== "oco" && draft.priceVarianceBad) return blocked("Trigger price is too close to market (within 1%).");
+  if (draft.orderType !== "oco" && draft.priceVarianceBad) return blocked(t("Trigger price is too close to market (within 1%)."));
   if (draft.bracketViolation) return blocked(draft.bracketViolation);
-  if (draft.isQuoteLoading) return blocked("Quote is still loading");
-  if (!draft.hasQuote) return blocked("Waiting for a quote");
+  if (draft.isQuoteLoading) return blocked(t("Quote is still loading"));
+  if (!draft.hasQuote) return blocked(t("Waiting for a quote"));
   if (draft.quoteError) return blocked(draft.quoteError);
-  if (!draft.hasOutAmount) return blocked("Unable to quote this order");
+  if (!draft.hasOutAmount) return blocked(t("Unable to quote this order"));
   return { kind: "ready", intent };
 }
 

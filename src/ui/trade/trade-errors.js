@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { HTTPError, TimeoutError } from "../../shared/http.js";
 import { SigningPromptCancelled } from "../signing-passphrase-sheet.js";
 
@@ -15,5 +16,5 @@ export async function tradeErrorMessage(error) {
     const reply = await error.response.clone().json().catch(() => null);
     return reply?.message || reply?.error || `HTTP ${error.response.status}`;
   }
-  return error instanceof Error ? error.message : "Unknown error";
+  return error instanceof Error ? error.message : t("Unknown error");
 }

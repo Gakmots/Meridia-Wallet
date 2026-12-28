@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 import { walletDialog } from "../components/dialog.js";
 import { createComponent, createEffect, createSignal, on } from "../runtime/solid-reactivity.js";
 import { useLocation } from "../vendor/router.js";
@@ -48,17 +49,17 @@ export function createChangelogPrompt({ storage, browser, client, useWallet, unl
 
     return walletDialog({
       when: open,
-      title: () => `What's New in v${entry.version}`,
+      title: () => t`What's New in v${entry.version}`,
       close: () => setOpen(false),
       body() {
         const note = document.createElement("wa-callout");
-        note.textContent = "You can view the full changelog anytime in Settings → What's New";
+        note.textContent = t("You can view the full changelog anytime in Settings → What's New");
         return [createComponent(ReleaseChanges, { entry }), note];
       },
       footer() {
         const button = document.createElement("wa-button");
         button.variant = "brand";
-        button.textContent = "Got it";
+        button.textContent = t("Got it");
         button.addEventListener("click", () => setOpen(false));
         return button;
       },

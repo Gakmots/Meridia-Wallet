@@ -1,3 +1,4 @@
+import { t } from "./i18n/index.js";
 function brandMarkPath(locked) {
   return locked ? "/icon/meridia-locked.svg" : "/icon/meridia.svg";
 }
@@ -47,13 +48,13 @@ export function renderWalletWelcome({ create, restore, sync }) {
 
   const heading = document.createElement("h1");
   heading.id = "meridian-welcome-title";
-  heading.textContent = "Set up your Solana wallet";
+  heading.textContent = t("Set up your Solana wallet");
 
   const actions = document.createElement("div");
   actions.className = "welcome-actions";
   actions.append(
-    createAction("Create a new wallet", "Generate a recovery phrase", create, true),
-    createAction("Import an existing wallet", "Use a phrase, key, device, or watch address", restore)
+    createAction(t("Create a new wallet"), t("Generate a recovery phrase"), create, true),
+    createAction(t("Import an existing wallet"), t("Use a phrase, key, device, or watch address"), restore)
   );
 
   const footer = document.createElement("footer");
@@ -61,7 +62,7 @@ export function renderWalletWelcome({ create, restore, sync }) {
   syncButton.type = "button";
   syncButton.appearance = "plain";
   syncButton.size = "s";
-  syncButton.textContent = "Transfer from Jupiter Mobile";
+  syncButton.textContent = t("Transfer from Jupiter Mobile");
   syncButton.addEventListener("click", sync);
   footer.append(syncButton);
 
