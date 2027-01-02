@@ -39,6 +39,6 @@ export function createUuidV7(_options, output, offset = 0) {
   id[start + 10] = ((sequence << 2) & 0xff) | (randomBytes[10] & 3);
   for (let index = 11; index < 16; index++) id[start + index] = randomBytes[index];
 
-  const digits = Array.from({ length: 16 }, (_, index) => byteStrings[id[index]]).join("");
+  const digits = Array.from({ length: 16 }, (_, index) => byteStrings[id[start + index]]).join("");
   return [digits.slice(0, 8), digits.slice(8, 12), digits.slice(12, 16), digits.slice(16, 20), digits.slice(20)].join("-");
 }
