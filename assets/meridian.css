@@ -60,30 +60,9 @@ body.meridian-shell {
 .wallet-chart-label {
   text-shadow: 0 0 6px var(--wa-color-surface-raised), 0 0 2px var(--wa-color-surface-raised);
 }
-.appearance-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 55%);
-  align-items: center;
-  gap: .75rem;
-  min-height: 3.5rem;
-  padding: .5rem 1rem;
-  background: var(--wa-color-surface-raised);
-  border: 1px solid var(--wa-color-surface-border);
-  border-radius: var(--wa-border-radius-l);
-}
-.appearance-row select {
-  appearance: auto;
-  min-width: 0;
-  padding: .45rem;
-  color: var(--wa-color-text-normal);
-  background: var(--wa-color-neutral-fill-normal);
-  border-radius: .5rem;
-  cursor: pointer;
-}
 :lang(es) wa-button.settings-row::part(label) { gap: .5rem; overflow-wrap: anywhere; }
 @media (max-width: 375px) {
   .portfolio-tabs wa-button::part(button) { padding-inline: .6rem; }
-  .appearance-row { padding-inline: .75rem; gap: .5rem; grid-template-columns: auto minmax(0, 1fr) 54%; }
 }
 
 body.meridian-shell > #root {

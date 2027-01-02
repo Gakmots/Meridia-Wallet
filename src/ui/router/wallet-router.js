@@ -9,10 +9,11 @@ export function createUnlockRouter({ UnlockScreen, ForgotPasswordScreen }) {
   };
 }
 
-export function createWalletRouter({ getRouter, Root, Route, routes }) {
+export function createWalletRouter({ getRouter, history, Root, Route, routes }) {
   return function WalletRouter() {
     return createComponent(getRouter(), {
       root: Root,
+      history,
       get children() {
         return routes.map(([getPath, Component]) => createComponent(Route, {
           get path() { return getPath(); },

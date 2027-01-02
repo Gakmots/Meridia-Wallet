@@ -1,6 +1,6 @@
 {
   "name": "meridia-wallet-reconstruction",
-  "version": "1.26.1",
+  "version": "1.27.3",
   "private": true,
   "type": "module",
   "scripts": {

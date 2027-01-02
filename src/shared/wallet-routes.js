@@ -7,6 +7,8 @@ export const WalletRoute = {
   SETTINGS_AUTO_APPROVE: "/settings/auto-approve",
   SETTINGS_AUTO_APPROVE_LIMITS: "/settings/auto-approve/limits",
   SETTINGS_CONNECTED_APPS: "/settings/connected-apps",
+  SETTINGS_APPEARANCE: "/settings/appearance",
+  SETTINGS_LANGUAGE: "/settings/language",
   SETTINGS_AUTO_LOCK: "/settings/auto-lock",
   SETTINGS_CHANGE_PASSWORD: "/settings/change-password",
   SETTINGS_BIOMETRIC_SIGNING: "/settings/verify-signatures",

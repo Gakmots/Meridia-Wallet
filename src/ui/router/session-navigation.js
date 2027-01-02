@@ -1,5 +1,24 @@
 import { WalletRoute } from "../wallet-routes.js";
 
+// The side panel loses its in-memory stack on a language reload. Only restore
+// these fixed destinations, never a URL, form value or pending request.
+const languageReturnKey = "meridia.resumeLanguageSettings";
+
+export function reloadLanguageSettings(sidePanel) {
+  if (sidePanel) sessionStorage.setItem(languageReturnKey, "1");
+  window.location.reload();
+}
+
+export function restorePanelHistory(createMemoryHistory) {
+  if (sessionStorage.getItem(languageReturnKey) !== "1") return undefined;
+  sessionStorage.removeItem(languageReturnKey);
+  const history = createMemoryHistory();
+  history.set({ value: WalletRoute.HOME, replace: true });
+  history.set({ value: WalletRoute.SETTINGS });
+  history.set({ value: WalletRoute.SETTINGS_LANGUAGE });
+  return history;
+}
+
 const historyKey = "jup_initial_history_depth";
 const depth = () => window.history.state?._depth ?? window.history.length - 1;
 

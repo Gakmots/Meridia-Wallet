@@ -1,6 +1,12 @@
 import { t } from "../i18n/index.js";
 
 export const releaseNotes = [{
+  version: "1.27.3",
+  date: "2026-12-20",
+  changed: [
+    t("Appearance and Language now have their own selection pages in Settings."),
+  ],
+}, {
   version: "1.27.2",
   date: "2026-12-20",
   changed: [

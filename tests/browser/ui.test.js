@@ -290,36 +290,98 @@ test("cancelled biometric verification keeps the setting off and offers a workin
   await page.getByText("Manage Settings", { exact: true }).waitFor();
 });
 
-test("language and theme overrides persist independently and can return to automatic mode", async t => {
+test("language and theme subpages save immediately, retain choices and restore automatic mode", async t => {
   const page = await open(t, "settings", 320, { locale: "zh-Hant-TW", colorScheme: "light" });
-  const theme = page.locator('select[name="theme"]');
-  const language = page.locator('select[name="language"]');
   const root = page.locator("html");
   const background = () => page.locator("body").evaluate(node => getComputedStyle(node).backgroundColor);
-  assert.equal(await language.inputValue(), "auto");
+  const row = name => page.locator("wa-button.settings-row").filter({ hasText: name });
+  const badge = name => row(name).locator("wa-badge").innerText();
+  const selected = page.locator('wa-button.settings-row[aria-pressed="true"]');
+  const back = name => page.getByRole("button", { name, exact: true }).click();
+  assert.equal(await badge("外观"), "跟随系统");
+  assert.equal(await badge("语言"), "跟随浏览器");
+  assert.equal(await page.locator("#root select").count(), 0);
   assert.equal(await root.getAttribute("lang"), "zh-CN");
-  assert.equal(await theme.inputValue(), "system");
   assert.equal(await background(), "rgb(242, 246, 250)");
-  await theme.selectOption("dark");
+
+  await row("外观").press("Enter");
+  assert.equal(await selected.innerText(), "跟随系统");
+  assert.equal(await page.locator("wa-button.settings-row").count(), 3);
+  await row("暗黑").press("Space");
   await page.locator("html.wa-dark").waitFor();
+  assert.equal(await selected.innerText(), "暗黑");
   assert.equal(await background(), "rgb(11, 26, 43)");
-  await language.selectOption("es");
-  await page.locator('html[lang="es"] select[name="language"]').waitFor();
-  assert.equal(await language.inputValue(), "es");
-  assert.equal(await theme.inputValue(), "dark");
-  assert.equal(await theme.getAttribute("aria-label"), "Apariencia");
-  await theme.selectOption("light");
+  await back("外观");
+  assert.equal(await badge("外观"), "暗黑");
+
+  await row("语言").click();
+  assert.equal(await selected.innerText(), "跟随浏览器");
+  assert.equal(await page.locator("wa-button.settings-row").count(), 4);
+  await row("Español").click();
+  await page.locator('html[lang="es"] wa-button[aria-pressed="true"]').waitFor();
+  assert.equal(await selected.innerText(), "Español");
+  await back("Idioma");
+  assert.equal(await badge("Idioma"), "Español");
+  assert.equal(await badge("Apariencia"), "Oscuro");
+  await row("Apariencia").click();
+  await row("Claro").click();
   await page.locator("html.wa-light").waitFor();
   await page.emulateMedia({ colorScheme: "dark" });
   assert.equal(await background(), "rgb(242, 246, 250)");
-  await theme.selectOption("system");
+  await row("Sistema").click();
   await page.locator("html.wa-dark").waitFor();
   await page.emulateMedia({ colorScheme: "light" });
   await page.locator("html.wa-light").waitFor();
-  await language.selectOption("auto");
-  await page.locator('html[lang="zh-CN"] select[name="language"]').waitFor();
-  assert.equal(await theme.getAttribute("aria-label"), "外观");
-  assert.equal(await language.inputValue(), "auto");
+  assert.equal(await selected.innerText(), "Sistema");
+  await back("Apariencia");
+  await row("Idioma").click();
+  await row("Navegador").click();
+  await page.locator('html[lang="zh-CN"] wa-button[aria-pressed="true"]').waitFor();
+  assert.equal(await selected.innerText(), "跟随浏览器");
+  await back("语言");
+  assert.equal(await badge("外观"), "跟随系统");
+  assert.equal(await badge("语言"), "跟随浏览器");
+});
+
+test("side panel restores language selection and back navigation after a language reload", async t => {
+  const page = await open(t, "", 320, { sidePanelMode: true });
+  await page.getByRole("button", { name: "Wallet menu" }).click();
+  await page.getByText("Settings", { exact: true }).first().click();
+  await page.getByText("Language", { exact: true }).click();
+  await page.getByText("简体中文", { exact: true }).click();
+  await page.locator('html[lang="zh-CN"] wa-button[aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('wa-button[aria-pressed="true"]').innerText(), "简体中文");
+  await page.getByRole("button", { name: "语言", exact: true }).click();
+  await page.getByText("管理设置", { exact: true }).click();
+  await page.getByText("兑换", { exact: true }).first().waitFor();
+  await page.reload();
+  await page.getByText("兑换", { exact: true }).first().waitFor();
+});
+
+test("a failed save keeps the old selection and allows retry without changing the current locale", async t => {
+  const page = await open(t, "settings/language", 1024, { locale: "en-US" });
+  const selected = page.locator('wa-button[aria-pressed="true"]');
+  assert.equal(await selected.innerText(), "Browser language");
+  await page.evaluate(() => {
+    const local = chrome.storage.local;
+    const save = local.set;
+    local.set = async values => {
+      if (!values.meridiaLanguage) return save.call(local, values);
+      local.set = save;
+      throw new Error("Storage unavailable");
+    };
+  });
+  const english = page.getByText("English", { exact: true });
+  await english.click();
+  await page.getByRole("alert").getByText("Unable to save preferences. Try again.").waitFor();
+  assert.equal(await selected.innerText(), "Browser language");
+  await english.click();
+  await page.locator('wa-button[aria-pressed="true"]').getByText("English", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("alert").count(), 0);
+  await page.reload();
+  assert.equal(await selected.innerText(), "English");
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await page.getByText("Manage Settings", { exact: true }).waitFor();
 });
 
 test("Spanish portfolio tabs fit the side panel, navigate by stable keys and fill exact swap amounts", async t => {

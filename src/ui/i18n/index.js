@@ -53,8 +53,6 @@ export async function saveAppearance(key, value) {
   } else if (key === "language" && languageChoices.includes(value)) {
     await storage.local.set({ meridiaLanguage: value });
     appearance.language = value;
-    // Reload only the settings view where the user made this choice. Never interrupt another window.
-    if (resolveLanguage(value, navigator.language) !== language) location.reload();
   } else {
     throw new Error("Invalid presentation preference");
   }

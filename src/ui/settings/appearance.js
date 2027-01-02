@@ -1,44 +1,83 @@
-import { appearance, saveAppearance, t } from "../i18n/index.js";
-import { html, nothing } from "../vendor/lit-html.js";
+import { appearance, language, saveAppearance, t } from "../i18n/index.js";
+import { resolveLanguage } from "../../shared/presentation.js";
+import { reloadLanguageSettings } from "../router/session-navigation.js";
 import { createSignal, onCleanup } from "../runtime/solid-reactivity.js";
+import { html, nothing } from "../vendor/lit-html.js";
+import { WalletRoute } from "../wallet-routes.js";
+import { preferenceOptions, renderSettingsPage } from "./settings-layout.js";
 
-export function appearanceSettings() {
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal(false);
-  const [theme, setTheme] = createSignal(appearance.theme);
-  const sync = () => setTheme(appearance.theme);
+const theme = {
+  key: "theme", title: t("Appearance"), icon: "i-tabler:sun-moon", route: WalletRoute.SETTINGS_APPEARANCE,
+  options: [
+    { value: "system", label: t("System"), icon: "i-tabler:device-desktop" },
+    { value: "light", label: t("Standard"), icon: "i-tabler:sun" },
+    { value: "dark", label: t("Dark"), icon: "i-tabler:moon" },
+  ],
+};
+
+const locale = {
+  key: "language", title: t("Language"), icon: "i-tabler:language", route: WalletRoute.SETTINGS_LANGUAGE,
+  options: [
+    { value: "auto", label: t("Browser language") },
+    { value: "en", label: "English" },
+    { value: "zh-CN", label: "简体中文" },
+    { value: "es", label: "Español" },
+  ],
+};
+
+function useThemeChoice() {
+  const [choice, setChoice] = createSignal(appearance.theme);
+  const sync = () => setChoice(appearance.theme);
   document.addEventListener("meridia-theme", sync);
   onCleanup(() => document.removeEventListener("meridia-theme", sync));
+  return choice;
+}
 
-  function preference(key, label, icon, choices) {
-    const current = key === "theme" ? theme() : appearance.language;
-    async function change(event) {
-      const select = event.currentTarget;
-      setBusy(true);
-      setError(false);
+export function useAppearanceRows(navigate) {
+  const selectedTheme = useThemeChoice();
+  return () => [theme, locale].map(({ key, title, icon, route, options }) => {
+    const current = key === "theme" ? selectedTheme() : appearance.language;
+    const status = options.find(option => option.value === current).label;
+    return { title, icon, status, activate: () => navigate(route) };
+  });
+}
+
+export function createAppearanceScreens({ PageHeader, useBack, sidePanel }) {
+  function selectionPage({ key, title, options }) {
+    const goBack = useBack({ fallback: WalletRoute.SETTINGS });
+    const [saving, setSaving] = createSignal(false);
+    const [failed, setFailed] = createSignal(false);
+    const [selectedLanguage, setSelectedLanguage] = createSignal(appearance.language);
+    const selected = key === "theme" ? useThemeChoice() : selectedLanguage;
+    let active = true;
+    onCleanup(() => { active = false; });
+
+    async function change(value) {
+      if (saving() || value === selected()) return;
+      setSaving(true);
+      setFailed(false);
       try {
-        await saveAppearance(key, select.value);
+        await saveAppearance(key, value);
+        if (active && key === "language") {
+          setSelectedLanguage(value);
+          if (resolveLanguage(value, navigator.language) !== language) reloadLanguageSettings(sidePanel);
+        }
       } catch {
-        select.value = current;
-        setError(true);
+        setFailed(true);
       } finally {
-        setBusy(false);
+        setSaving(false);
       }
     }
-    return html`<label class="appearance-row">
-      <span class="size-5 ${icon}"></span><span>${label}</span>
-      <select name=${key} aria-label=${label} ?disabled=${busy()} @change=${change}>
-        ${choices.map(([value, caption]) => html`<option value=${value} .selected=${value === current}>${caption}</option>`)}
-      </select>
-    </label>`;
+
+    return renderSettingsPage(PageHeader, title, header => html`
+      ${header}
+      <div class="space-y-2">${preferenceOptions({ options, selectedValue: selected(), change, saving: saving() })}</div>
+      ${failed() ? html`<p role="alert" class="text-red-400">${t("Unable to save preferences. Try again.")}</p>` : nothing}
+    `, goBack);
   }
-  return () => html`<div class="space-y-2">
-    ${preference("theme", t("Appearance"), "i-tabler:sun-moon", [
-      ["system", t("System")], ["light", t("Standard")], ["dark", t("Dark")],
-    ])}
-    ${preference("language", t("Language"), "i-tabler:language", [
-      ["auto", t("Browser language")], ["en", "English"], ["zh-CN", "简体中文"], ["es", "Español"],
-    ])}
-    ${error() ? html`<p role="alert" class="text-red-400">${t("Unable to save preferences. Try again.")}</p>` : nothing}
-  </div>`;
+
+  return {
+    AppearanceSettingsScreen: () => selectionPage(theme),
+    LanguageSettingsScreen: () => selectionPage(locale),
+  };
 }

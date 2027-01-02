@@ -4,7 +4,7 @@ import { createComponent, createMemo, createRenderEffect, mergeProps, Show } fro
 import { mergeClasses } from "../vendor/classes.js";
 
 const avatarSize = 36;
-const walletColors = ["#1F5739", "#A4D756", "#00A57F", "#C7F284"];
+const walletColors = ["#184663", "#7ADBE7", "#087B97", "#B3F0FA"];
 function shape(tag, attributes = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);

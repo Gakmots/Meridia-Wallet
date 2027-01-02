@@ -1,4 +1,4 @@
-import { appearanceSettings } from "./appearance.js";
+import { useAppearanceRows } from "./appearance.js";
 import { t } from "../i18n/index.js";
 import { ledgerSigningControl } from "../hardware/clear-signing.js";
 import { html, nothing } from "../vendor/lit-html.js";
@@ -32,7 +32,7 @@ export function createSettingsHome({
 }) {
   return function SettingsScreen() {
     const navigate = useNavigate();
-    const appearance = appearanceSettings();
+    const appearanceRows = useAppearanceRows(navigate);
     const { selectedExplorer } = useBlockExplorer();
     const { settings, updateUserSettings, isPasskeySupported, isBiometricEnabled } = useSettings();
     const { selectedAccount, accounts } = useWallet();
@@ -60,8 +60,8 @@ export function createSettingsHome({
       const biometricSupported = isPasskeySupported();
       const connectedCount = connectedApps.data?.domains.length;
       return html`${header}<div class="space-y-3">
-        ${appearance()}
         ${settingsSection(t("Preferences"), [
+          ...appearanceRows(),
           {
             title: t("Auto Earn"), icon: "i-tabler:pig-money", activate: go(WalletRoute.SETTINGS_AUTO_EARN),
             status: preferenceStatus(autoEarnTokens > 0,

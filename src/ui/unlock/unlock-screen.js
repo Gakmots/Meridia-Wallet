@@ -270,7 +270,7 @@ export function createUnlockScreens({
 
     return [createComponent(LightRays, {
       raysOrigin: "top-center",
-      raysColor: "#C7F284",
+      raysColor: "#7ADBE7",
       raysSpeed: .25,
       lightSpread: .69,
       rayLength: 4.2,

@@ -16,7 +16,7 @@ export function browserOptions() {
 }
 
 // Runs in a fresh browser context. Never connect to a wallet or send a transaction.
-function installFixtures({ version, platform, accountType, secondAccount }) {
+function installFixtures({ version, platform, accountType, secondAccount, sidePanelMode }) {
   const address = "11111111111111111111111111111111";
   const tokens = [
     { id: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, amount: 2, rawAmount: "2000000000", usdPrice: 100, price: 100, value: 200,
@@ -73,7 +73,7 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
     getAutoApproveConfig: { jupiterAutoApprove: true, sessionMinutes: 60, dailyUsd: 100, perTxUsd: 100 },
   };
   window.browser = window.chrome = {
-    extension: { getViews: () => [window] },
+    extension: { getViews: () => sidePanelMode ? [] : [window] },
     runtime: {
       id: "fixture", getURL: name => new URL(name, location.origin).href, getManifest: () => ({ version }),
       onMessage: quiet, connect: () => ({ onDisconnect: quiet, disconnect() {} }),
@@ -96,7 +96,7 @@ function installFixtures({ version, platform, accountType, secondAccount }) {
 }
 
 export async function walletPage(t, browser, version, route, width = 400, {
-  locale = "en-US", colorScheme = "dark",
+  locale = "en-US", colorScheme = "dark", sidePanelMode = false,
   platform = "Loopscale", accountType = "mnemonic", secondAccount = false,
   entry = width < 400 ? "sidepanel" : width > 600 ? "wallet" : "popup",
 } = {}) {
@@ -115,7 +115,7 @@ export async function walletPage(t, browser, version, route, width = 400, {
     if (url.origin !== origin || !file.startsWith(process.cwd() + sep) || !existsSync(file)) return request.abort();
     return request.fulfill({ path: file });
   });
-  await page.addInitScript(installFixtures, { version, platform, accountType, secondAccount });
+  await page.addInitScript(installFixtures, { version, platform, accountType, secondAccount, sidePanelMode });
   await page.goto(`${origin}/${entry}.html#/${route}`);
   return page;
 }

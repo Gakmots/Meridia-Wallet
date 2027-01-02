@@ -9,6 +9,7 @@ import { createBiometricSettings, createBiometricSigningScreen } from "./biometr
 import { createChangelogScreen } from "./changelog.js";
 import { createConnectedAppsSettings } from "./connected-apps.js";
 import { createChangePasswordSettings } from "./password-settings.js";
+import { createAppearanceScreens } from "./appearance.js";
 import { createSettingsHome } from "./settings-home.js";
 import { createTickerPreferences } from "./ticker-preferences.js";
 import { createWalletPreferences } from "./wallet-preferences.js";
@@ -33,6 +34,7 @@ export function createWalletSettings(dependencies) {
   return {
     AutoEarnSettingsScreen, AutoApproveSettingsScreen,
     SettingsScreen: createSettingsHome({ ...dependencies, useAutoEarnConfig, useConnectedApps }),
+    ...createAppearanceScreens(dependencies),
     ...createWalletPreferences(dependencies),
     ConnectedAppsSettingsScreen,
     BiometricSigningScreen: createBiometricSigningScreen(dependencies),

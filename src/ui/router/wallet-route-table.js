@@ -32,6 +32,8 @@ export function walletRouteTable(screens) {
       variant: "page",
     })],
     [() => WalletRoute.SETTINGS_CONNECTED_APPS, screens.ConnectedAppsSettingsScreen],
+    [() => WalletRoute.SETTINGS_APPEARANCE, screens.AppearanceSettingsScreen],
+    [() => WalletRoute.SETTINGS_LANGUAGE, screens.LanguageSettingsScreen],
     [() => WalletRoute.SETTINGS_AUTO_LOCK, screens.AutoLockSettingsScreen],
     [() => WalletRoute.SETTINGS_CHANGE_PASSWORD, screens.ChangePasswordScreen],
     [() => WalletRoute.SETTINGS_DAILY_LIMIT, () => createComponent(screens.EditSpendingLimit, { variant: "page", field: "dailyUsd" })],

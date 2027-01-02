@@ -213,4 +213,8 @@ export const settings = {
     "更新了 Meridia 标志，标准和暗黑模式都采用了与新标志呼应的青蓝色。",
     "Renovamos el logotipo de Meridia y adaptamos ambos temas a sus tonos azul cian.",
   ],
+  "Appearance and Language now have their own selection pages in Settings.": [
+    "设置中的外观和语言现在各有独立的选择页面。",
+    "Apariencia e Idioma ahora tienen sus propias páginas de selección en Ajustes.",
+  ],
 };
